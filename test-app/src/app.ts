@@ -15,7 +15,7 @@ import {fetchMetadata,metadataURL,mediaURL} from './metadata';
 import {purchaseThenClaim} from './purchase';
 import {applyRegistrationPrimary,type PrimaryOutcome} from './registration-primary';
 import {connectThenPurchase} from './purchase-connection';
-import {checkoutFromLedger,checkoutActions,canRetryDeclinedPayment,isUnstartedPurchase,isConfirmedFailure,definitiveWalletDecline,createPurchaseJournal,type CheckoutState,type PurchaseHint} from './registration-progress';
+import {checkoutFromLedger,checkoutActions,canRetryDeclinedPayment,isUnstartedPurchase,definitiveWalletDecline,createPurchaseJournal,type CheckoutState,type PurchaseHint} from './registration-progress';
 import {registrationProgress,registrationSuccess} from './registration-view';
 import {celebrateRegistration,clearCelebration} from './celebration';
 import {domainCards,incomingDomainCards,addressRows,profileFieldForms,escapeHTML as esc} from './views';
@@ -73,10 +73,12 @@ let checkout:CheckoutState|null=null,activePurchase:PurchaseHint|null=null,curre
 let activeInboxClaim:string|null=null;
 let completedRegistration:{name:string;claimHash:string;primary?:PrimaryOutcome}|null=null;
 let registrationSetPrimary=false,activeRegistrationPrimary:{name:string;account:string}|null=null;
-const hintFor=(name:string)=>activePurchase?.name===name?activePurchase:purchaseJournal.get(name);
-function rememberPurchase(hint:PurchaseHint){try{purchaseJournal.save(hint);}catch(error){throw Object.assign(new Error((error as Error)?.message?.includes('previous purchases')?'Check previous purchase statuses before starting another.':'Allow browser storage to keep your purchase progress, then try again.'),{code:'INVALID_ARGUMENT',cause:error});}activePurchase=hint;}
-function observePurchase(hint:PurchaseHint){activePurchase=hint;try{purchaseJournal.save(hint);}catch{log('Purchase tracking','Keep the transaction hash',hint.claimHash??hint.paymentHash);}}
-function forgetPurchase(name:string){if(activePurchase?.name===name)activePurchase=null;try{purchaseJournal.clear(name);}catch{/* A future ledger refresh still verifies the remaining hint. */}}
+const dismissedPurchases=new Set<string>();
+let previousAttemptCleared=false;
+const hintFor=(name:string)=>dismissedPurchases.has(name)?null:activePurchase?.name===name?activePurchase:purchaseJournal.get(name);
+function rememberPurchase(hint:PurchaseHint){try{purchaseJournal.save(hint);}catch(error){throw Object.assign(new Error((error as Error)?.message?.includes('previous purchases')?'Check previous purchase statuses before starting another.':'Allow browser storage to keep your purchase progress, then try again.'),{code:'INVALID_ARGUMENT',cause:error});}dismissedPurchases.delete(hint.name);activePurchase=hint;}
+function observePurchase(hint:PurchaseHint){dismissedPurchases.delete(hint.name);activePurchase=hint;try{purchaseJournal.save(hint);}catch{log('Purchase tracking','Keep the transaction hash',hint.claimHash??hint.paymentHash);}}
+function forgetPurchase(name:string){if(activePurchase?.name===name)activePurchase=null;try{purchaseJournal.clear(name);dismissedPurchases.delete(name);}catch{if(dismissedPurchases.size>=128)dismissedPurchases.delete(dismissedPurchases.values().next().value!);dismissedPurchases.add(name);}}
 function registrationSigning(){
  if(activeRegistrationPrimary){const c=writeClient();if(disposed||queuedRoute||c.signerAddress!==activeRegistrationPrimary.account||kit.manager.getAccount()?.address!==activeRegistrationPrimary.account)throw new Error('Primary update paused because the wallet or page changed.');assertNetwork(kit.manager,activeRegistrationPrimary.account);return;}
  if(activeInboxClaim){if(disposed||queuedRoute)throw new Error('Claim paused because the page changed. Check status before continuing.');const hint=hintFor(activeInboxClaim);if(hint)rememberPurchase({...hint,claimStarted:true});return;}
@@ -123,8 +125,38 @@ window.addEventListener('popstate',followLocation);window.addEventListener('hash
 function view(name:string,focus=true,refresh=true,historyMode:'push'|'replace'|'none'='push'){currentView=name;el('main-content').dataset.view=name;el('page-eyebrow').hidden=name==='discover';for(const v of ['portfolio','discover','profile-section'])el(v).hidden=v!==name;document.querySelectorAll<HTMLElement>('.nav').forEach(n=>{const active=n.dataset.view===(name==='profile-section'?'portfolio':name);n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');});el('page-eyebrow').textContent=name==='profile-section'?'NAME PROFILE':'NAME MANAGER';el('page-heading').textContent=name==='discover'?'Find a name':name==='profile-section'?selected:'My names';el('page-description').textContent=name==='discover'?'One name for your wallet, profile, and links.':name==='profile-section'?'Addresses, profile, and settings.':'Manage your on-chain identity.';el('find-domain').hidden=name!=='portfolio';el('close-profile').hidden=name!=='profile-section';const route:AppRoute=name==='profile-section'?{view:'profile-section',name:selected}:name==='portfolio'?{view:'portfolio'}:{view:'discover'};if(historyMode!=='none')writeRoute(route,historyMode);if(name==='profile-section')scrollRoute(route);if(focus)el('page-heading').focus({preventScroll:true});if(refresh&&name==='portfolio'&&writer)requestPortfolioRefresh();}
 document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach(n=>n.addEventListener('click',()=>{const target=n.getAttribute('data-view')!;view(target);}));
 function canonical(input:string){return normalizeDomainInput(input);}
-el('search-name').addEventListener('input',()=>{checked=null;checkout=null;completedRegistration=null;registrationSetPrimary=false;el('search-result').replaceChildren();el('discovery-error').hidden=true;});
-const registrationInput=enhanceRegistrationInput(el<HTMLInputElement>('search-name'));
+el('search-name').addEventListener('input',()=>{checked=null;checkout=null;completedRegistration=null;registrationSetPrimary=false;previousAttemptCleared=false;el('search-result').replaceChildren();el('discovery-error').hidden=true;});
+const searchInput=el<HTMLInputElement>('search-name');
+const registrationInput=enhanceRegistrationInput(searchInput);
+function showSearchInputError(message=''){
+ const error=el('search-input-error');
+ error.textContent=message;
+ error.hidden=!message;
+ searchInput.setAttribute('aria-describedby',message?'search-label-help search-input-error':'search-label-help');
+ if(message)searchInput.setAttribute('aria-invalid','true');
+ else searchInput.removeAttribute('aria-invalid');
+}
+function validatedSearchName(){
+ try{
+  const name=registrationInput.name();
+  showSearchInputError();
+  return name;
+ }catch(error){
+  showSearchInputError(searchInput.value?explainError(error).message:'Enter a name to check availability.');
+  return null;
+ }
+}
+searchInput.addEventListener('input',()=>{
+ showSearchInputError();
+});
+searchInput.addEventListener('blur',()=>{
+ if(searchInput.value&&!busy)validatedSearchName();
+});
+searchInput.addEventListener('invalid',event=>{
+ event.preventDefault();
+ showSearchInputError('Enter a name to check availability.');
+ searchInput.focus();
+});
 enhanceDomainInputs([el<HTMLInputElement>('lookup-name'),el<HTMLFormElement>('register-form').querySelector<HTMLInputElement>('[name="domain"]')!]);
 function writeClient(){if(!writer)throw new Error(`Connect a ${CHAIN.label} wallet to continue.`);assertNetwork(kit.manager,writer.signerAddress??undefined);return writer;}
 function updateActions(){const primaryOption=el<HTMLInputElement>('registration-set-primary');if(primaryOption)primaryOption.disabled=busy;el('admin-panel').hidden=writer?.signerAddress!==DEPLOYMENT.treasury;const own=!!writer&&profile?.owner===writer.signerAddress;document.querySelectorAll<HTMLElement>('.owner-action').forEach(n=>n.hidden=!own);document.querySelectorAll<HTMLButtonElement>('button').forEach(b=>{if(b.closest('#connect-wallet,.app-notifications')||b.id==='open-activity'||b.id==='close-activity')return;b.disabled=busy||(b.id==='refresh-domains'&&!writer);});el<HTMLInputElement>('search-name').readOnly=busy&&['Buy & claim name','Accept name','Continue registration'].includes(currentAction);updateProfileState();}
@@ -192,19 +224,25 @@ async function refreshConfirmed(name?:string){
  try{if(name&&currentView!=='portfolio'){const route=parseRoute(location.hash);await loadProfile(name,'none',route?.view==='profile-section'&&route.name===name?route.section:undefined);}else if(currentView==='portfolio')await refreshDomains();return true;}
  catch(error){log('Refresh view','Pending',undefined,{message:'The transaction is confirmed; the view could not be refreshed.',technicalMessage:String((error as Error)?.message??error)});return false;}
 }
+function clearAttempt(name:string){
+ const hint=hintFor(name);
+ if(hint){
+  if(hint.paymentHash)log('Previous payment','Check transaction in Activity',hint.paymentHash);
+  if(hint.claimHash)log('Previous claim','Check transaction in Activity',hint.claimHash);
+  if(!hint.paymentHash&&!hint.claimHash)log('Previous wallet attempt','Form state cleared',undefined,{name,account:hint.account});
+ }
+ forgetPurchase(name);return hint;
+}
 async function checkName(name:string,feedback=false){
- await ready();let quote=await reader.read.getQuote({name,bypassCache:true});try{if(registrationInput.name()!==name)return;}catch{return;}
- let hint=hintFor(name);
- if(quote.status.stage==='available'&&isUnstartedPurchase(hint)){forgetPurchase(name);hint=null;}
- // Only a validated failed receipt releases an uncertain submitted attempt.
- const uncertainHash=quote.status.stage==='available'?hint?.paymentHash:quote.status.stage==='awaitingClaim'?hint?.claimHash:undefined;
- if(uncertainHash)try{const receipt=await reader.waitForTransaction(uncertainHash,{timeoutMs:2000});if(receipt.validated===true&&receipt.meta.TransactionResult==='tesSUCCESS')quote=await reader.read.getQuote({name,bypassCache:true});if(isConfirmedFailure(receipt)){
-  if(quote.status.stage==='available'){forgetPurchase(name);hint=null;}
-  else if(hint){hint={...hint,claimHash:undefined,claimStarted:false};observePurchase(hint);}
- }}catch{/* Keep the attempt blocked while its result remains unknown. */}
+ // A new explicit check replaces the visible checkout; the ledger decides what is actionable.
+ checked=null;checkout=null;completedRegistration=null;registrationSetPrimary=false;previousAttemptCleared=false;
+ el('search-result').replaceChildren();el('discovery-error').hidden=true;renderRegistration();
+ await ready();const quote=await reader.read.getQuote({name,bypassCache:true});
  try{if(registrationInput.name()!==name)return;}catch{return;}
- checked={name,status:quote.status,price:quote.priceDrops,enabled:quote.tldEnabled};checkout=checkoutFromLedger(quote.status,hint);if(feedback&&checkout)checkout.message='Status checked. '+checkout.message;
- if(quote.status.stage==='claimed'&&hint)forgetPurchase(name);
+ const previous=clearAttempt(name);
+ previousAttemptCleared=!!previous&&quote.status.stage==='available';
+ checked={name,status:quote.status,price:quote.priceDrops,enabled:quote.tldEnabled};checkout=checkoutFromLedger(quote.status,null);
+ if(feedback&&checkout)checkout.message='Status checked. '+checkout.message;
  renderRegistration();
 }
 
@@ -224,7 +262,7 @@ function renderRegistration(){
  const labels={available:enabled?'Available':'Registration disabled',pending:'Creating your name',awaitingClaim:'Ready to accept',claimed:account===status.owner?'Your name is ready':'Already owned',refundPending:'Refund needs checking',recoveryRequired:'Recovery required'};
  let primary=needWallet?'<button id="registration-connect" class="primary">Connect wallet</button>':canBuy?'<button id="buy-name" class="primary">Buy name</button>':canClaim?'<button id="claim-name" class="primary">Accept name</button>':canContinue?'<button id="continue-name" class="primary">Continue registration</button>':status.stage==='awaitingClaim'?'<button id="claim-in-my-names" class="primary">Open My names</button>':status.stage==='claimed'?'<button id="open-name" class="primary">Manage name</button>':'';
  if(busy)primary='';
- el('search-result').innerHTML=`<div class="registration-summary"><div><strong>${esc(name)}</strong><span class="availability-label" data-stage="${status.stage}">${labels[status.stage]}</span></div>${status.stage==='available'&&!hint?`<b>${esc(amount(price))}</b>`:''}</div>${checkout?registrationProgress(checkout,explorer,hint?.setPrimary===true||(canBuy&&registrationSetPrimary)):canBuy?`<p class="registration-consent">${registrationSetPrimary?3:2} wallet approvals · Network fees apply</p>`:''}${status.recipient&&status.recipient!==account&&status.stage!=='claimed'?`<p class="registration-recipient">Recipient: <span class="mono">${esc(short(status.recipient))}</span>${writer?' · Switch to this wallet to accept.':''}</p>`:''}${canBuy&&!busy?`<label class="registration-primary-option"><input id="registration-set-primary" type="checkbox" ${registrationSetPrimary?'checked':''}><span><strong>Set as my primary name</strong><small>Requires one extra approval after claiming.</small></span></label>`:''}<div class="registration-actions"><button id="refresh-name" class="subtle" ${busy?'disabled':''}>${hint||checkout?'Check status':'Refresh'}</button>${primary}</div>`;
+ el('search-result').innerHTML=`<div class="registration-summary"><div><strong>${esc(name)}</strong><span class="availability-label" data-stage="${status.stage}">${labels[status.stage]}</span></div>${status.stage==='available'&&!hint?`<b>${esc(amount(price))}</b>`:''}</div>${checkout?registrationProgress(checkout,explorer,hint?.setPrimary===true||(canBuy&&registrationSetPrimary)):canBuy?`<p class="registration-consent">${registrationSetPrimary?3:2} wallet approvals · Network fees apply</p>`:''}${status.recipient&&status.recipient!==account&&status.stage!=='claimed'?`<p class="registration-recipient">Recipient: <span class="mono">${esc(short(status.recipient))}</span>${writer?' · Switch to this wallet to accept.':''}</p>`:''}${previousAttemptCleared?'<p class="registration-reset-note" role="status">Previous attempt cleared. Check your wallet before buying again.</p>':''}${canBuy&&!busy?`<label class="registration-primary-option"><input id="registration-set-primary" type="checkbox" ${registrationSetPrimary?'checked':''}><span><strong>Set as my primary name</strong><small>Requires one extra approval after claiming.</small></span></label>`:''}<div class="registration-actions"><button id="refresh-name" class="subtle" ${busy?'disabled':''}>${hint||checkout?'Check status':'Refresh'}</button>${primary}</div>`;
  el('registration-connect')?.addEventListener('click',()=>{if(kit.manager.getAccount())void run('Connect wallet',connectWriter,undefined,true);else kit.openModal();});
  el('registration-set-primary')?.addEventListener('change',event=>{registrationSetPrimary=(event.target as HTMLInputElement).checked;const consent=el('search-result').querySelector('.registration-consent');if(consent)consent.textContent=(registrationSetPrimary?'3':'2')+' wallet approvals · Network fees apply';});
  el('buy-name')?.addEventListener('click',()=>void startPurchase(name));
@@ -235,9 +273,9 @@ function renderRegistration(){
  el('claim-in-my-names')?.addEventListener('click',()=>{const route:AppRoute={view:'portfolio',section:'claims'};writeRoute(route);void applyRoute(route);});
 }
 function resetDiscovery(focus=true){
- completedRegistration=null;checked=null;checkout=null;registrationSetPrimary=false;clearCelebration();
+ completedRegistration=null;checked=null;checkout=null;registrationSetPrimary=false;previousAttemptCleared=false;clearCelebration();
  el<HTMLFormElement>('search-form').reset();registrationInput.reset();el('search-result').replaceChildren();
- el('search-form').querySelectorAll<HTMLElement>('.field-error').forEach(error=>{error.hidden=true;error.textContent='';});
+ showSearchInputError();
  el('discovery-error').hidden=true;el('discovery-error').textContent='';el('discovery-status').hidden=true;
  try{const url=new URL(location.href);if(url.searchParams.has('domain')){url.searchParams.delete('domain');history.replaceState(null,'',url);}}catch{/* URL cleanup must not change a confirmed transaction outcome. */}
  renderRegistration();if(focus)el('search-name').focus();
@@ -290,7 +328,7 @@ async function buyCheckedName(name:string,setPrimary=false){
  const c=writeClient(),account=c.signerAddress!;if(checked?.name!==name||!checkoutActions(checked.status,checkout,hintFor(name),account,checked.enabled).buy)throw new Error('Check the previous purchase status before paying again.');
  const quote=await reader.read.getQuote({name,bypassCache:true});ensureRegistrationWallet(c,account);
  if(quote.status.stage!=='available'||!quote.tldEnabled||quote.priceDrops!==checked?.price){checked={name,status:quote.status,price:quote.priceDrops,enabled:quote.tldEnabled};checkout=checkoutFromLedger(quote.status,hintFor(name));renderRegistration();el('discovery-error').textContent='Availability or price changed. Review the updated result before continuing.';el('discovery-error').hidden=false;return;}
- rememberPurchase({name,account,paid:false,paymentStarted:false,setPrimary});
+ previousAttemptCleared=false;rememberPurchase({name,account,paid:false,paymentStarted:false,setPrimary});
  setCheckout({phase:'payment-approval',completed:0,step:0,message:'Approve the payment in your wallet.'});
  try{
   const result=await purchaseThenClaim(c.registrar,{...util.splitDomain(name),expectedPriceDrops:quote.priceDrops},{
@@ -374,14 +412,27 @@ function renderRecords(p:FullProfile){
 
 function profileEdit(){const values:Partial<Record<ProfileTextKey,string>>={};el('profile-fields').querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('input,textarea').forEach(input=>{values[input.name as ProfileTextKey]=input.value;});return evaluateProfileEdit(selected,profile?.texts??{},values);}
 function profilePatch(){return profileEdit().patch;}
-function validateProfileForm(focus=false){const{errors}=profileEdit();let first:HTMLInputElement|HTMLTextAreaElement|undefined;el('profile-fields').querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('input,textarea').forEach(input=>{const message=errors[input.name as ProfileTextKey];if(focus&&message)touchedProfileFields.add(input.name);const show=!!message&&(focus||touchedProfileFields.has(input.name)),error=el('profile-error-'+input.name);error.textContent=show?message!:'';error.hidden=!show;if(show)input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid');if(message&&!first)first=input;});if(focus)first?.focus();return!first;}
+function validateProfileForm(focus=false){const{errors}=profileEdit();let first:HTMLInputElement|HTMLTextAreaElement|undefined;el('profile-fields').querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('input,textarea').forEach(input=>{const message=errors[input.name as ProfileTextKey];if(focus&&message)touchedProfileFields.add(input.name);const show=!!message&&(focus||touchedProfileFields.has(input.name)),error=el('profile-error-'+input.name);error.textContent=show?message!:'';error.hidden=!show;if(show){
+ input.setAttribute('aria-invalid','true');
+ input.setAttribute('aria-describedby',error.id);
+ }else{
+ input.removeAttribute('aria-invalid');
+ input.removeAttribute('aria-describedby');
+ }if(message&&!first)first=input;});if(focus)first?.focus();return!first;}
 function updateProfileState(){if(!el('save-profile'))return;const patch=profilePatch(),count=Object.keys(patch.set).length+patch.clear.length,editable=!!writer&&profile?.owner===writer.signerAddress&&!profile.locked;const supported=!!DEPLOYMENT.hookHashes?.profile;el<HTMLButtonElement>('save-profile').disabled=busy||!editable||!count||!supported;el<HTMLButtonElement>('discard-profile').disabled=busy||!editable||!count;el('profile-status').textContent=!supported?'Update unavailable':profile?.locked?'Profile locked':count?`${count} unsaved ${count===1?'change':'changes'}`:'No changes';el('profile-fields').querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('input,textarea').forEach(input=>input.readOnly=busy||!editable);el('profile-fields').querySelectorAll<HTMLButtonElement>('[data-clear-field]').forEach(button=>button.disabled=busy||!editable);}
 el('profile-form').addEventListener('input',()=>{updateProfileState();validateProfileForm();});
 el('profile-fields').addEventListener('focusout',event=>{const input=event.target;if(input instanceof HTMLInputElement||input instanceof HTMLTextAreaElement){touchedProfileFields.add(input.name);validateProfileForm();}});
 el('discard-profile').onclick=()=>{el<HTMLFormElement>('profile-form').reset();touchedProfileFields.clear();validateProfileForm();updateProfileState();};
 form('profile-form',async()=>{const patch=profilePatch();if(!Object.keys(patch.set).length&&!patch.clear.length)return{message:'No profile changes to save.'};const c=writeClient(),name=selected,r=await c.resolver.setProfile({...util.splitDomain(name),...patch});if(!r)return{message:'These profile changes are already saved on the ledger.'};log('Save profile',r.engineResult,r.txHash,r.hookExecutions);await refreshConfirmed(name);return{message:'Profile changes saved with one transaction.'};},()=>validateProfileForm(true));
 
-form('search-form',()=>checkName(registrationInput.name()),undefined,true);form('lookup-form',data=>loadProfile(canonical(el<HTMLInputElement>('lookup-name').value)));
+el('clear-search').onclick=()=>{if(busy)return;let name=checked?.name;try{name??=registrationInput.name();}catch{}if(name)clearAttempt(name);resetDiscovery();};
+el<HTMLFormElement>('search-form').addEventListener('submit',event=>{
+ event.preventDefault();
+ if(busy)return;
+ const name=validatedSearchName();
+ if(name===null){searchInput.focus();return;}
+ void run('Check availability',()=>checkName(name),undefined,true);
+});form('lookup-form',data=>loadProfile(canonical(el<HTMLInputElement>('lookup-name').value)));
 form('addr-form',async data=>{const network=String(data.get('network')),ct=network==='custom'?Number(data.get('coin')):Number(network),value=String(data.get('address')).trim();let bytes:Buffer;
  if(data.get('raw')){if(!/^(?:[a-fA-F0-9]{2}){1,128}$/.test(value))throw new Error('Invalid hex: use 1–128 bytes.');bytes=Buffer.from(value,'hex');}else bytes=encodeAddress(ct,value);
  const r=await writeClient().resolver.setAddr({...util.splitDomain(selected),coinType:ct,addr:bytes});log('Save '+networkName(ct)+' address',r.engineResult,r.txHash,r.hookExecutions);await refreshConfirmed(selected);
@@ -417,7 +468,7 @@ const initialRoute=parseRoute(location.hash),initialDomain=new URLSearchParams(l
 view('discover',false,false,'none');
 if(initialRoute&&(initialRoute.view!=='discover'||initialRoute.section==='lookup')){lastRouteURL=location.href;void applyRoute(initialRoute);}
 else{
- writeRoute({view:'discover'},'replace');const candidate=initialDomain??purchaseJournal.latest()?.name;
+ writeRoute({view:'discover'},'replace');const candidate=initialDomain;
  if(candidate)try{registrationInput.setDomain(candidate);el<HTMLFormElement>('search-form').requestSubmit();}catch(error){el('discovery-error').textContent=explainError(error).message;el('discovery-error').hidden=false;}
 }
 const heartbeatTimer=setInterval(()=>{if(reader.isConnected())void reader.rawClient.request({command:'ping'}).catch(()=>{});},15000);
