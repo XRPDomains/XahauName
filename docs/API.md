@@ -32,7 +32,7 @@ New integrations can use [the verified named-argument read API](READ-API.md). It
 | getProfileSnapshot(domain, options) | Fresh native-verified profile, tokenId, URI, native-XAH transfer offer and ledgerHash; null without a root; rejects unfinalized lifecycle state |
 | listOwnedDomains(address) | Native-owned domains with recognized issuer/mapping |
 | getPortfolio(address, options) | One verified snapshot: domains with tokenId/URI/primary flag, owned primary candidate and ledgerHash |
-| checkDomain(domain, options) | Same-ledger lifecycle status, priceDrops and tldEnabled; independent reads run concurrently |
+| checkDomain(domain, options) | Same-ledger lifecycle status, priceDrops, tldEnabled and issuancePaused. Independent reads run concurrently. |
 | listIncomingDomains(address, options) | Registration/transfer offers from history and verified native state; optional AbortSignal stops obsolete scans |
 | getPrimaryName(address) | Configured owned candidate or null |
 | getVerifiedPrimaryName(address) | Primary selection with verified native ownership |
@@ -61,6 +61,8 @@ Access through client.registrar.
 | --- | --- |
 | getPricing(options), getPrice(labelLength) | Current ten-tier table / price in drops |
 | isPaused(options) | Issuance pause flag |
+| getRevenueDestination(options) | Configured revenue receiver or null |
+| setRevenueDestination(address) | Treasury Invoke to store a separate receiver or remove it with null. Updates configuration only. |
 | buy({label,tld,recipient?}) | Payment, returns pending receipt; defaults to quoted price |
 | register({label,tld,recipient,paymentDestination?}) | Treasury-only administrative issuance; outgoing Payment must have another destination |
 | buyAndClaim(args, waitOptions) | Buy, wait for restricted offer, request claim; returns purchase/claim/status |

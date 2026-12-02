@@ -1,14 +1,64 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type {RegistrationStatus} from '@xahauname/sdk';
-import {checkoutFromLedger,checkoutActions,canRetryDeclinedPayment,isUnstartedPurchase,isConfirmedFailure,definitiveWalletDecline,createPurchaseJournal,type PurchaseHint} from '../src/registration-progress';
+import type {RefundStatus,RegistrationStatus} from '@xahauname/sdk';
+import {checkoutFromLedger,checkoutActions,canRetryDeclinedPayment,isUnstartedPurchase,isConfirmedFailure,definitiveWalletDecline,createPurchaseJournal,readRegistrationRefund,type PurchaseHint} from '../src/registration-progress';
 import {registrationInput} from '../src/domain-input';
-import {registrationProgress,registrationSuccess} from '../src/registration-view';
+import {registrationProgress,registrationRefund,registrationSuccess} from '../src/registration-view';
 import {purchaseThenClaim} from '../src/purchase';
 
 const account='rBnDiXzfeeXoujn38nSWHsYnQEaHyX8Ds',hash='AB'.repeat(32);
 const status=(stage:RegistrationStatus['stage']):RegistrationStatus=>({stage,domain:'alice.xah',uritokenId:'CD'.repeat(32),ledgerHash:'EF'.repeat(32),recipient:account});
 const hint:PurchaseHint={name:'alice.xah',account,paid:false,paymentHash:hash};
+
+test('closed issuance blocks a new purchase while the designated recipient can claim an existing offer',()=>{
+ assert.equal(checkoutActions(status('available'),null,null,account,false).buy,false);
+ const offer=status('awaitingClaim');
+ assert.equal(checkoutActions(offer,checkoutFromLedger(offer,null),null,account,false).claim,true);
+});
+
+test('a reloaded refund-pending purchase retains its receipt and blocks payment and claim',()=>{
+ const storage=memory();
+ createPurchaseJournal(storage,'refund').save({...hint,paid:true});
+ const restored=createPurchaseJournal(storage,'refund').get(hint.name);
+ const tracked=status('refundPending'),checkout=checkoutFromLedger(tracked,restored)!;
+ assert.equal(checkout.paymentHash,hash);
+ assert.deepEqual(checkoutActions(tracked,checkout,restored,account,true),{buy:false,claim:false,continue:false});
+});
+
+test('refund diagnostics distinguish verified settlement, failure and unresolved outcomes',()=>{
+ const receipt={...status('refundPending'),transactionHash:hash,amountDrops:1500000n};
+ const render=(value:RefundStatus|'unavailable')=>registrationRefund(value,tx=>'/tx/'+tx,drops=>drops===1500000n?'1.5 XAH':'Unexpected amount',hash);
+ const paid=render({...receipt,state:'paid',recovery:'operator'});
+ assert.match(paid,/Refund confirmed on the ledger/);
+ assert.match(paid,/Registration still needs to be settled/);
+ assert.match(paid,/Amount refunded: 1\.5 XAH/);
+ assert.ok(paid.includes('/tx/'+hash));
+ for(const [result,message] of [
+  [{...receipt,state:'failed',recovery:'operator'},'refund transaction failed'],
+  [{...receipt,state:'unvalidated',recovery:'check-status'},'awaiting validation'],
+  [{...receipt,state:'unknown',recovery:'check-status'},'could not be verified'],
+  [{...receipt,state:'unknown',recovery:'operator'},'Contact support'],
+  [{...receipt,state:'notTracked',recovery:'none',transactionHash:undefined},'no tracked refund'],
+  ['unavailable','Could not check the refund'],
+ ] satisfies Array<[RefundStatus|'unavailable',string]>){
+  const html=render(result);
+  assert.ok(html.includes(message));
+  assert.match(html,/Do not send another payment/);
+  assert.doesNotMatch(html,/Amount refunded/);
+ }
+ assert.ok(render('unavailable').includes('/tx/'+hash));
+});
+
+test('a refund RPC timeout leaves the purchase blocked and permits a new status read',async()=>{
+ const tracked=status('refundPending'),checkout=checkoutFromLedger(tracked,hint);
+ const timeout=Object.assign(new Error('RPC timed out'),{code:'TIMEOUT'});
+ const error=await readRegistrationRefund(async()=>{throw timeout;});
+ assert.deepEqual(error,{result:'unavailable',error:timeout});
+ assert.equal(checkoutActions(tracked,checkout,hint,account,true).buy,false);
+ const paid:RefundStatus={...tracked,state:'paid',recovery:'operator',transactionHash:hash};
+ assert.deepEqual(await readRegistrationRefund(async()=>paid),{result:paid});
+ assert.equal(checkoutActions(tracked,checkout,hint,account,true).buy,false);
+});
 test('durable dispatch evidence separates retryable preflight failures from unknown wallet outcomes',()=>{
  const storage=memory(),journal=createPurchaseJournal(storage,'preflight');journal.save({name:'alice.xah',account,paid:false,paymentStarted:false});
  assert(isUnstartedPurchase(journal.get('alice.xah')));

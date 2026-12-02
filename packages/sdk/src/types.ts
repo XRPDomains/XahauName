@@ -10,6 +10,8 @@ export interface XahauNameConfig {
     namespaceSeed?: string;
     expectedNetworkId?: number;
     hookHashes?: Partial<Record<HookHandler, string>>;
+    /** Require a validated, complete Hook chain in this slot order on connect. */
+    expectedHookOrder?: readonly HookHandler[];
     cacheTtlMs?: number;
     /** Bounded state cache; zero disables storage. Defaults: 512 entries / 1 MiB. */
     cacheMaxEntries?:number;
@@ -61,6 +63,7 @@ export interface DomainQuote {
     status:RegistrationStatus;
     priceDrops:bigint;
     tldEnabled:boolean;
+    issuancePaused:boolean;
     ledgerHash:string;
 }
 export interface RootRecord {

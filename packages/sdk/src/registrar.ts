@@ -1,5 +1,5 @@
 import { decodeAccountID, encodeAccountID } from 'xahau';
-import { pricingKey, pausedKey, decodePricing, priceForLength, splitDomain, joinDomain, computeUritokenIdFromURI, rootKey, pendingKey, asyncKey, decodeRoot, uriBaseKey, recoveryKey } from './util';
+import { pricingKey, pausedKey, revenueDestinationKey, decodePricing, priceForLength, splitDomain, joinDomain, computeUritokenIdFromURI, rootKey, pendingKey, asyncKey, decodeRoot, uriBaseKey, recoveryKey } from './util';
 import { parameters, domainFields, recipientAddress, recipientBytes, priceBytes, invalid, rejectCustomURI, uriBaseBytes } from './protocol';
 import { domainIdentity, tokenMatchesDomain, domainOfToken } from './identity';
 import type { ClientContext } from './context';
@@ -38,6 +38,29 @@ export class RegistrarModule {
     async isPaused(options?: ReadOptions) {
         const buf = await this.ctx.readState(pausedKey(), options);
         return !!buf && buf[0] === 1;
+    }
+    /** Configured revenue destination, or null while proceeds stay in treasury. */
+    async getRevenueDestination(options?: ReadOptions): Promise<string | null> {
+        const value = await this.ctx.readState(revenueDestinationKey(), options);
+        if (!value) return null;
+        if (value.length !== 20 || !value.some(byte => byte !== 0))
+            throw new XahauNameError('Invalid revenue destination state', 'BAD_STATE');
+        const address = encodeAccountID(value);
+        if (address === this.ctx.treasury)
+            throw new XahauNameError('Revenue destination equals treasury', 'BAD_STATE');
+        return address;
+    }
+    /** Store a receiver, or remove it with null. This operation does not emit a Payment. */
+    async setRevenueDestination(address: string | null) {
+        if (this.signer() !== this.ctx.treasury)
+            throw new XahauNameError('Treasury owner required', 'NOT_ADMIN');
+        const destination = address === null ? null : recipientAddress(address);
+        if (destination === this.ctx.treasury || destination === encodeAccountID(Buffer.alloc(20)))
+            invalid('Revenue destination must be a separate account');
+        return this.ctx.submit({
+            TransactionType:'Invoke',
+            HookParameters:parameters('setRevenueDestination', destination ? {revenue_to:Buffer.from(decodeAccountID(destination))} : {}),
+        },{handler:'admin',returns:[destination ? 'revenue destination set' : 'revenue destination cleared']});
     }
     private signer() {
         const address = this.ctx.signerAddress();

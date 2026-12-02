@@ -19,4 +19,32 @@ probe('unpause state deletion failure rejects instead of reporting success',()=>
  const r=run(v,14,{},{fields:new Map([[524289,Buffer.alloc(20,0x11)]]),failWritePredicate:(n,k)=>n===0&&k===key});
  assert.equal(r.kind,'rollback');assert.equal(r.code,20);assert.equal(v.get(key)[0],1);
 });
+const revenueKey=sha('_revenue_destination').toString('hex');
+const treasurySender=new Map([[524289,Buffer.alloc(20,0x11)]]);
+probe('only treasury can set, rotate and clear an optional revenue receiver',()=>{
+ const v=fresh(),first=Buffer.alloc(20,0x33),second=Buffer.alloc(20,0x44);
+ assert(!v.has(revenueKey));
+ assert.equal(run(v,18,{revenue_to:first}).code,40);
+ assert(!v.has(revenueKey));
+ assert.equal(run(v,18,{revenue_to:first},{fields:treasurySender}).kind,'accept');
+ assert.deepEqual(v.get(revenueKey),first);
+ assert.equal(run(v,18,{revenue_to:second},{fields:treasurySender}).kind,'accept');
+ assert.deepEqual(v.get(revenueKey),second);
+ assert.equal(run(v,18).code,40);
+ assert.deepEqual(v.get(revenueKey),second);
+ assert.equal(run(v,18,{},{fields:treasurySender}).kind,'accept');
+ assert(!v.has(revenueKey));
+ assert.equal(run(v,18,{},{fields:treasurySender}).kind,'accept');
+});
+probe('invalid revenue receivers and failed updates preserve the existing receiver',()=>{
+ const v=fresh(),original=Buffer.alloc(20,0x33);v.set(revenueKey,original);
+ for(const bad of [Buffer.alloc(0),Buffer.alloc(1),Buffer.alloc(21),Buffer.alloc(20),Buffer.alloc(20,0x11)]){
+  assert.equal(run(v,18,{revenue_to:bad},{fields:treasurySender}).kind,'rollback');
+  assert.deepEqual(v.get(revenueKey),original);
+ }
+ const failure={fields:treasurySender,failWritePredicate:(n,k)=>k===revenueKey};
+ assert.equal(run(v,18,{revenue_to:Buffer.alloc(20,0x44)},failure).code,20);
+ assert.equal(run(v,18,{},failure).code,20);
+ assert.deepEqual(v.get(revenueKey),original);
+});
 fs.writeFileSync(path.join(root,'policy-results.json'),JSON.stringify(results,null,2)+'\n');console.log(JSON.stringify({passed:results.filter(r=>r.pass).length,total:results.length,failures:results.filter(r=>!r.pass)}));if(results.some(r=>!r.pass))process.exitCode=1;

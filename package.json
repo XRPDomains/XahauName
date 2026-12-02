@@ -13,6 +13,7 @@
     "hook:build": "node scripts/build-hooks.mjs",
     "hook:test": "node scripts/test-hooks.mjs",
     "hook:check-deploy": "node hook/test/deployment.cjs",
+    "mainnet:preflight": "node hook/deploy/check-mainnet.cjs",
     "sdk:build": "npm run build --workspace @xahauname/sdk",
     "sdk:test": "npm test --workspace @xahauname/sdk",
     "indexer:build": "npm run sdk:build && npm run build --workspace @xahauname/indexer",

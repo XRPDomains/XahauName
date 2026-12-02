@@ -5,7 +5,7 @@ export {OPERATIONS,LEGACY_PROFILE_TEXT_KEYS,PROFILE_TEXT_KEYS} from "./protocol.
 import {OPERATIONS,LEGACY_PROFILE_TEXT_KEYS,PROFILE_TEXT_KEYS} from "./protocol.generated";
 export type Operation = keyof typeof OPERATIONS;
 export const HANDLERS: Record<Operation, HookHandler> = {
-    noop: 'control', register: 'issuance', buy: 'issuance', setPrimary: 'control', setAddr: 'set-address', clearAddr: 'set-address', setText: 'set-text', clearText: 'clear-text', lock: 'control', reset: 'control', setPricing: 'admin', addTld: 'admin', removeTld: 'admin', pause: 'admin', unpause: 'admin', setURIBase: 'admin', reconcile: 'claim'
+    noop: 'control', register: 'issuance', buy: 'issuance', setPrimary: 'control', setAddr: 'set-address', clearAddr: 'set-address', setText: 'set-text', clearText: 'clear-text', lock: 'control', reset: 'control', setPricing: 'admin', addTld: 'admin', removeTld: 'admin', pause: 'admin', unpause: 'admin', setURIBase: 'admin', reconcile: 'claim', setRevenueDestination: 'admin'
 };
 
 export function uriBaseBytes(value: string): Buffer {

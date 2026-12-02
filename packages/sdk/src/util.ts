@@ -96,6 +96,10 @@ export function pausedKey(): string {
     return sha512Half('_paused').toString('hex').toUpperCase();
 }
 
+export function revenueDestinationKey(): string {
+    return sha512Half('_revenue_destination').toString('hex').toUpperCase();
+}
+
 export function primaryOfKey(address: string): string {
     const addrBytes = decodeAccountID(address);
     const payload = Buffer.concat([

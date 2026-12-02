@@ -1,4 +1,9 @@
-import type {RegistrationStatus} from '@xahauname/sdk';
+import type {RefundStatus,RegistrationStatus} from '@xahauname/sdk';
+
+export async function readRegistrationRefund(read:()=>Promise<RefundStatus>){
+ try{return {result:await read()} as const;}
+ catch(error){return {result:'unavailable',error} as const;}
+}
 export type CheckoutPhase='ready'|'payment-approval'|'payment-rejected'|'payment-confirming'|'minting'|'claim-ready'|'claim-approval'|'claim-confirming'|'primary-approval'|'primary-confirming'|'complete'|'attention'|'uncertain';
 export interface CheckoutState {phase:CheckoutPhase;completed:number;step:number;message:string;paymentHash?:string;claimHash?:string}
 export interface PurchaseHint {name:string;account:string;paid:boolean;paymentStarted?:boolean;paymentHash?:string;claimHash?:string;claimStarted?:boolean;setPrimary?:boolean}

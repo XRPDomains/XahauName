@@ -126,12 +126,21 @@ export class XahauNameClient {
                 }
             }
             this.checkNetwork();
-            if (this.cfg.hookHashes) {
+            if (this.cfg.hookHashes || this.cfg.expectedHookOrder) {
                 // Do not enter read recovery while verifying that same connection.
                 const r = (await this.client.request({ command: 'account_objects', account: this.treasuryAddress, type: 'hook', ledger_index: 'validated' } as any)).result as RpcResult, hashes = (r.account_objects ?? []).flatMap((o: RpcResult) => (o.Hooks ?? []).map((s: RpcResult) => s.Hook?.HookHash));
-                for (const expected of Object.values(this.cfg.hookHashes))
-                    if (!hashes.includes(expected))
-                        throw new XahauNameError('Deployment hook hash is not installed; refresh deployment profile', 'DEPLOYMENT_MISMATCH');
+                const order = this.cfg.expectedHookOrder;
+                if (order) {
+                    const expected = order.map(handler => this.cfg.hookHashes?.[handler]);
+                    if (r.validated !== true || r.account !== this.treasuryAddress || r.marker != null ||
+                        !order.length || expected.length !== hashes.length ||
+                        expected.some((hash, position) => !hash || hashes[position] !== hash))
+                        throw new XahauNameError('Validated Hook slots differ from the deployment profile', 'DEPLOYMENT_MISMATCH');
+                } else {
+                    for (const expected of Object.values(this.cfg.hookHashes ?? {}))
+                        if (!hashes.includes(expected))
+                            throw new XahauNameError('Deployment hook hash is not installed; refresh deployment profile', 'DEPLOYMENT_MISMATCH');
+                }
             }
         }
         catch (e) {
@@ -360,8 +369,11 @@ export class XahauNameClient {
         const {label,tld}=splitDomain(domain);domainFields(label,tld);
         const opts={...options,ledgerHash:options.ledgerHash??await this.getLedgerHash()};
         const ctx=snapshotContext(this.context,opts.ledgerHash),registrar=new RegistrarModule(ctx),controller=new ControllerModule(ctx,this.cfg.hardcodedTlds??['xah','xahau']);
-        const [status,priceDrops,tldEnabled]=await Promise.all([registrar.getRegistrationStatus(domain,opts),registrar.getPriceForDomain(domain,opts),controller.isTldEnabled(tld,opts)]);
-        return{status,priceDrops,tldEnabled,ledgerHash:opts.ledgerHash};
+        const [status,priceDrops,tldEnabled,issuancePaused]=await Promise.all([
+            registrar.getRegistrationStatus(domain,opts),registrar.getPriceForDomain(domain,opts),
+            controller.isTldEnabled(tld,opts),registrar.isPaused(opts),
+        ]);
+        return{status,priceDrops,tldEnabled,issuancePaused,ledgerHash:opts.ledgerHash};
     }
     listIncomingDomains(address: string, options?: ReadOptions & {signal?:AbortSignal}) {
         return this.registrar.listIncomingDomains(address, options);

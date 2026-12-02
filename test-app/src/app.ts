@@ -4,7 +4,7 @@ import {nameCopy} from './ui-text';
 import {appMarkup} from './app-markup';
 import {ActivityHistory} from './activity';
 import {createWalletKit} from '@xrpl-wallet-kit/client';
-import {XahauNameClient, createWalletKitRpcTransport, util, explainError as explainSdkError, normalizeDomainInput, type PortfolioSnapshot, type ProfileTextKey, type FullProfile, type RegistrationStatus, type TxResult} from '@xahauname/sdk';
+import {XahauNameClient, createWalletKitRpcTransport, util, explainError as explainSdkError, normalizeDomainInput, type PortfolioSnapshot, type ProfileTextKey, type FullProfile, type RefundStatus, type RegistrationStatus, type TxResult} from '@xahauname/sdk';
 import {evaluateProfileEdit} from './profile-editor';
 import {resolveTransferRecipient,createTransferRecipientPreview,type TransferRecipient} from './transfer-recipient';
 import {assertNetwork,createWalletSigner,MAX_FEE} from './wallet-signer';
@@ -15,8 +15,8 @@ import {fetchMetadata,metadataURL,mediaURL} from './metadata';
 import {purchaseThenClaim} from './purchase';
 import {applyRegistrationPrimary,type PrimaryOutcome} from './registration-primary';
 import {connectThenPurchase} from './purchase-connection';
-import {checkoutFromLedger,checkoutActions,canRetryDeclinedPayment,isUnstartedPurchase,definitiveWalletDecline,createPurchaseJournal,type CheckoutState,type PurchaseHint} from './registration-progress';
-import {registrationProgress,registrationSuccess} from './registration-view';
+import {checkoutFromLedger,checkoutActions,canRetryDeclinedPayment,isUnstartedPurchase,definitiveWalletDecline,createPurchaseJournal,readRegistrationRefund,type CheckoutState,type PurchaseHint} from './registration-progress';
+import {registrationProgress,registrationRefund,registrationSuccess} from './registration-view';
 import {celebrateRegistration,clearCelebration} from './celebration';
 import {domainCards,incomingDomainCards,addressRows,profileFieldForms,escapeHTML as esc} from './views';
 import {createBalanceResolver} from './wallet-balance';
@@ -40,7 +40,7 @@ reconnectButton.type = 'button';reconnectButton.className = 'subtle';reconnectBu
 el('connection-status').after(reconnectButton);
 function connectionUnavailable(){el('connection-status').textContent=`${CHAIN.label} · Disconnected`;reconnectButton.hidden=false;}
 reader.rawClient.on('disconnected',connectionUnavailable);
-let writer: XahauNameClient | null = null, selected = '', profile: FullProfile | null = null, busy = false, checked: {name:string;status:RegistrationStatus;price:bigint;enabled:boolean}|null = null, epoch=0,currentAction='';
+let writer: XahauNameClient | null = null, selected = '', profile: FullProfile | null = null, busy = false, checked: {name:string;status:RegistrationStatus;price:bigint;enabled:boolean;paused:boolean;refund?:RefundStatus|'unavailable'}|null = null, epoch=0,currentAction='';
 const touchedProfileFields=new Set<string>();
 function showTransferRecipient(recipient:TransferRecipient){const result=el('transfer-recipient-result');result.replaceChildren();const label=document.createElement('strong'),address=document.createElement('code');label.textContent=recipient.domain?'Current owner of '+recipient.domain:'Recipient wallet';address.textContent=recipient.address;result.append(label,address);result.hidden=false;}
 const recipientPreview=createTransferRecipientPreview(domain=>reader.read.getOwner({name:domain,bypassCache:true}),state=>{
@@ -239,11 +239,27 @@ async function checkName(name:string,feedback=false){
  el('search-result').replaceChildren();el('discovery-error').hidden=true;renderRegistration();
  await ready();const quote=await reader.read.getQuote({name,bypassCache:true});
  try{if(registrationInput.name()!==name)return;}catch{return;}
- const previous=clearAttempt(name);
+ const refundPending=quote.status.stage==='refundPending';
+ const previous=refundPending?null:clearAttempt(name);
  previousAttemptCleared=!!previous&&quote.status.stage==='available';
- checked={name,status:quote.status,price:quote.priceDrops,enabled:quote.tldEnabled};checkout=checkoutFromLedger(quote.status,null);
+ checked={name,status:quote.status,price:quote.priceDrops,enabled:quote.tldEnabled,paused:quote.issuancePaused};checkout=checkoutFromLedger(quote.status,refundPending?hintFor(name):null);
  if(feedback&&checkout)checkout.message='Status checked. '+checkout.message;
  renderRegistration();
+}
+
+async function checkRegistrationRefund(name:string){
+ const registration=checked;
+ if(registration?.name!==name||registration.status.stage!=='refundPending')return;
+ const isCurrent=()=>checked===registration&&!disposed&&!queuedRoute&&currentView==='discover';
+ const diagnostic=await readRegistrationRefund(async()=>{
+  await ready();
+  return reader.registrar.getRefundStatus(name,{bypassCache:true});
+ });
+ if(!isCurrent())return;
+ registration.refund=diagnostic.result;
+ if(diagnostic.result==='unavailable'){
+  log('Check refund','Refund status unavailable',registration.status.refundTxHash,{technicalMessage:String(diagnostic.error)});
+ }
 }
 
 function renderRegistration(){
@@ -256,13 +272,13 @@ function renderRegistration(){
   el('open-name').onclick=()=>void run('Load profile',async()=>{await loadProfile(name);if(currentView==='profile-section'&&selected===name)resetDiscovery(false);},undefined,true);
   return;
  }
- if(!checked)return;const{name,status,price,enabled}=checked,account=writer?.signerAddress??undefined;
- const hint=hintFor(name),actions=checkoutActions(status,checkout,hint,account,enabled),canBuy=actions.buy,canClaim=actions.claim,canContinue=actions.continue;
+ if(!checked)return;const{name,status,price,enabled,paused}=checked,account=writer?.signerAddress??undefined;
+ const hint=hintFor(name),actions=checkoutActions(status,checkout,hint,account,enabled&&!paused),canBuy=actions.buy,canClaim=actions.claim,canContinue=actions.continue;
  const needWallet=!writer&&(status.stage==='awaitingClaim'||status.stage==='pending');
- const labels={available:enabled?'Available':'Registration disabled',pending:'Creating your name',awaitingClaim:'Ready to accept',claimed:account===status.owner?'Your name is ready':'Already owned',refundPending:'Refund needs checking',recoveryRequired:'Recovery required'};
+ const labels={available:paused?'Registration paused':enabled?'Available':'Registration disabled',pending:'Creating your name',awaitingClaim:'Ready to accept',claimed:account===status.owner?'Your name is ready':'Already owned',refundPending:'Refund needs checking',recoveryRequired:'Recovery required'};
  let primary=needWallet?'<button id="registration-connect" class="primary">Connect wallet</button>':canBuy?'<button id="buy-name" class="primary">Buy name</button>':canClaim?'<button id="claim-name" class="primary">Accept name</button>':canContinue?'<button id="continue-name" class="primary">Continue registration</button>':status.stage==='awaitingClaim'?'<button id="claim-in-my-names" class="primary">Open My names</button>':status.stage==='claimed'?'<button id="open-name" class="primary">Manage name</button>':'';
  if(busy)primary='';
- el('search-result').innerHTML=`<div class="registration-summary"><div><strong>${esc(name)}</strong><span class="availability-label" data-stage="${status.stage}">${labels[status.stage]}</span></div>${status.stage==='available'&&!hint?`<b>${esc(amount(price))}</b>`:''}</div>${checkout?registrationProgress(checkout,explorer,hint?.setPrimary===true||(canBuy&&registrationSetPrimary)):canBuy?`<p class="registration-consent">${registrationSetPrimary?3:2} wallet approvals · Network fees apply</p>`:''}${status.recipient&&status.recipient!==account&&status.stage!=='claimed'?`<p class="registration-recipient">Recipient: <span class="mono">${esc(short(status.recipient))}</span>${writer?' · Switch to this wallet to accept.':''}</p>`:''}${previousAttemptCleared?'<p class="registration-reset-note" role="status">Previous attempt cleared. Check your wallet before buying again.</p>':''}${canBuy&&!busy?`<label class="registration-primary-option"><input id="registration-set-primary" type="checkbox" ${registrationSetPrimary?'checked':''}><span><strong>Set as my primary name</strong><small>Requires one extra approval after claiming.</small></span></label>`:''}<div class="registration-actions"><button id="refresh-name" class="subtle" ${busy?'disabled':''}>${hint||checkout?'Check status':'Refresh'}</button>${primary}</div>`;
+ el('search-result').innerHTML=`<div class="registration-summary"><div><strong>${esc(name)}</strong><span class="availability-label" data-stage="${status.stage}">${labels[status.stage]}</span></div>${status.stage==='available'&&!hint?`<b>${esc(amount(price))}</b>`:''}</div>${checkout?registrationProgress(checkout,explorer,hint?.setPrimary===true||(canBuy&&registrationSetPrimary)):canBuy?`<p class="registration-consent">${registrationSetPrimary?3:2} wallet approvals · Network fees apply</p>`:''}${status.recipient&&status.recipient!==account&&status.stage!=='claimed'?`<p class="registration-recipient">Recipient: <span class="mono">${esc(short(status.recipient))}</span>${writer?' · Switch to this wallet to accept.':''}</p>`:''}${previousAttemptCleared?'<p class="registration-reset-note" role="status">Previous attempt cleared. Check your wallet before buying again.</p>':''}${canBuy&&!busy?`<label class="registration-primary-option"><input id="registration-set-primary" type="checkbox" ${registrationSetPrimary?'checked':''}><span><strong>Set as my primary name</strong><small>Requires one extra approval after claiming.</small></span></label>`:''}${status.stage==='refundPending'&&checked.refund?registrationRefund(checked.refund,explorer,amount,status.refundTxHash):''}<div class="registration-actions"><button id="refresh-name" class="subtle" ${busy?'disabled':''}>${hint||checkout?'Check status':'Refresh'}</button>${status.stage==='refundPending'?`<button id="check-refund" type="button" class="primary" ${busy?'disabled':''}>Check refund</button>`:''}${primary}</div>`;
  el('registration-connect')?.addEventListener('click',()=>{if(kit.manager.getAccount())void run('Connect wallet',connectWriter,undefined,true);else kit.openModal();});
  el('registration-set-primary')?.addEventListener('change',event=>{registrationSetPrimary=(event.target as HTMLInputElement).checked;const consent=el('search-result').querySelector('.registration-consent');if(consent)consent.textContent=(registrationSetPrimary?'3':'2')+' wallet approvals · Network fees apply';});
  el('buy-name')?.addEventListener('click',()=>void startPurchase(name));
@@ -270,6 +286,7 @@ function renderRegistration(){
  el('continue-name')?.addEventListener('click',()=>void run('Continue registration',()=>continueCheckedName(name,true),undefined,true));
  el('open-name')?.addEventListener('click',()=>void run('Load profile',()=>loadProfile(name),undefined,true));
  el('refresh-name')?.addEventListener('click',()=>void run('Check registration status',()=>checkName(name,true),undefined,true));
+ el('check-refund')?.addEventListener('click',()=>void run('Check refund',()=>checkRegistrationRefund(name),undefined,true));
  el('claim-in-my-names')?.addEventListener('click',()=>{const route:AppRoute={view:'portfolio',section:'claims'};writeRoute(route);void applyRoute(route);});
 }
 function resetDiscovery(focus=true){
@@ -284,6 +301,10 @@ function setCheckout(next:CheckoutState){checkout=next;el('discovery-status').hi
 function ensureRegistrationWallet(c:XahauNameClient,account:string){if(disposed||queuedRoute||currentView!=='discover')throw new Error('Return to Find a name and check status to continue.');if(writer!==c||writer.signerAddress!==account||kit.manager.getAccount()?.address!==account)throw new Error('Wallet changed. Reconnect the recipient wallet to continue.');assertNetwork(kit.manager,account);}
 function registrationFailed(error:unknown,name:string){
  const info=explainError(error),hint=hintFor(name);
+ if(info.code==='REGISTRATION_FAILED'&&info.stage==='refund'&&checked?.name===name){
+  const status=(error as {details?:RegistrationStatus}).details;
+  if(status?.domain===name&&status.stage==='refundPending')checked={...checked,status};
+ }
  if(info.txHash&&/^[a-f0-9]{64}$/i.test(info.txHash)&&hint){observePurchase({...hint,...(checkout?.step===2?{claimHash:info.txHash}:{paymentHash:info.txHash})});}
  const declined=definitiveWalletDecline(error);
  if(declined&&hint?.claimStarted&&!hint.claimHash&&!info.txHash)observePurchase({...hint,claimStarted:false});
@@ -325,9 +346,14 @@ async function startPurchase(name:string){
  },undefined,true);
 }
 async function buyCheckedName(name:string,setPrimary=false){
- const c=writeClient(),account=c.signerAddress!;if(checked?.name!==name||!checkoutActions(checked.status,checkout,hintFor(name),account,checked.enabled).buy)throw new Error('Check the previous purchase status before paying again.');
+ const c=writeClient(),account=c.signerAddress!;if(checked?.name!==name||!checkoutActions(checked.status,checkout,hintFor(name),account,checked.enabled&&!checked.paused).buy)throw new Error('Check the previous purchase status before paying again.');
  const quote=await reader.read.getQuote({name,bypassCache:true});ensureRegistrationWallet(c,account);
- if(quote.status.stage!=='available'||!quote.tldEnabled||quote.priceDrops!==checked?.price){checked={name,status:quote.status,price:quote.priceDrops,enabled:quote.tldEnabled};checkout=checkoutFromLedger(quote.status,hintFor(name));renderRegistration();el('discovery-error').textContent='Availability or price changed. Review the updated result before continuing.';el('discovery-error').hidden=false;return;}
+ if(quote.status.stage!=='available'||!quote.tldEnabled||quote.issuancePaused||quote.priceDrops!==checked?.price){
+  checked={name,status:quote.status,price:quote.priceDrops,enabled:quote.tldEnabled,paused:quote.issuancePaused};
+  checkout=checkoutFromLedger(quote.status,hintFor(name));renderRegistration();
+  el('discovery-error').textContent=quote.issuancePaused?'New registrations are temporarily paused.':'Availability or price changed. Review the updated result before continuing.';
+  el('discovery-error').hidden=false;return;
+ }
  previousAttemptCleared=false;rememberPurchase({name,account,paid:false,paymentStarted:false,setPrimary});
  setCheckout({phase:'payment-approval',completed:0,step:0,message:'Approve the payment in your wallet.'});
  try{

@@ -53,6 +53,25 @@ function ctx(signer = buyer) {
 function fields(tx) {
     return Object.fromEntries(tx.HookParameters.map(p => [Buffer.from(p.HookParameter.HookParameterName, 'hex').toString(), Buffer.from(p.HookParameter.HookParameterValue, 'hex')]));
 }
+test('revenue receiver is optional and treasury-only, and uses a policy Invoke',async()=>{
+    const owner=ctx(treasury),registrar=new sdk.RegistrarModule(owner.c);
+    const key=sdk.util.revenueDestinationKey();
+    assert.equal(await registrar.getRevenueDestination(),null);
+    await registrar.setRevenueDestination(buyer);
+    assert.equal(owner.sent[0].tx.TransactionType,'Invoke');
+    assert.equal(fields(owner.sent[0].tx).op[0],18);
+    assert.deepEqual(fields(owner.sent[0].tx).revenue_to,Buffer.from(decodeAccountID(buyer)));
+    owner.values.set(key,Buffer.from(decodeAccountID(buyer)));
+    assert.equal(await registrar.getRevenueDestination(),buyer);
+    await registrar.setRevenueDestination(null);
+    assert(!Object.hasOwn(fields(owner.sent[1].tx),'revenue_to'));
+    await assert.rejects(registrar.setRevenueDestination(treasury),/separate account/);
+    const outsider=ctx();
+    await assert.rejects(new sdk.RegistrarModule(outsider.c).setRevenueDestination(treasury),e=>e.code==='NOT_ADMIN');
+    assert.equal(outsider.sent.length,0);
+    owner.values.set(key,Buffer.alloc(1));
+    await assert.rejects(registrar.getRevenueDestination(),e=>e.code==='BAD_STATE');
+});
 function exec(text = 'primary', code = '0', hash = '22'.repeat(32), account = treasury, result = 3) {
     return { HookExecution: {
             HookAccount: account, HookHash: hash, HookResult: result, HookReturnCode: code, HookReturnString: Buffer.from(text + '\0').toString('hex'), Flags: 1
@@ -70,7 +89,7 @@ test('parameters encode exact native version, opcode and flag', () => {
     assert.equal(f.flag.toString('hex'), '00');
     assert.throws(() => parameters('setPrimary', { op: Buffer.from([2]) }));
 });
-test('existing operation IDs remain 0..14; URIBase uses 16 and reconcile uses 17 with 15 reserved', () => assert.deepEqual(Object.values(sdk.OPERATIONS), [...Array.from({ length: 15 }, (_, i) => i),16,17]));
+test('existing operation IDs remain stable and revenue destination uses 18', () => assert.deepEqual(Object.values(sdk.OPERATIONS), [...Array.from({ length: 15 }, (_, i) => i),16,17,18]));
 test('strict native numeric/boolean boundaries', () => {
     assert.equal(coinBytes(65535).toString('hex'), '0000ffff');
     for (const n of [-1, 65536, 1.5, NaN])
@@ -366,6 +385,23 @@ test('deployment mismatch fails connection before any write', async () => {
     c.rawClient.disconnect = async () => {
     };
     await assert.rejects(c.connect(), e => e.code === 'DEPLOYMENT_MISMATCH');
+});
+test('strict deployment verification checks complete validated Hook slot order', async () => {
+    const a = '99'.repeat(32), b = '88'.repeat(32);
+    const c = client({hookHashes:{issuance:a,control:b},expectedHookOrder:['issuance','control']});
+    c.rawClient.isConnected = () => true;
+    c.rawClient.networkID = 21338;
+    c.rawClient.disconnect = async () => {};
+    const result = hashes => ({
+        account:c.treasuryAddress,validated:true,
+        account_objects:[{Hooks:hashes.map(HookHash=>({Hook:{HookHash}}))}],
+    });
+    c.rawClient.request = async () => ({result:result([a,b])});
+    await c.connect();
+    for (const invalid of [result([b,a]),result([a,b,a]),{...result([a,b]),validated:false},{...result([a,b]),marker:'next'}]) {
+        c.rawClient.request = async () => ({result:invalid});
+        await assert.rejects(c.connect(),e=>e.code==='DEPLOYMENT_MISMATCH');
+    }
 });
 test('buyAndClaim progresses through queued offer and verified final ownership', async () => {
     const s = ctx(), r = new sdk.RegistrarModule(s.c), price = Buffer.alloc(81);

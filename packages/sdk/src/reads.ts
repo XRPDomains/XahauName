@@ -66,8 +66,11 @@ export class ReadModule {
     getQuote(args:NameRequest){return this.run(args,async(ctx,opts)=>{
         const {label,tld}=splitDomain(args.name);domainFields(label,tld);
         const registrar=new RegistrarModule(ctx),controller=new ControllerModule(ctx,this.tlds);
-        const [status,priceDrops,tldEnabled]=await Promise.all([registrar.getRegistrationStatus(args.name,opts),registrar.getPriceForDomain(args.name,opts),controller.isTldEnabled(tld,opts)]);
-        return {status,priceDrops,tldEnabled,ledgerHash:opts.ledgerHash!};
+        const [status,priceDrops,tldEnabled,issuancePaused]=await Promise.all([
+            registrar.getRegistrationStatus(args.name,opts),registrar.getPriceForDomain(args.name,opts),
+            controller.isTldEnabled(tld,opts),registrar.isPaused(opts),
+        ]);
+        return {status,priceDrops,tldEnabled,issuancePaused,ledgerHash:opts.ledgerHash!};
     });}
     async getNames(args:ReadRequest&{address:string;cursor?:string;limit?:number}){
         const hash=args.cursor?decodeNamesCursor(args.cursor,args.address).hash:args.ledgerHash;

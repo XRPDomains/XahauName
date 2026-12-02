@@ -34,10 +34,13 @@ Requests use native HookParameters. JSON hex wraps parameter names and values; v
 | 15 | reserved | unsupported | none |
 | 16 | setURIBase | uri_base | treasury |
 | 17 | reconcile | canonical label, tld, token32 | permissionless; native ledger and journal determine the result |
+| 18 | setRevenueDestination | optional revenue_to raw AccountID20, Invoke only | treasury |
 
 Recipient is40 ASCII hex characters for AccountID20. CoinType is transported as uint32 but limited to0..65535 by the current index. Addresses decode to1..128 bytes. Text keys normalize to lowercase, with1..40 ASCII letters, digits, dot, underscore or hyphen. Values contain 1..128 bytes. The hook enforces bounds and authorization; typed SDK helpers add UTF-8/field semantics.
 
 Partial Payments and issued currencies are rejected for issuance. Overpayment is currently accepted and retained on a successful purchase; there is no automatic change refund. The SDK submits the current quoted amount exactly. Ten uint64 prices cover lengths 1..9 and 10+. Missing pricing rejects purchase. Disabled built-in TLDs have explicit tombstones. Pause affects issuance. Current testnet prices are in the deployment guide.
+
+Revenue destination configuration stores a raw 20-byte AccountID under `H(_revenue_destination)`. An absent field in opcode 18 removes the configuration. The zero AccountID and treasury itself are rejected. The default is unset, with payments retained by treasury. This configuration changes no payment routing until the revenue settlement implementation is enabled.
 
 ## 3. Mint, callback and claim
 

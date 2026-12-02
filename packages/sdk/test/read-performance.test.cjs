@@ -132,10 +132,18 @@ test('concurrent pinned reads share only in-flight RPCs, clone results and relea
  const results=await Promise.allSettled([f.client.readState(key,opts),f.client.readState(key,opts)]);assert(results.every(r=>r.status==='rejected'));assert.equal(failures,1);
  await assert.rejects(f.client.readState(key,opts));assert.equal(failures,2);
 });
-test('quote reads price, status and TLD from one ledger',async()=>{
+test('quote reads price, status, TLD and issuance pause from one ledger',async()=>{
  const f=fixture(0),q=await f.client.checkDomain('available.xah',{bypassCache:true});
  assert.equal(q.status.stage,'available');assert.equal(q.priceDrops,1000000n);assert.equal(q.tldEnabled,true);assert.equal(q.ledgerHash,H);
- assert.equal(f.calls.length,12);assert(f.calls.slice(1).every(call=>call.ledger_hash===H));
+ assert.equal(q.issuancePaused,false);
+ assert.equal(f.calls.length,13);assert(f.calls.slice(1).every(call=>call.ledger_hash===H));
+ f.states.set(util.pausedKey(),Buffer.from([1]));
+ f.client.connect=async()=>{};
+ for(const quote of [await f.client.checkDomain('available.xah'),await f.client.read.getQuote({name:'available.xah'})]){
+  assert.equal(quote.issuancePaused,true);
+  assert.equal(quote.tldEnabled,true);
+  assert.equal(quote.status.stage,'available');
+ }
  f.states.set(util.tldKey('xah'),Buffer.from([0]));assert.equal((await f.client.checkDomain('available.xah')).tldEnabled,false);
 });
 test('quote starts pricing and TLD reads before lifecycle status finishes',async()=>{
