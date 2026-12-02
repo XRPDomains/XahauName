@@ -48,9 +48,9 @@ Acceptance cases include delayed approval across ledgers, changed queue/fee, exp
 ## Evidence
 
 - [SDK request/primary regressions](../../packages/sdk/test/read-performance.test.cjs)
-- [Polling, recovery and no-resubmission tests](../../test-app/tests/rpc-recovery.test.ts)
-- [Real Kit pipeline and per-adapter request trace](../../test-app/tests/wallet-kit-pipeline.test.ts)
-- [Live readonly profile measurement](../../test-app/tests/profile-performance-browser.cjs)
+- [Polling, recovery and no-resubmission tests](../../web-app/tests/rpc-recovery.test.ts)
+- [Real Kit pipeline and per-adapter request trace](../../web-app/tests/wallet-kit-pipeline.test.ts)
+- [Live readonly profile measurement](../../web-app/tests/profile-performance-browser.cjs)
 
 Validation: 95 SDK tests and 225 application tests passed; application TypeScript checking passed. Signing tests are mocked provider/ledger acceptance, not live extension signing or native hook execution. No transactions were submitted.
 

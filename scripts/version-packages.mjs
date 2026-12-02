@@ -11,7 +11,7 @@ const rootFile = path.join(root, 'package.json'), manifest = JSON.parse(fs.readF
 const dirs = fs.readdirSync(path.join(root, 'packages'), {withFileTypes: true})
     .filter(e => e.isDirectory() && fs.existsSync(path.join(root, 'packages', e.name, 'package.json')))
     .map(e => `packages/${e.name}`);
-const files = [rootFile, ...dirs.map(d => path.join(root, d, 'package.json')), path.join(root, 'test-app/package.json')];
+const files = [rootFile, ...dirs.map(d => path.join(root, d, 'package.json')), path.join(root, 'web-app/package.json')];
 const packages = files.map(file => ({file, json: JSON.parse(fs.readFileSync(file, 'utf8'))}));
 const publicNames = new Set(packages.filter(p => !p.json.private).map(p => p.json.name));
 const backup = new Map(files.map(file => [file, fs.readFileSync(file)]));

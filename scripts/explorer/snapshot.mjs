@@ -4,7 +4,15 @@ import {createRequire} from 'node:module';
 import {root} from './toolchain.mjs';
 const require=createRequire(import.meta.url),{XahauNameClient,resolveNetworkConfig}=require(path.join(root,'packages/sdk/dist'));
 export function deploymentConfig(network,file,wss){
- const manifest=JSON.parse(fs.readFileSync(file??path.join(root,'deployments',network+'.json')));
+ const input=JSON.parse(fs.readFileSync(file??path.join(root,'deployments',network+'.json'),'utf8'));
+ let manifest=input;
+ if(file&&input.expectedNetworkId!==undefined&&input.network===undefined){
+  const names=require(path.join(root,'hook/config/handlers.json'));
+  if(!input.hookHashes||Object.keys(input.hookHashes).length!==names.length||names.some(name=>!/^[A-F0-9]{64}$/.test(input.hookHashes[name])))
+   throw new Error('Expected the complete client deployment HookHash map');
+  manifest={network:'xahau-'+network,networkID:input.expectedNetworkId,treasury:input.treasury,
+   namespace:input.namespaceId,handlers:names.map(name=>({name,hash:input.hookHashes[name]}))};
+ }
  if(manifest.network!=='xahau-'+network)throw new Error('Deployment/network mismatch');
  return {manifest,config:resolveNetworkConfig({network,wss:wss??manifest.rpc,deployment:{treasury:manifest.treasury,namespaceId:manifest.namespace,expectedNetworkId:manifest.networkID,hookHashes:Object.fromEntries(manifest.handlers.map(h=>[h.name,h.hash]))}})};
 }

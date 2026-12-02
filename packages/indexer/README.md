@@ -82,6 +82,21 @@ XAHAU_NETWORK=testnet XAHAU_INDEX_BOOTSTRAP=1 XAHAU_INDEX_DB=./data/xahauname.sq
 
 The example binds to http://127.0.0.1:8787/. `XAHAU_INDEX_BOOTSTRAP=1` authorizes the first snapshot; it does not reset an existing database. Environment files are not loaded automatically. Set variables using your shell or service manager; the repository's [.env.example](https://github.com/XRPDomains/XahauName/blob/main/packages/indexer/.env.example) lists the available settings, including `XAHAU_WSS`, `XAHAU_DEPLOYMENT_FILE`, `PORT` and snapshot-only mode. In a repository clone, `npm run indexer:start` launches the same example. This loopback-only example is not a hosted API; configure your own service/proxy for remote access. See [service configuration and endpoints](https://github.com/XRPDomains/XahauName/blob/main/docs/INDEXER.md#local-service-and-sdk-consumer).
 
+For a mainnet checkout on Windows, run from the repository root with the same Node major version used to install `better-sqlite3`. Use the public `clientDeployment` JSON from the verified Hook installation, shared with the dApp and SDK:
+
+```powershell
+npm run indexer:build
+$env:XAHAU_NETWORK = 'mainnet'
+$env:XAHAU_DEPLOYMENT_FILE = (Resolve-Path 'admin/mainnet-client.json').Path
+$env:XAHAU_INDEX_DB = Join-Path (Get-Location) 'packages/indexer/data/mainnet.sqlite'
+$env:XAHAU_INDEX_BOOTSTRAP = '1'
+npm run indexer:start
+```
+
+Use a dedicated mainnet database and check `http://127.0.0.1:8787/status` for the committed checkpoint and lag. Remove the bootstrap variable after the first successful snapshot if missing storage should stop the service.
+
+The first bootstrap scans a full validated ledger via `ledger_data`. If the public endpoint returns `tooBusy` or a quota error during this scan, set `XAHAU_WSS` to a mainnet RPC endpoint provisioned for full-ledger reads and retry. An interrupted bootstrap leaves the checkpoint unset.
+
 Applications can use `IndexerReadClient` from the SDK for HTTP reads, or subscribe to the SSE stream and resume from their last event cursor. [Event schema and delivery](https://github.com/XRPDomains/XahauName/blob/main/docs/INDEXER.md#event-schema-v1) describe IDs, ordering and replay.
 
 [read-events.mjs](https://github.com/XRPDomains/XahauName/blob/main/docs/examples/read-events.mjs) is a runnable cursor-based HTTP consumer; its [setup guide](https://github.com/XRPDomains/XahauName/blob/main/docs/examples/README.md) lists the shared configuration variables.

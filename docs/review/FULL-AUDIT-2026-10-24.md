@@ -88,7 +88,7 @@ Even explicitly selected address/text lists trigger index/custom-descriptor enum
 
 ### OCR2-08 — UI Activity keeps all receipt details in memory
 
-Location: [app.ts](../../test-app/src/app.ts), log at line43.
+Location: [app.ts](../../web-app/src/app.ts), log at line43.
 
 The Activity view renders only30 items, but activity.unshift retains all entries and their details for the whole page session. Receipt metadata and duplicate submitted/confirmed/read-error entries can consume much more memory than visible history suggests.
 

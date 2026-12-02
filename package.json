@@ -19,10 +19,10 @@
     "indexer:build": "npm run sdk:build && npm run build --workspace @xahauname/indexer",
     "indexer:test": "npm run sdk:build && npm test --workspace @xahauname/indexer",
     "indexer:start": "npm start --workspace @xahauname/indexer",
-    "app:dev": "npm run dev --workspace xahauname-test-app",
-    "app:test": "npm test --workspace xahauname-test-app",
+    "app:dev": "npm run dev --workspace xahauname-web-app",
+    "app:test": "npm test --workspace xahauname-web-app",
     "check": "node scripts/check-repository.mjs",
-    "app:typecheck": "npm run typecheck --workspace xahauname-test-app",
+    "app:typecheck": "npm run typecheck --workspace xahauname-web-app",
     "packages:build": "node scripts/check-packages.mjs --build-only",
     "packages:test": "npm run packages:build && npm test --workspace packages --if-present",
     "release:check": "node scripts/check-packages.mjs",
@@ -34,7 +34,7 @@
   },
   "workspaces": [
     "packages/*",
-    "test-app"
+    "web-app"
   ],
   "engines": {
     "node": ">=20"

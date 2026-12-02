@@ -1,10 +1,10 @@
 # Workspace and package maintenance
 
-The repository uses npm workspaces for public libraries under [packages/](../packages/README.md) and the private [domain manager](../test-app/README.md). Run the commands below from the repository root.
+The repository uses npm workspaces for public libraries under [packages/](../packages/README.md) and the private [domain manager](../web-app/README.md). Run the commands below from the repository root.
 
 ## Workspace layout
 
-The root [package.json](../package.json) declares packages/* and test-app. One root [package-lock.json](../package-lock.json) covers all client workspaces. The [hook compiler lockfile](../hook/toolchain/package-lock.json) is independent because Docker builds that toolchain in isolation.
+The root [package.json](../package.json) declares packages/* and web-app. One root [package-lock.json](../package-lock.json) covers all client workspaces. The [hook compiler lockfile](../hook/toolchain/package-lock.json) is independent because Docker builds that toolchain in isolation.
 
 The SDK is the common configuration/protocol dependency. The indexer declares a compatible SDK peer and a local development dependency. The application uses the SDK workspace. Publishable dependency declarations use ordinary semver ranges so consumers can resolve them outside the repository.
 

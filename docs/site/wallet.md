@@ -52,4 +52,4 @@ Buying and claiming require separate approvals. Declining claim leaves a claimab
 
 Xaman's client ID is public configuration; wallet secrets are not. For server hosting, use HTTPS and configure the allowed origin/redirect with the wallet provider.
 
-See the [Wallet Kit Xahau configuration](https://xrpdomains.xyz/xrpl-wallet-kit/docs/configuration/xahau.html) and the [working app integration](https://github.com/XRPDomains/XahauName/blob/main/test-app/src/wallet-signer.ts).
+See the [Wallet Kit Xahau configuration](https://xrpdomains.xyz/xrpl-wallet-kit/docs/configuration/xahau.html) and the [working app integration](https://github.com/XRPDomains/XahauName/blob/main/web-app/src/wallet-signer.ts).

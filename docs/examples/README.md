@@ -35,4 +35,4 @@ node docs/examples/read-events.mjs 0
 
 Set environment variables in the shell; the examples do not load an environment file automatically. Mainnet requires an explicit deployment configuration. See [network configuration](../NETWORKS.md) for the JSON shape.
 
-For signing and record updates, follow the [SDK integration examples](../../packages/sdk/README.md#connect-a-wallet-signer) and [domain-manager source](../../test-app/README.md#source-guide).
+For signing and record updates, follow the [SDK integration examples](../../packages/sdk/README.md#connect-a-wallet-signer) and [domain-manager source](../../web-app/README.md#source-guide).

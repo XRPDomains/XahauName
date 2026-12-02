@@ -21,7 +21,7 @@ Names have no expiry or renewal. Transfer acceptance and burn clear the domain's
 | [Hooks](hook/README.md) | On-chain registration, ownership, records and lifecycle processing | [C handlers](hook/src/handlers/) |
 | [SDK](packages/sdk/README.md) | Typed ledger reads, transactions, codecs and wallet integration | [Client source](packages/sdk/src/index.ts) |
 | [Indexer](packages/indexer/README.md) | Validated-ledger replay, SQLite projections and event delivery | [Indexer source](packages/indexer/src/index.ts) |
-| [Domain manager](test-app/README.md) | Wallet-connected interface for managing names and profiles | [Application source](test-app/src/app.ts) |
+| [Domain manager](web-app/README.md) | Wallet-connected interface for managing names and profiles | [Application source](web-app/src/app.ts) |
 | [XNIP standards](docs/standards/README.md) | Shared conventions for names, records, addresses, primary names and avatars | [Standards registry](docs/standards/README.md#registry) |
 
 The SDK, indexer and domain manager share network configuration. Network transport and a name-service deployment's treasury, namespace and hook hashes are configured separately; see [network configuration](docs/NETWORKS.md).
@@ -36,7 +36,7 @@ npm run sdk:build
 npm run app:dev
 ```
 
-Open the [domain manager](http://127.0.0.1:5173/). During development it imports SDK source directly. [Static hosting](test-app/DEPLOY.md) is a separate build workflow.
+Open the [domain manager](http://127.0.0.1:5173/). During development it imports SDK source directly. [Static hosting](web-app/DEPLOY.md) is a separate build workflow.
 
 To integrate an application, follow the [SDK quickstart](packages/sdk/README.md#quickstart). To run a data service, follow the [indexer quickstart](packages/indexer/README.md#quickstart). Hook contributors can start with the [build instructions](hook/README.md#build).
 
@@ -50,7 +50,7 @@ Public libraries live in npm workspaces under [`packages/`](packages/README.md),
 | [hook/config/handlers.json](hook/config/handlers.json) | Canonical hook-chain order |
 | [packages/sdk/src/](packages/sdk/src/) | SDK modules, protocol parameters and record codecs |
 | [packages/indexer/src/](packages/indexer/src/) | Ledger source, decoder, projection and storage |
-| [test-app/src/](test-app/src/) | Application views, wallet session and domain-management flows |
+| [web-app/src/](web-app/src/) | Application views, wallet session and domain-management flows |
 | [deployments/](deployments/) | Public deployment manifests and validation records |
 | [scripts/](scripts/) | Hook builds, workspace verification and release tooling |
 
@@ -67,4 +67,4 @@ The [architecture and source guide](docs/ARCHITECTURE.md) follows a registration
 
 ## License
 
-[MIT](LICENSE). Third-party artwork attribution is recorded with the [icon assets](test-app/src/icons/README.md).
+[MIT](LICENSE). Third-party artwork attribution is recorded with the [icon assets](web-app/src/icons/README.md).

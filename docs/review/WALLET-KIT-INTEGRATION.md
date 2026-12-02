@@ -18,11 +18,11 @@ Explicit caller Sequence, Flags and LastLedgerSequence remain exact. No verifier
 
 ## Automated coverage
 
-[Pipeline tests](../../test-app/tests/wallet-kit-pipeline.test.ts) compare direct SDK signing against the real WalletManager and installed GemWallet, Xaman and Xyra adapters. They use the real Xahau Client autofill, serialization, signing and Kit signature/intent verification. Provider transports, domain-read state and ledger responses are fixtures; hook acknowledgements are simulated.
+[Pipeline tests](../../web-app/tests/wallet-kit-pipeline.test.ts) compare direct SDK signing against the real WalletManager and installed GemWallet, Xaman and Xyra adapters. They use the real Xahau Client autofill, serialization, signing and Kit signature/intent verification. Provider transports, domain-read state and ledger responses are fixtures; hook acknowledgements are simulated.
 
 The comparison covers buy, claim, setText, setProfile, setAddr, clearAddr, clearText, setPrimary, reset, create/cancel transfer offer, accept transfer and burn. Additional cases cover queue-aware sequence selection, explicit signing fields, mutated payment rejection, fee-ceiling propagation and sequential purchase/claim approvals.
 
-[Expiry tests](../../test-app/tests/wallet-expiry.test.ts) additionally cover bounded extensions, expiry-window enforcement and unauthorized changes to payment fields. [Signer tests](../../test-app/tests/wallet-signer.test.ts) cover fee estimation, session changes and receipt substitution.
+[Expiry tests](../../web-app/tests/wallet-expiry.test.ts) additionally cover bounded extensions, expiry-window enforcement and unauthorized changes to payment fields. [Signer tests](../../web-app/tests/wallet-signer.test.ts) cover fee estimation, session changes and receipt substitution.
 
 Validation: 45 pipeline comparisons/regressions passed (13 operations across three adapters, plus six edge cases), 207 application tests passed, 81 SDK tests passed, application TypeScript checking passed and repository checks passed. Pipeline results cover simulated native receipts; they do not claim live on-chain execution.
 
@@ -48,7 +48,7 @@ Validation against the installed 0.2.2 packages: 215 application tests and 90 SD
 
 ### Application styling follow-up
 
-Removed legacy application CSS that forced the button balance onto a separate line, expanded its label and made the mobile wallet control full width. Wallet Kit now controls its own compact balance and narrow-button behavior. A dedicated [browser check](../../test-app/tests/wallet-kit-ui-browser.cjs) verifies compact display, retention during a delayed refresh, hiding on a narrow button, balance visibility in the account panel and absence of the old button network badge. The existing browser smoke and TypeScript checks also pass. GemWallet popup reduction comes from the installed Xahau adapter signing path; live extension prompt counts remain unverified.
+Removed legacy application CSS that forced the button balance onto a separate line, expanded its label and made the mobile wallet control full width. Wallet Kit now controls its own compact balance and narrow-button behavior. A dedicated [browser check](../../web-app/tests/wallet-kit-ui-browser.cjs) verifies compact display, retention during a delayed refresh, hiding on a narrow button, balance visibility in the account panel and absence of the old button network badge. The existing browser smoke and TypeScript checks also pass. GemWallet popup reduction comes from the installed Xahau adapter signing path; live extension prompt counts remain unverified.
 
 ### Disconnected-ledger recovery
 

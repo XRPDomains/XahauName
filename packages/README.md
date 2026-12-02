@@ -11,7 +11,7 @@ Developer libraries for integrating XahauName into wallets, applications and dat
 
 The SDK can read the ledger directly. The indexer adds a query/event layer and uses the SDK's configuration and domain conventions. Wallet signing remains with the application and its signer.
 
-The [domain manager](../test-app/README.md) is a private application workspace that demonstrates SDK and Wallet Kit integration. The [C hooks](../hook/README.md) have a separate Docker toolchain.
+The [domain manager](../web-app/README.md) is a private application workspace that demonstrates SDK and Wallet Kit integration. The [C hooks](../hook/README.md) have a separate Docker toolchain.
 
 ## Workspace development
 
@@ -35,4 +35,4 @@ One root lockfile covers the client workspaces, and npm links sibling packages d
 
 ## Package maintenance
 
-The [workspace maintenance guide](../docs/PACKAGES.md) covers adding a package, dependency declarations, synchronized versions, tarball checks and publication order. Build/package commands operate on libraries; the browser production build has its own [hosting workflow](../test-app/DEPLOY.md).
+The [workspace maintenance guide](../docs/PACKAGES.md) covers adding a package, dependency declarations, synchronized versions, tarball checks and publication order. Build/package commands operate on libraries; the browser production build has its own [hosting workflow](../web-app/DEPLOY.md).

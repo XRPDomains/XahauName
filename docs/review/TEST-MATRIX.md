@@ -92,7 +92,7 @@ node scripts/test-hooks.mjs
 npm run sdk:test
 npm run app:test
 npm run app:typecheck
-npm --prefix test-app run test:browser
+npm --prefix web-app run test:browser
 node packages/sdk/test/verify-release.cjs
 node packages/sdk/test/verify-streams.cjs
 node packages/sdk/test/verify-failures.cjs

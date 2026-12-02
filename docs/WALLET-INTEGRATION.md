@@ -4,7 +4,7 @@ The SDK accepts a structural TxSigner with address and signAndSubmit(tx). The re
 
 ## Wallet Kit
 
-Use the [Wallet Kit Xahau configuration](https://xrpdomains.xyz/xrpl-wallet-kit/docs/configuration/xahau.html). The [domain manager](../test-app/README.md) demonstrates autoReconnect, persisted sessions, default theme accent and validated total XAH balance from SDK transport. Select the wallet network and deployment together using [shared configuration](NETWORKS.md). Total balance is distinct from spendable balance.
+Use the [Wallet Kit Xahau configuration](https://xrpdomains.xyz/xrpl-wallet-kit/docs/configuration/xahau.html). The [domain manager](../web-app/README.md) demonstrates autoReconnect, persisted sessions, default theme accent and validated total XAH balance from SDK transport. Select the wallet network and deployment together using [shared configuration](NETWORKS.md). Total balance is distinct from spendable balance.
 
 ```ts
 import {XahauNameClient, TESTNET, createWalletKitSigner} from '@xahauname/sdk';

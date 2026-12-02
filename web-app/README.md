@@ -72,7 +72,7 @@ npm run app:typecheck
 
 These checks do not start a browser or capture screenshots. During development, run only tests relevant to a behavior change; cosmetic edits do not require the full suites or a production build.
 
-Browser/layout checks run only when explicitly requested. With a running Vite instance and installed Chrome, use `npm run test:browser --workspace xahauname-test-app`. This also leaves screenshots disabled. To explicitly capture visual artifacts, use `npm run test:screenshots --workspace xahauname-test-app` (or append `--screenshots` to another browser script). `APP_TEST_URL` selects another instance. Provider approvals can be exercised in the browser with the configured wallet.
+Browser/layout checks run only when explicitly requested. With a running Vite instance and installed Chrome, use `npm run test:browser --workspace xahauname-web-app`. This also leaves screenshots disabled. To explicitly capture visual artifacts, use `npm run test:screenshots --workspace xahauname-web-app` (or append `--screenshots` to another browser script). `APP_TEST_URL` selects another instance. Provider approvals can be exercised in the browser with the configured wallet.
 
 See the [SDK API](../docs/API.md), [architecture](../docs/ARCHITECTURE.md#domain-manager) and [artwork attribution](src/icons/README.md).
 

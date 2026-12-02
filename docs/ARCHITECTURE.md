@@ -48,7 +48,7 @@ const result = await client.registrar.buyAndClaim({label: 'alice', tld: 'xah'});
 console.log(result.status.stage, result.status.owner);
 ```
 
-Here `client` is a connected SDK client with a signer for the recipient. Purchase and claim remain two consent events; [purchase.ts](../packages/sdk/src/purchase.ts) and the [application purchase flow](../test-app/src/purchase.ts) coordinate their presentation.
+Here `client` is a connected SDK client with a signer for the recipient. Purchase and claim remain two consent events; [purchase.ts](../packages/sdk/src/purchase.ts) and the [application purchase flow](../web-app/src/purchase.ts) coordinate their presentation.
 
 ## Record updates and transfer
 
@@ -104,9 +104,9 @@ Events such as DomainClaimed, DomainTransferred and DomainBurned are derived app
 
 ## Domain manager
 
-[main.ts](../test-app/src/main.ts) starts [app.ts](../test-app/src/app.ts), which coordinates Wallet Kit, navigation, dialogs and SDK calls. [views.ts](../test-app/src/views.ts) renders domain cards and record forms. [config.ts](../test-app/src/config.ts), [wallet-signer.ts](../test-app/src/wallet-signer.ts) and [wallet-balance.ts](../test-app/src/wallet-balance.ts) connect network selection, signing and balance display.
+[main.ts](../web-app/src/main.ts) starts [app.ts](../web-app/src/app.ts), which coordinates Wallet Kit, navigation, dialogs and SDK calls. [views.ts](../web-app/src/views.ts) renders domain cards and record forms. [config.ts](../web-app/src/config.ts), [wallet-signer.ts](../web-app/src/wallet-signer.ts) and [wallet-balance.ts](../web-app/src/wallet-balance.ts) connect network selection, signing and balance display.
 
-Domain actions use the SDK rather than implementing hook-state layouts in the UI. [records.ts](../test-app/src/records.ts) defines receiving-network/profile presets; [metadata.ts](../test-app/src/metadata.ts) handles presentation fetching. See the [application README](../test-app/README.md#source-guide) for the full source map.
+Domain actions use the SDK rather than implementing hook-state layouts in the UI. [records.ts](../web-app/src/records.ts) defines receiving-network/profile presets; [metadata.ts](../web-app/src/metadata.ts) handles presentation fetching. See the [application README](../web-app/README.md#source-guide) for the full source map.
 
 ## Build and package boundaries
 

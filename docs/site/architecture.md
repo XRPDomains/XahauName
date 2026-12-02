@@ -27,7 +27,7 @@ Only issuance emits transactions. Ordinary profile updates use a signed Invoke. 
 | `hook/config/handlers.json` | Canonical handler order |
 | `packages/sdk/` | Read/write client, codecs and wallet signing contract |
 | `packages/indexer/` | Optional ledger-derived projections and events |
-| `test-app/` | Browser domain manager and static Docs |
+| `web-app/` | Browser domain manager and static Docs |
 | `docs/standards/` | Versioned XNIP conventions |
 | `deployments/` | Public network and deployment manifests |
 

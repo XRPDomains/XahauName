@@ -12,7 +12,7 @@ The app's `/docs/` site presents a concise developer introduction from [site/ove
 | Add domain actions to an application | [SDK quickstart](../packages/sdk/README.md#quickstart) |
 | Run a source example for profile or event reads | [Integration examples](examples/README.md) |
 | Connect a browser wallet | [Wallet integration](WALLET-INTEGRATION.md) |
-| Run the domain-management interface | [Domain manager](../test-app/README.md#run-locally) |
+| Run the domain-management interface | [Domain manager](../web-app/README.md#run-locally) |
 | Build a read model or event service | [Indexer quickstart](../packages/indexer/README.md#quickstart) |
 | Select a network, endpoint and deployment | [Network configuration](NETWORKS.md) |
 | Describe HookState on XahauWin | [Explorer manifests and coverage](../explorer/README.md) |
@@ -31,7 +31,7 @@ The app's `/docs/` site presents a concise developer introduction from [site/ove
 
 ## Operations and verification
 
-See the [hook deployment guide](../hook/DEPLOY-TESTNET.md) and [application hosting guide](../test-app/DEPLOY.md) for operational procedures. Public addresses, installed hashes and network identities live in [deployments/](../deployments/).
+See the [hook deployment guide](../hook/DEPLOY-TESTNET.md) and [application hosting guide](../web-app/DEPLOY.md) for operational procedures. Public addresses, installed hashes and network identities live in [deployments/](../deployments/).
 
 [Review records](review/README.md) contain validation scope, findings, coverage and deployment evidence. These records complement the protocol/API reference rather than defining its behavior.
 

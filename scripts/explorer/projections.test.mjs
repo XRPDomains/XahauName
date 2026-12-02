@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
+import os from 'node:os';
 import {generate,layout} from './projections.mjs';
 import {root,verifyToolchain} from './toolchain.mjs';
 import {validateSnapshot,deploymentConfig} from './snapshot.mjs';
@@ -12,6 +13,15 @@ const {parser:makeParser}=await import(pathToFileURL(path.join(verifyToolchain()
 const {normalise,lint}=await import(pathToFileURL(path.join(verifyToolchain(),'scripts/lib/manifest.js')));
 const {util}=sdk,{config,manifest}=deploymentConfig('testnet'),name='abi-check.xah',label='abi-check',owner=manifest.treasury;
 const catalog=JSON.parse(fs.readFileSync(path.join(root,'explorer/catalog.json')));
+test('client deployment preserves slot order and rejects a mismatched network',t=>{
+ const folder=fs.mkdtempSync(path.join(os.tmpdir(),'xahauname-abi-'));
+ t.after(()=>fs.rmSync(folder,{recursive:true}));
+ const file=path.join(folder,'client.json');
+ const hookHashes=Object.fromEntries(Object.entries(config.hookHashes).reverse());
+ fs.writeFileSync(file,JSON.stringify({treasury:owner,namespaceId:config.namespaceId,expectedNetworkId:config.expectedNetworkId,hookHashes}));
+ assert.deepEqual(deploymentConfig('testnet',file).manifest.handlers,manifest.handlers.map(({name,hash})=>({name,hash})));
+ assert.throws(()=>deploymentConfig('mainnet',file));
+});
 function fixture(){
  const entries=[],put=(key,value)=>entries.push({key,value:Buffer.isBuffer(value)?value.toString('hex').toUpperCase():value});
  const id='AB'.repeat(32),rootBytes=Buffer.alloc(32);Buffer.from(decodeAccountID(owner)).copy(rootBytes);rootBytes[20]=1;rootBytes.writeBigUInt64BE(800000001n,21);

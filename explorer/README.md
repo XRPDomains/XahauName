@@ -10,12 +10,13 @@ From the repository root, with dependencies installed:
 node packages/sdk/scripts/build.mjs
 node scripts/explorer/prepare.mjs
 node scripts/explorer/build.mjs --network testnet --out hook/build/current/explorer-testnet
+node scripts/explorer/build.mjs --network mainnet --deployment admin/mainnet-client.json --out hook/build/current/explorer-mainnet
 node --test scripts/explorer/projections.test.mjs
 ```
 
 Preparation downloads the [upstream skill](https://github.com/XRPLWin/xahau-hooks-abi-skill) at commit `9e0eed4830535ed6b288820fb6aa116e0fd9844e`, with its MIT license, format reference, unchanged decoder, coverage checker and validator. `npm ci --ignore-scripts` installs its isolated locked dependencies under ignored `hook/build/current/explorer-toolchain/`. The root package lock and installed skills are untouched. Subsequent runs verify cached source checksums. Upstream parser/validator files are never patched.
 
-Network/deployment selection uses the SDK's shared configuration. Testnet reads `deployments/testnet.json`; mainnet requires its own manifest or explicit `--deployment <file>`. Optional `--wss` changes transport, never deployment identity. The process verifies network, installed HookHashes/order and effective namespaces before reading a single pinned validated ledger. No testnet account or catalog is implicitly used on mainnet.
+Network/deployment selection uses the SDK's shared configuration. Testnet reads `deployments/testnet.json`. For mainnet, pass the verified `clientDeployment` JSON used by the dApp and SDK, or a full deployment manifest, with `--deployment`. Optional `--wss` changes the RPC endpoint. The process verifies network, installed HookHashes/order and effective namespaces before reading a single pinned validated ledger. Mainnet uses its own account and catalog selection.
 
 The current generator requires the account's namespace inventory to contain only the selected XahauName namespace. Additional/foreign namespaces stop generation until their layouts and the explorer's cross-hook fallback rules have been inventoried; they are not silently omitted from a complete-coverage claim.
 

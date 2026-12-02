@@ -43,7 +43,7 @@ if (workspaceManifest.workspaces?.includes('packages/*')) {
     if (entry.isDirectory() && fs.existsSync(path.join(root, 'packages', entry.name, 'package-lock.json')))
       problems.push(`packages/${entry.name}: use the root package-lock.json`);
   }
-  if (fs.existsSync(path.join(root, 'test-app/package-lock.json'))) problems.push('test-app: use the root package-lock.json');
+  if (fs.existsSync(path.join(root, 'web-app/package-lock.json'))) problems.push('web-app: use the root package-lock.json');
 }
 const tracked = execFileSync('git', ['ls-files', '-z'], {cwd: root, encoding: 'utf8'}).split('\0').filter(Boolean);
 for (const name of tracked) {
