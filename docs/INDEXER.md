@@ -16,7 +16,7 @@ The package exports CommonJS, ESM and TypeScript declarations. Published consume
 
 ## One network configuration
 
-SDK, indexer and the test app share `resolveNetworkConfig` and `XAHAU_NETWORKS` from the SDK. Network profiles contain transport/NetworkID/Wallet Kit/explorer settings. Treasury, namespace and reviewed hook hashes identify a separate deployment.
+SDK, indexer and the domain manager share `resolveNetworkConfig` and `XAHAU_NETWORKS` from the SDK. Network profiles contain transport/NetworkID/Wallet Kit/explorer settings. Treasury, namespace and reviewed hook hashes identify a separate deployment.
 
 ```ts
 import {resolveNetworkConfig} from '@xahauname/sdk';
@@ -40,6 +40,8 @@ storage.close();
 For mainnet, set `network: 'mainnet'` and supply a reviewed mainnet `deployment` with `treasury`, `namespaceId`, `expectedNetworkId: 21337`, and `hookHashes`. No mainnet name-service deployment is bundled yet. Missing/wrong-network deployment values fail before connection; testnet identities never become mainnet defaults. An optional `wss` override changes transport, not deployment identity. The database is bound to network ID, treasury, namespace, decoder version and hash set; use a new database for another identity.
 
 See [shared network configuration](NETWORKS.md). The existing hook deploy script remains explicitly testnet-only; configuring a client does not deploy a mainnet hook.
+
+Check for a committed bootstrap checkpoint and monitor lag through `/status` before using the indexer for mainnet reads. For wallet approvals such as Payment and Claim, check availability, recipient and offer state directly through the SDK against the validated ledger.
 
 ## Read API
 

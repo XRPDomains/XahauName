@@ -119,6 +119,7 @@ async function applyRoute(route:AppRoute){
   await run('Load profile',()=>loadProfile(route.name,'none',route.section));return;
  }
  view(route.view,true,true,'none');scrollRoute(route);
+ if(route.view==='discover'&&route.query){resetDiscovery(false);prefillRegistration(route.query);}
 }
 function followLocation(){if(lastRouteURL===location.href)return;lastRouteURL=location.href;const route=parseRoute(location.hash);if(!route){writeRoute({view:'discover'},'replace');void applyRoute({view:'discover'});return;}void applyRoute(route);}
 window.addEventListener('popstate',followLocation);window.addEventListener('hashchange',followLocation);
@@ -145,6 +146,10 @@ function validatedSearchName(){
   showSearchInputError(searchInput.value?explainError(error).message:'Enter a name to check availability.');
   return null;
  }
+}
+function prefillRegistration(candidate:string){
+ try{registrationInput.setDomain(candidate);el<HTMLFormElement>('search-form').requestSubmit();}
+ catch(error){el('discovery-error').textContent=explainError(error).message;el('discovery-error').hidden=false;}
 }
 searchInput.addEventListener('input',()=>{
  showSearchInputError();
@@ -451,7 +456,7 @@ el('profile-fields').addEventListener('focusout',event=>{const input=event.targe
 el('discard-profile').onclick=()=>{el<HTMLFormElement>('profile-form').reset();touchedProfileFields.clear();validateProfileForm();updateProfileState();};
 form('profile-form',async()=>{const patch=profilePatch();if(!Object.keys(patch.set).length&&!patch.clear.length)return{message:'No profile changes to save.'};const c=writeClient(),name=selected,r=await c.resolver.setProfile({...util.splitDomain(name),...patch});if(!r)return{message:'These profile changes are already saved on the ledger.'};log('Save profile',r.engineResult,r.txHash,r.hookExecutions);await refreshConfirmed(name);return{message:'Profile changes saved with one transaction.'};},()=>validateProfileForm(true));
 
-el('clear-search').onclick=()=>{if(busy)return;let name=checked?.name;try{name??=registrationInput.name();}catch{}if(name)clearAttempt(name);resetDiscovery();};
+el('clear-search').onclick=()=>{if(busy)return;let name=checked?.name;try{name??=registrationInput.name();}catch{}if(name)clearAttempt(name);if(parseRoute(location.hash)?.view==='discover'&&location.hash.startsWith('#/find?'))writeRoute({view:'discover'},'replace');resetDiscovery();};
 el<HTMLFormElement>('search-form').addEventListener('submit',event=>{
  event.preventDefault();
  if(busy)return;
@@ -492,10 +497,10 @@ form('uribase-form',async data=>{const r=await writeClient().registrar.setURIBas
 form('receipt-form',async data=>{await ready();const hash=String(data.get('hash')),r=await reader.waitForTransaction(hash,{timeoutMs:10000});log('Check transaction',r.meta.TransactionResult,hash,r.meta.HookExecutions);if(r.meta.TransactionResult!=='tesSUCCESS')throw new Error(r.meta.TransactionResult);});
 const initialRoute=parseRoute(location.hash),initialDomain=new URLSearchParams(location.search).get('domain');
 view('discover',false,false,'none');
-if(initialRoute&&(initialRoute.view!=='discover'||initialRoute.section==='lookup')){lastRouteURL=location.href;void applyRoute(initialRoute);}
+if(initialRoute&&(initialRoute.view!=='discover'||initialRoute.section==='lookup'||initialRoute.query)){lastRouteURL=location.href;void applyRoute(initialRoute);}
 else{
- writeRoute({view:'discover'},'replace');const candidate=initialDomain;
- if(candidate)try{registrationInput.setDomain(candidate);el<HTMLFormElement>('search-form').requestSubmit();}catch(error){el('discovery-error').textContent=explainError(error).message;el('discovery-error').hidden=false;}
+ writeRoute({view:'discover'},'replace');
+ if(initialDomain)prefillRegistration(initialDomain);
 }
 const heartbeatTimer=setInterval(()=>{if(reader.isConnected())void reader.rawClient.request({command:'ping'}).catch(()=>{});},15000);
 

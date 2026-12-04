@@ -9,6 +9,16 @@ test('connecting from the empty discovery screen opens the wallet collection',()
 test('wallet connection preserves a discovery draft, quote or interrupted checkout',()=>{
  assert.equal(connectedWalletView('discover',true),'discover');
 });
+test('find links accept a label or .xah name and round-trip under the mainnet base',()=>{
+ const origin='https://example.com/xahauname-mainnet/';
+ for(const [hash,query] of [['#/find?q=satoshi','satoshi'],['#/find?q=%20Satoshi.XAH%20','satoshi.xah']]){
+  const route=parseRoute(new URL(hash,origin).hash);
+  assert.deepEqual(route,{view:'discover',query});
+  assert.equal(new URL(routeHash(route!),origin).href,origin+'#/find?q='+query);
+ }
+ for(const hash of ['#/find?q=','#/find?q=%ZZ','#/find?q=a%2Fb','#/find?q=satoshi.xrp','#/find?q=%3Cscript%3E'])
+  assert.deepEqual(parseRoute(hash),{view:'discover'});
+});
 test('connecting while reading a public profile keeps the profile open',()=>{
  assert.equal(connectedWalletView('profile-section',false),'profile-section');
  assert.equal(connectedWalletView('profile-section',true),'profile-section');

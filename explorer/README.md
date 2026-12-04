@@ -2,6 +2,8 @@
 
 Generate XahauWin HookState ABIs and metadata for the installed XahauName chain. The generator is read-only: it has no wallet, signing, submission or explorer publication path.
 
+All ten mainnet Hook manifests are public on XahauWin. The published bundle was validated at ledger `27599154`, covering seven live HookState entries. Publication was verified by matching the ten manifest names and the 19 projection names to the generated bundle. [View the mainnet namespace on XahauWin](https://xahauwin.com/account/rBSL7ebFGUt6yEMfJjCfu51xKKgR74cnRC#namespaces)
+
 ## Prepare and generate
 
 From the repository root, with dependencies installed:

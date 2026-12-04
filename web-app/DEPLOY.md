@@ -14,16 +14,18 @@ For an FTP release, run from the repository root in PowerShell:
 ./web-app/scripts/package.ps1 -Network mainnet
 ```
 
-| Network | Public path | Local output |
+| Network | Example public path | Local output |
 | --- | --- | --- |
-| Testnet | `/xahauname/` | `web-app/release/testnet/xahauname/` |
-| Mainnet | `/xahauname-mainnet/` | `web-app/release/mainnet/xahauname-mainnet/` |
+| Testnet | `/xahauname/` | `web-app/release/testnet/` |
+| Mainnet | `/xahauname-mainnet/` | `web-app/release/mainnet/` |
 
-Upload each output folder into the server's web root, preserving its name. Serve each `assets/` directory as static files with JavaScript MIME types for `.js`. Keep missing asset requests as HTTP 404. The mainnet command reads the verified public client deployment from `admin/mainnet-client.json` by default. Use `-DeploymentFile` to supply it from another location.
+Both release builds use relative asset paths. Upload the contents of each output to a separate directory of your choice, keeping `index.html`, `assets/` and `docs/` together. Open the directory URL with a trailing slash, or configure the server to redirect to it. Serve `.js` with a JavaScript MIME type and return HTTP 404 for missing assets. The mainnet command reads the verified public client deployment from `admin/mainnet-client.json` by default. Use `-DeploymentFile` to supply it from another location.
 
-For another hosting path, use `node web-app/scripts/build.mjs --base=/your-path/` and upload the contents of `web-app/dist/` there. Without `--base`, relative assets are used. The app uses hash routes such as `#/find` and `#/name/alice.xah/records`; no SPA catch-all or server rewrite is needed. Legacy `?domain=` registration links remain supported.
+For a custom build with a fixed hosting path, use `node web-app/scripts/build.mjs --base=/your-path/` and upload the contents of `web-app/dist/` there. The app uses hash routes such as `#/find` and `#/name/alice.xah/records`, so the server only needs to serve the directory index and static files. Legacy `?domain=` registration links remain supported.
 
 The build includes a `docs/` directory containing prerendered HTML, CSS, JavaScript and its search index. Upload the full directory with the app. Configure `index.html` as the directory index so `/docs/` and `/docs/read/` work. No Markdown renderer or Node.js runtime is needed on the server. Docs use the same selected network/deployment settings as the application at build time.
+
+Link to a prefilled availability check with `/xahauname-mainnet/#/find?q=satoshi`. Pass a label or a full `.xah` name and URL-encode the value. Opening the link only checks availability.
 
 Revalidate Docs HTML, the search index and the unversioned Docs CSS/JavaScript on updates; reserve immutable caching for hashed app assets.
 

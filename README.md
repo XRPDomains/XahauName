@@ -28,6 +28,8 @@ The SDK, indexer and domain manager share network configuration. Network transpo
 
 ## Get started
 
+The domain manager uses `/xahauname-mainnet/` for Mainnet and `/xahauname/` for Testnet. To prefill and check a `.xah` name, open `/xahauname-mainnet/#/find?q=satoshi`. A purchase requires separate wallet approval. See the [hosting guide](web-app/DEPLOY.md) and [network configuration](docs/NETWORKS.md).
+
 Use Node.js 20+ and install from the repository root:
 
 ```sh

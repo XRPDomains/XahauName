@@ -2,6 +2,12 @@
 
 Writes need a connected signer, the correct network and enough XAH for the transaction and applicable reserves. Domain mutations require the verified owner; registrar settings require treasury authority.
 
+## Register in the domain manager
+
+Approve **Payment** in your wallet. The Hook mints the name and creates a claim offer automatically. Approve **Accept name** to receive it. If you chose **Set as my primary name**, your wallet asks for one more approval after the claim.
+
+If the next approval does not appear, reconnect the same wallet on the same network, search for the same name, and select **Check status**. When the offer is ready, select **Accept name** or open **My names → Ready to claim**. Check the first payment before attempting another. If you contact support, include the name, network, wallet app and payment transaction hash when available.
+
 ## Domain lifecycle
 
 | SDK method | Action |

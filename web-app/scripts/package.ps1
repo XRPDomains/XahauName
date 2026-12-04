@@ -25,8 +25,7 @@ try {
     }
     node (Join-Path $PSScriptRoot 'build.mjs') --release-network $Network
     if ($LASTEXITCODE -ne 0) { throw 'Production build failed' }
-    $folder = if ($Network -eq 'mainnet') { 'xahauname-mainnet' } else { 'xahauname' }
-    $output = Join-Path $appRoot "release/$Network/$folder"
+    $output = Join-Path $appRoot "release/$Network"
     if (!(Test-Path -LiteralPath (Join-Path $output 'index.html'))) { throw 'The release entry point was not created' }
     Write-Output "Ready to upload folder: $output"
 } finally {

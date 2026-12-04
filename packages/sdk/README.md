@@ -68,6 +68,25 @@ The network in this example selects the bundled deployment. To use another deplo
 
 `resolveNetworkConfig({network: 'mainnet'})` requires an explicit reviewed `deployment`; there is no bundled mainnet name-service deployment. Selecting a network changes transport settings, not the identity of an existing installation.
 
+To read from the live XahauName deployment, save the public `clientDeployment` object from the verified installation report as `mainnet-client.json`. In a Node.js CommonJS script:
+
+```js
+const {XahauNameClient, resolveNetworkConfig} = require('@xahauname/sdk');
+const deployment = require('./mainnet-client.json');
+const client = new XahauNameClient(resolveNetworkConfig({network: 'mainnet', deployment}));
+
+async function main() {
+  try {
+    const quote = await client.read.getQuote({name: 'satoshi.xah'});
+    console.log(quote.status.stage, quote.priceDrops);
+  } finally {
+    await client.disconnect();
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });
+```
+
 For a complete runnable program, see [read-profile.mjs](https://github.com/XRPDomains/XahauName/blob/main/docs/examples/read-profile.mjs), which pins profile, portfolio and primary reads to one validated ledger. [Example setup](https://github.com/XRPDomains/XahauName/blob/main/docs/examples/README.md) describes its network configuration.
 
 ## Connect a wallet signer

@@ -8,7 +8,8 @@ All reusable client packages share the SDK's `XAHAU_NETWORKS` and `resolveNetwor
 | NetworkID | 21338 | 21337 |
 | Public WebSocket | `wss://xahau-test.net` | `wss://xahau.network` |
 | Wallet Kit ID | `xahau-testnet` | `xahau-mainnet` |
-| Bundled name-service deployment | Reviewed testnet deployment | Not deployed/configured |
+| Bundled name-service deployment | Reviewed testnet deployment | Explicit `clientDeployment` required |
+| Domain manager path | `/xahauname/` | `/xahauname-mainnet/` |
 
 Transport values follow the [official Xahau node configuration](https://xahau.network/docs/infrastructure/installing-xahaud/). SLIP-0044 XAH coin type stays **21337 on both networks**; it is not the testnet NetworkID.
 
@@ -22,7 +23,7 @@ The same `config` is accepted by `createIndexer({network: config, storage})`. To
 
 ## Mainnet switch
 
-Once a separately reviewed mainnet deployment exists, supply its public SDK-shaped manifest:
+XahauName is deployed on Xahau Mainnet. Use the public `clientDeployment` verified from the installation receipt to connect the SDK, indexer or domain manager to that deployment. The SDK currently bundles the testnet deployment.
 
 ```ts
 const config = resolveNetworkConfig({network: 'mainnet', deployment: {
@@ -65,7 +66,7 @@ $env:XAHAU_INDEX_DB = $mainnetDatabase
 
 ## Deployment is a separate operation
 
-The current `hook/deploy/testnet.cjs` and live transaction tests are intentionally testnet-only. They are not generic mainnet deploy commands. Changing a client preset does not install hooks or create a treasury on mainnet. Mainnet deployment/HSM handling and the open native weak-phase recovery gate require their own release work.
+Use `hook/deploy/testnet.cjs` and the live transaction tests on Testnet. The following sections cover preparing and verifying a mainnet installation. See the [audit findings](review/FINDINGS.md) for outstanding recovery and signing checks before changing the deployment.
 
 ### Offline mainnet candidate check
 

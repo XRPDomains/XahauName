@@ -2,6 +2,10 @@
 
 Install the published SDK for an application integration. Use the repository workspace to run the name manager or work with changes newer than the published package.
 
+## Find a name in the domain manager
+
+Use `/xahauname-mainnet/` for Mainnet or `/xahauname/` for Testnet. Check the network label before connecting your wallet. A link such as `/xahauname-mainnet/#/find?q=satoshi` fills in `satoshi.xah` and checks availability. Pass a URL-encoded label or full `.xah` name. Buying a name requires your approval in the wallet.
+
 ## Set up
 
 Node.js 20+ is required. In your application:

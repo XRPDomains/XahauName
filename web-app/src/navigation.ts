@@ -7,14 +7,18 @@ export function connectedWalletView(currentView:string,hasDiscoveryContext:boole
 
 export const profileSections={addresses:'wallet-records',profile:'profile-links',records:'custom-records',settings:'advanced'} as const;
 export type ProfileSection=keyof typeof profileSections;
-export type AppRoute={view:'discover';section?:'lookup'}|{view:'portfolio';section?:'claims'}|{view:'profile-section';name:string;section?:ProfileSection};
+export type AppRoute={view:'discover';section?:'lookup';query?:string}|{view:'portfolio';section?:'claims'}|{view:'profile-section';name:string;section?:ProfileSection};
 export function routeHash(route:AppRoute){
  if(route.view==='portfolio')return '#/my-names'+(route.section?'/'+route.section:'');
- if(route.view==='discover')return '#/find'+(route.section?'/'+route.section:'');
+ if(route.view==='discover')return '#/find'+(route.section?'/'+route.section:route.query?'?'+new URLSearchParams({q:route.query}):'');
  return '#/name/'+encodeURIComponent(route.name)+(route.section?'/'+route.section:'');
 }
 export function parseRoute(hash:string):AppRoute|null{
  if(!hash||hash==='#'||hash==='#/find')return{view:'discover'};
+ if(hash.startsWith('#/find?')){
+  const query=new URLSearchParams(hash.slice('#/find?'.length)).get('q')?.trim().toLowerCase();
+  return query&&/^[a-z0-9](?:[a-z0-9-]{0,55}[a-z0-9])?(?:\.xah)?$/.test(query)?{view:'discover',query}:{view:'discover'};
+ }
  if(hash==='#/find/lookup')return{view:'discover',section:'lookup'};
  if(hash==='#/my-names')return{view:'portfolio'};
  if(hash==='#/my-names/claims')return{view:'portfolio',section:'claims'};
