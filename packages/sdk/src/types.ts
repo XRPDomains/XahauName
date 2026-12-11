@@ -196,6 +196,10 @@ export interface RegistrationStatus {
     tokenOwner?: string;
     recipient?: string;
     amountDrops?: bigint;
+    /** Correlated mint transaction once the matching native token exists. */
+    mintHash?: string;
+    /** Correlated sell-offer transaction once the registration offer is claimable. */
+    offerHash?: string;
     /** Tracked emitted refund transaction; presence alone does not prove payment. */
     refundTxHash?: string;
 }

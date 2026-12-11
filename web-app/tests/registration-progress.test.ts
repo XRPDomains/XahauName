@@ -158,6 +158,16 @@ test('progress marks only confirmed steps and links hashes without invented perc
  assert.equal((complete.match(/class="is-complete"/g)??[]).length,3);
 });
 
+test('checkout links the mint and keeps it distinct from the payment and offer',()=>{
+ const mintHash='BC'.repeat(32),offerHash='CD'.repeat(32);
+ const offered={...status('awaitingClaim'),mintHash,offerHash};
+ const state=checkoutFromLedger(offered,hint)!;
+ assert.equal(state.mintHash,mintHash);assert.equal(state.paymentHash,hash);
+ const html=registrationProgress(state,value=>'/tx/'+value);
+ assert.match(html,new RegExp('Mint & offer.*?/tx/'+mintHash));
+ assert.equal(checkoutFromLedger({...offered,mintHash:undefined},null)?.mintHash,offerHash);
+});
+
 test('confirmed completion has only profile/new-name actions and its receipt, without stale purchase controls',()=>{
  const html=registrationSuccess('alice.xah',hash,value=>'https://example.com/'+value);
  assert(html.includes('Name received'));assert(html.includes('alice.xah'));assert(html.includes(hash));

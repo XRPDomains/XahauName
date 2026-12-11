@@ -182,6 +182,12 @@ export class RegistrarModule {
         }
         if (pending) {
             status.stage = token?.Owner === this.ctx.treasury && token.Destination === status.recipient && token.Amount === '0' ? 'awaitingClaim' : token && token.Owner !== this.ctx.treasury ? 'recoveryRequired' : 'pending';
+            // The pinned HookState stores the exact emitted IDs. A queued mint or
+            // offer may not have executed yet, so expose only the observed steps.
+            if (status.stage !== 'recoveryRequired' && token && mint?.length === 32)
+                status.mintHash = mint.toString('hex').toUpperCase();
+            if (status.stage === 'awaitingClaim' && offer?.length === 32)
+                status.offerHash = offer.toString('hex').toUpperCase();
             return status;
         }
         if (token || identity.mapped)

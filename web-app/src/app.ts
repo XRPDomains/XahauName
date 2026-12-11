@@ -347,6 +347,14 @@ async function finishRegistration(name:string,result:TxResult,account:string){
  if(currentView==='discover')celebrateRegistration(result.txHash,el('search-result'));
  if(writer?.signerAddress===account&&kit.manager.getAccount()?.address===account)try{await refreshDomains();}catch(error){log('Refresh names','Refresh pending',undefined,{technicalMessage:String(error)});}
 }
+function beginRegistrationClaim(c:XahauNameClient,account:string,name:string,status:RegistrationStatus){
+ ensureRegistrationWallet(c,account);
+ const hint=hintFor(name)!;
+ const mintHash=status.mintHash??hint.mintHash??status.offerHash;
+ rememberPurchase({...hint,mintHash,claimStarted:false});
+ if(checked?.name===name)checked.status=status;
+ setCheckout({...checkout!,mintHash,phase:'claim-approval',completed:2,step:2,message:'Approve the offer to receive your name.'});
+}
 async function startPurchase(name:string){
  await run('Buy & claim name',async()=>{
   const origin=location.href,price=checked?.price,setPrimary=registrationSetPrimary;
@@ -372,7 +380,7 @@ async function buyCheckedName(name:string,setPrimary=false){
  try{
   const result=await purchaseThenClaim(c.registrar,{...util.splitDomain(name),expectedPriceDrops:quote.priceDrops},{
    purchased:r=>{observePurchase({...hintFor(name)!,paid:true,paymentHash:r.txHash});if(checked?.name===name)checked.status={...checked.status,stage:'pending',recipient:account};log('Payment confirmed',r.engineResult,r.txHash,r.hookExecutions);setCheckout({phase:'minting',completed:1,step:1,message:'Payment confirmed. Creating your name and claim offer…',paymentHash:r.txHash});},
-   claiming:()=>{ensureRegistrationWallet(c,account);rememberPurchase({...hintFor(name)!,claimStarted:false});if(checked?.name===name)checked.status={...checked.status,stage:'awaitingClaim',recipient:account};setCheckout({...checkout!,phase:'claim-approval',completed:2,step:2,message:'Approve the offer to receive your name.'});},
+   claiming:status=>beginRegistrationClaim(c,account,name,status),
   });
   if(result.pendingClaim){registrationFailed(result.error,name);return;}
   await finishRegistration(name,result.claim,account);
@@ -383,13 +391,13 @@ async function buyCheckedName(name:string,setPrimary=false){
 }
 async function continueCheckedName(name:string,waitForOffer:boolean){
  const c=writeClient(),account=c.signerAddress!;try{
-  const status=await c.read.getDomain({name,bypassCache:true});ensureRegistrationWallet(c,account);
+  let status=await c.read.getDomain({name,bypassCache:true});ensureRegistrationWallet(c,account);
   if(status.recipient!==account||!['pending','awaitingClaim'].includes(status.stage))throw new Error('Refresh name status and connect the designated recipient wallet.');
   const hint=hintFor(name);if(hint?.claimHash||hint?.claimStarted)throw new Error('Check the previous claim transaction before signing again.');
   if(hint&&hint.account!==account)throw new Error('Connect the original recipient wallet.');
   if(!hint)rememberPurchase({name,account,paid:true});
-  if(waitForOffer){setCheckout({...checkout!,phase:'minting',completed:1,step:1,message:'Waiting for your claim offer…'});await c.registrar.waitForOffer(name);}
-  ensureRegistrationWallet(c,account);rememberPurchase({...hintFor(name)!,claimStarted:false});if(checked?.name===name)checked.status={...checked.status,stage:'awaitingClaim',recipient:account};setCheckout({...checkout!,phase:'claim-approval',completed:2,step:2,message:'Approve the offer to receive your name.'});
+  if(waitForOffer){setCheckout({...checkout!,mintHash:status.mintHash??checkout?.mintHash,phase:'minting',completed:1,step:1,message:'Waiting for your claim offer…'});status=await c.registrar.waitForOffer(name);}
+  beginRegistrationClaim(c,account,name,status);
   await finishRegistration(name,await c.registrar.claim(name),account);
  }catch(error){registrationFailed(error,name);}
 }
