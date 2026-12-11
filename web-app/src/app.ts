@@ -512,7 +512,10 @@ form('register-form',async data=>{const name=canonical(String(data.get('domain')
 form('uribase-form',async data=>{const r=await writeClient().registrar.setURIBase(String(data.get('base')).trim());log('Update URI base',r.engineResult,r.txHash,r.hookExecutions);});
 form('receipt-form',async data=>{await ready();const hash=String(data.get('hash')),r=await reader.waitForTransaction(hash,{timeoutMs:10000});log('Check transaction',r.meta.TransactionResult,hash,r.meta.HookExecutions);if(r.meta.TransactionResult!=='tesSUCCESS')throw new Error(r.meta.TransactionResult);});
 const initialRoute=parseRoute(location.hash),initialDomain=new URLSearchParams(location.search).get('domain');
-view('discover',false,false,'none');
+// Show the view that matches the initial route up front, so a profile/My-names
+// deep link doesn't flash the Find screen before applyRoute swaps it in.
+const initialView=initialRoute?(initialRoute.view==='profile-section'?'profile-section':initialRoute.view==='portfolio'?'portfolio':'discover'):'discover';
+view(initialView,false,false,'none');
 if(initialRoute&&(initialRoute.view!=='discover'||initialRoute.section==='lookup'||initialRoute.query)){lastRouteURL=location.href;void applyRoute(initialRoute);}
 else{
  writeRoute({view:'discover'},'replace');
