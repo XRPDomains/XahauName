@@ -237,10 +237,8 @@ form>button{justify-self:start;margin-top:0}
 .domain-art span:first-child{font-size:4.6rem;line-height:1;font-weight:600}
 .domain-art span:last-child{font-size:1.4rem;align-self:end;margin-bottom:22px;color:var(--muted)}
 .domain-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.domain-symbol img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:4px}
 .has-artwork>span{visibility:hidden}
-/* My names list avatars: clean monogram only (no busy artwork thumbnail) */
-.domain-symbol img{display:none}
-.domain-symbol.has-artwork>span{visibility:visible}
 #metadata-caption{font-size:12px;margin:0 0 20px;color:var(--mute);white-space:nowrap}
 .identity-card h3{font-size:18px;overflow-wrap:anywhere}
 .identity-card .muted{font-size:14px}
