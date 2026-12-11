@@ -105,5 +105,7 @@ export function explainError(error: unknown): ErrorExplanation {
         return set('Check the form', text, 'validation', 'correct-input');
     if (['tecNO_ENTRY', 'tecEXPIRED', 'tecNO_PERMISSION'].includes(String(code)))
         return set('Offer is no longer available', 'The offer or permission may have changed. Refresh the domain and incoming offers before continuing.', 'ledger', 'check-status');
+    if (code === 'tecHOOK_REJECTED' || engine === 'tecHOOK_REJECTED')
+        return set('Name service rejected the transaction', 'Check the name status before trying again. If the reason still is not shown, contact support with the transaction hash from Activity.', 'ledger', 'check-status');
     return result;
 }

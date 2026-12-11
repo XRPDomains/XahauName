@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Add the read-only IIFE bundle for classic browser scripts, with `.xah` availability, ownership and price lookup via Xahau RPC.
+
 ## 0.4.0 — 2026-10-29
 
 - Migration: pass an explicit `coinType` when reading a receiving record. Omitting it now resolves verified ownership, independently of receiving records.

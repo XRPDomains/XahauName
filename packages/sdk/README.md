@@ -89,6 +89,26 @@ main().catch(error => { console.error(error); process.exitCode = 1; });
 
 For a complete runnable program, see [read-profile.mjs](https://github.com/XRPDomains/XahauName/blob/main/docs/examples/read-profile.mjs), which pins profile, portfolio and primary reads to one validated ledger. [Example setup](https://github.com/XRPDomains/XahauName/blob/main/docs/examples/README.md) describes its network configuration.
 
+## Classic browser scripts
+
+Serve `dist/browser.iife.js` from `@xahauname/sdk` as a classic script. This bundle is for browsers with WebSocket and BigInt support. It exposes a read-only `XahauNameSDK` global and uses the configured Xahau RPC directly. If your site sets a Content Security Policy, allow that WebSocket endpoint in `connect-src`.
+
+```html
+<script src="./browser.iife.js"></script>
+<script>
+  // Set this to the public clientDeployment object from the verified install.
+  var names = XahauNameSDK.createResolver({
+    network: 'mainnet', deployment: window.XAHAUNAME_DEPLOYMENT
+  });
+  names.resolve('hello').then(function (result) {
+    console.log(result.name, result.available, result.registered,
+                result.owner, result.price_xah);
+  }).catch(console.error);
+</script>
+```
+
+`resolve` accepts a label or a full `.xah` name. `available` means the name can currently be bought according to the validated quote. `registered` means the claim and token ownership are verified. Pending or inconsistent names can return both as `false`. `owner` is `null` until a verified owner exists. `price_xah` is the registration quote in XAH, excluding fees. Invalid names and RPC failures reject the promise. Reuse the resolver across searches and call `names.disconnect()` when finished. For Testnet, use `{network: 'testnet'}`.
+
 ## Connect a wallet signer
 
 Use an already connected Wallet Kit `manager` and a connected read client. The RPC client prepares fees and confirms submitted transactions:
