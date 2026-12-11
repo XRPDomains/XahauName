@@ -271,7 +271,7 @@ dd{margin:4px 0 0;overflow-wrap:anywhere;font-size:14px;color:var(--ink-soft)}
 .network-symbol{display:grid;place-items:center;width:40px;height:40px;border-radius:9px;background:var(--bg-2);border:1px solid var(--glass-border);font-size:12px!important;font-weight:700;flex-shrink:0;color:var(--accent-soft)}
 .network-symbol img{display:block;width:24px;height:24px;object-fit:contain}
 .network-symbol>svg{width:24px;height:24px}
-.network-record{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:16px}
+.network-record{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:16px}
 .network-record>div:not(.record-actions){flex:1;min-width:0}
 .network-record strong{display:block;font-size:14px;font-weight:600}
 .network-record code{display:block;margin-top:4px}
