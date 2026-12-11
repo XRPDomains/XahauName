@@ -232,8 +232,9 @@ form>button{justify-self:start;margin-top:0}
 .domain-input-suffix{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--mute);pointer-events:none;font-family:var(--font-mono)}
 
 /* ---- profile ---- */
-.profile-layout{display:grid;grid-template-columns:290px minmax(0,1fr);align-items:start}
-.identity-card{padding:28px 24px;border-right:1px solid var(--glass-border);background:rgba(255,255,255,.015);height:auto;min-width:0}
+.profile-layout{display:grid;grid-template-columns:290px minmax(0,1fr);align-items:start;gap:20px}
+.profile-layout.workspace{background:transparent;border:0;box-shadow:none;overflow:visible;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.identity-card{padding:28px 24px;border:1px solid var(--rule);border-radius:var(--radius);background:var(--surface);height:auto;min-width:0;align-self:start}
 .domain-art{position:relative;overflow:hidden;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-radius:12px;
   background:linear-gradient(150deg,rgba(37,170,225,.16),rgba(176,140,255,.12));color:var(--accent-soft);margin-bottom:12px;letter-spacing:-.08em;border:1px solid var(--glass-border)}
 .domain-art span:first-child{font-size:4.6rem;line-height:1;font-weight:600}
@@ -348,7 +349,6 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
   #lookup-form{grid-template-columns:minmax(0,1fr)}
   #lookup-form>button{justify-self:start}
   .profile-layout{grid-template-columns:minmax(0,1fr)}
-  .identity-card{border-right:0;border-bottom:1px solid var(--glass-border)}
   .domain-art{aspect-ratio:1/1}
   .profile-fields{grid-template-columns:minmax(0,1fr)}
   .record-section,.identity-card,.collection-heading,.names-toolbar,.record-nav{padding-left:20px;padding-right:20px}
@@ -443,9 +443,9 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
   .discovery-workspace #lookup-form>button{min-height:44px;justify-self:start}
   .discovery-workspace #search-result>.name-result{align-items:flex-start;flex-direction:column;gap:6px}
 }
-.profile-layout>.profile-records{gap:0;min-width:0;background:var(--surface)}
-.profile-records>.record-nav{border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:12px 28px;gap:12px;background:var(--surface)}
-.profile-records>.record-section{border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:28px;margin:0}
+.profile-layout>.profile-records{min-width:0}
+
+
 .editor-heading h3{font-size:15px;font-weight:600;letter-spacing:0;line-height:1.5}
 .field-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .field-heading label{font-size:13px;margin:0;white-space:nowrap}
