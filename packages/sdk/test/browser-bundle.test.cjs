@@ -10,4 +10,5 @@ test('classic script initializes without Node globals or a module loader', async
     vm.runInContext(source, context);
     const names = context.XahauNameSDK.createResolver({network: 'testnet'});
     await assert.rejects(() => names.resolve('hello.eth'), /Use a \.xah name/);
+    await assert.rejects(() => names.getProfile('hello.eth'), /Use a \.xah name/);
 });

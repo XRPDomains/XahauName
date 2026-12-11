@@ -109,6 +109,8 @@ Serve `dist/browser.iife.js` from `@xahauname/sdk` as a classic script. This bun
 
 `resolve` accepts a label or a full `.xah` name. `available` means the name can currently be bought according to the validated quote. `registered` means the claim and token ownership are verified. Pending or inconsistent names can return both as `false`. `owner` is `null` until a verified owner exists. `price_xah` is the registration quote in XAH, excluding fees. Invalid names and RPC failures reject the promise. Reuse the resolver across searches and call `names.disconnect()` when finished. For Testnet, use `{network: 'testnet'}`.
 
+For a public profile, call `names.getProfile('hello')`. It returns `null` if there is no claimed profile. A profile includes the verified `owner`, `primary` flag, named `texts`, a displayable `avatar` URL (or `null`), and `records` keyed by coin type. For example, `profile.records[21337]?.value` is the saved Xahau receiving record, with `format` set to `address` or `hex`. The original avatar record is in `texts.avatar`. This read uses one validated ledger and does not download the avatar.
+
 ## Connect a wallet signer
 
 Use an already connected Wallet Kit `manager` and a connected read client. The RPC client prepares fees and confirms submitted transactions:

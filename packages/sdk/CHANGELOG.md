@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- Add verified profile, receiving records, text records and avatar lookup to the classic browser bundle.
+
 ## 0.4.1
 
 - Add the read-only IIFE bundle for classic browser scripts, with `.xah` availability, ownership and price lookup via Xahau RPC.
