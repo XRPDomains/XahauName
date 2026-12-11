@@ -232,7 +232,7 @@ form>button{justify-self:start;margin-top:0}
 /* ---- profile ---- */
 .profile-layout{display:grid;grid-template-columns:290px minmax(0,1fr);align-items:start}
 .identity-card{padding:28px 24px;border-right:1px solid var(--glass-border);background:rgba(255,255,255,.015);height:auto;min-width:0}
-.domain-art{position:relative;overflow:hidden;aspect-ratio:1.5;display:flex;align-items:center;justify-content:center;border-radius:12px;
+.domain-art{position:relative;overflow:hidden;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-radius:12px;
   background:linear-gradient(150deg,rgba(37,170,225,.16),rgba(176,140,255,.12));color:var(--accent-soft);margin-bottom:12px;letter-spacing:-.08em;border:1px solid var(--glass-border)}
 .domain-art span:first-child{font-size:4.6rem;line-height:1;font-weight:600}
 .domain-art span:last-child{font-size:1.4rem;align-self:end;margin-bottom:22px;color:var(--muted)}
@@ -270,7 +270,8 @@ dd{margin:4px 0 0;overflow-wrap:anywhere;font-size:14px;color:var(--ink-soft)}
 .network-symbol{display:grid;place-items:center;width:40px;height:40px;border-radius:9px;background:var(--bg-2);border:1px solid var(--glass-border);font-size:12px!important;font-weight:700;flex-shrink:0;color:var(--accent-soft)}
 .network-symbol img{display:block;width:24px;height:24px;object-fit:contain}
 .network-symbol>svg{width:24px;height:24px}
-.network-record>div:not(.record-actions){flex:1}
+.network-record{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:16px}
+.network-record>div:not(.record-actions){flex:1;min-width:0}
 .network-record strong{display:block;font-size:14px;font-weight:600}
 .network-record code{display:block;margin-top:4px}
 .network-record small{display:block;font-size:12px;color:var(--mute)}
@@ -345,7 +346,7 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
   #lookup-form>button{justify-self:start}
   .profile-layout{grid-template-columns:minmax(0,1fr)}
   .identity-card{border-right:0;border-bottom:1px solid var(--glass-border)}
-  .domain-art{aspect-ratio:2}
+  .domain-art{aspect-ratio:1/1}
   .profile-fields{grid-template-columns:minmax(0,1fr)}
   .record-section,.identity-card,.collection-heading,.names-toolbar,.record-nav{padding-left:20px;padding-right:20px}
   .name-result{align-items:flex-start;flex-direction:column;gap:6px}
