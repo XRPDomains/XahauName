@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0
+## 0.4.1
 
 - Add the read-only IIFE bundle for classic browser scripts, with `.xah` availability, ownership and price lookup via Xahau RPC.
 

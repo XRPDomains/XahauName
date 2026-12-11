@@ -1,6 +1,6 @@
 {
   "name": "@xahauname/sdk",
-  "version": "0.5.0",
+  "version": "0.4.1",
   "description": "Native-v2 XahauName client with URIToken registration, claims and direct ledger resolution",
   "keywords": [
     "xahau",
@@ -65,5 +65,8 @@
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
-  "sideEffects": ["./scripts/browser-buffer.ts", "./dist/browser.iife.js"]
+  "sideEffects": [
+    "./scripts/browser-buffer.ts",
+    "./dist/browser.iife.js"
+  ]
 }
