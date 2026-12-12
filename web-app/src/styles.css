@@ -703,3 +703,14 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 
 /* slimmer primary-name option */
 .registration-primary-option{padding:12px 14px;margin:16px 0 0}
+
+/* ---- heading harmony: one clear title per region (drop duplicated layers) ---- */
+/* eyebrow in XRPName style: tiny muted label with a glowing accent dot (not a bright second title) */
+.page-title .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:10px;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.5);margin-bottom:8px;opacity:1}
+.page-title .eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px rgba(37,170,225,.6);flex:0 0 auto}
+/* Register: the page already says "Find a name"; the card's own title/description duplicated it */
+.discovery-workspace .form-intro{display:none}
+/* Profile: the tab bar already labels each pane, so the in-pane h2 repeats it — keep the helper line only */
+.profile-records .record-section .section-heading h2{display:none}
+.profile-records .record-section .section-heading{margin-bottom:18px}
+.profile-records .record-section .section-heading .muted{margin-top:0}
