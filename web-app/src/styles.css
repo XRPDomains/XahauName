@@ -180,7 +180,8 @@ main{max-width:1248px;width:100%;margin:0 auto;padding:44px 24px 0;flex:1;displa
 #portfolio .row-arrow{font-size:20px;padding:0 8px}
 #portfolio .domain-actions{margin:0;padding:0 0 0 24px;border-top:0;border-left:1px solid var(--glass-border);gap:12px;align-items:center;flex-wrap:wrap;display:flex}
 .domain-actions{display:flex;justify-content:flex-end;gap:12px}
-#incoming-section{margin:0;border-bottom:1px solid var(--glass-border);border-radius:0}
+#incoming-section{margin:0}
+#incoming-section>.section-heading{margin:0;padding:22px 28px;border-bottom:1px solid var(--glass-border);flex-direction:row;align-items:center}
 
 /* ---- empty state ---- */
 .empty{grid-column:1/-1;display:flex;align-items:center;flex-direction:column;text-align:center;background:var(--surface);
@@ -336,10 +337,12 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
   #portfolio .domain-actions{padding:12px 0 0;border-left:0;border-top:1px solid var(--glass-border);justify-content:flex-start}
 }
 @media(max-width:760px){
-  .site-header{padding:14px 16px;gap:14px;flex-wrap:wrap}
-  .site-header nav{order:3;width:100%;gap:4px;padding-top:10px;border-top:1px solid var(--glass-border);flex-wrap:wrap}
-  .nav-resources{margin-left:auto;border-left:0;padding-left:0}
-  #connect-wallet,.wallet-control{max-width:calc(100% - 150px)}
+  .site-header{padding:14px 16px;gap:12px;flex-wrap:wrap}
+  .site-header nav{order:3;width:100%;gap:8px;padding-top:12px;margin-top:2px;border-top:1px solid var(--glass-border);flex-wrap:wrap;align-items:center}
+  .site-header nav>.nav{flex:1 1 0;justify-content:center}
+  .nav-resources{width:100%;margin:0;border-left:0;padding:2px 0 0;gap:4px;justify-content:space-between}
+  .resource-link{padding:7px 8px;font-size:12px}
+  #connect-wallet,.wallet-control{max-width:min(230px,calc(100% - 132px))}
   main{padding:28px 16px 0}
   .page-title{gap:18px;margin-bottom:28px;flex-direction:column;align-items:start}
   .page-title>.primary{align-self:start}
@@ -384,7 +387,7 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
 .activity article{padding:20px 0}
 .activity article>a{display:inline-block;margin-top:8px}
 .activity article details{margin-top:16px}
-.art-loading>span{visibility:hidden}
+/* monogram stays visible as a placeholder while artwork loads; hidden only once .has-artwork is set */
 .art-loading:not(.has-artwork) img{opacity:0}
 .inline-progress{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:400;color:var(--muted,#5d6f85);background:transparent;padding:0;border:0;max-width:100%}
 .status-spinner{display:inline-block;width:13px;height:13px;flex:none;border:1.5px solid #d4e3ed;border-top-color:#0078ae;border-radius:50%;animation:status-spin .8s linear infinite}
@@ -650,3 +653,9 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
 .app-notifications[data-tone=success] .app-toast{--toast-color:#5fe3a8;--toast-bg:#0f1a16}
 .app-notifications[data-tone=warning] .app-toast{--toast-color:#f5c451;--toast-bg:#1c1708}
 .app-notifications[data-tone=error] .app-toast{--toast-color:#ff8f87;--toast-bg:#1e1210}
+
+/* ---- view transitions: subtle + fast, never abrupt, never slow ---- */
+@media(prefers-reduced-motion:no-preference){
+  #portfolio:not([hidden]),#discover:not([hidden]),#profile-section:not([hidden]){animation:view-enter .2s var(--ease) both}
+}
+@keyframes view-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
