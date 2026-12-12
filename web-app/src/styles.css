@@ -617,7 +617,7 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
   #portfolio .incoming-domain .domain-actions{grid-column:1;grid-row:3;border-left:0;padding:4px 0 0 56px;align-items:flex-start;gap:4px}
 }
 #discover.view{padding:0 0 32px}
-#discover .discovery-workspace{display:block;max-width:720px;margin:0 auto}
+#discover .discovery-workspace{display:block;max-width:720px;margin:28px auto 0}
 @media(max-width:900px){
   #discover .discovery-workspace{grid-template-columns:minmax(0,1fr)}
 }
