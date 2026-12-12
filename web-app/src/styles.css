@@ -61,6 +61,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 button,a,input,select,textarea,summary{outline-offset:3px}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,white);outline-offset:2px}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,170,225,.16)}
+/* programmatic focus targets (route headings, skip destinations) are tabindex=-1 and never keyboard-reachable; no stray focus box */
+[tabindex="-1"]:focus{outline:none}
+#page-heading:focus,#registration-success-title:focus,#custom-records:focus{outline:none;box-shadow:none}
 button{cursor:pointer;white-space:nowrap;transition:transform .12s var(--ease),opacity .12s var(--ease),background .15s var(--ease),border-color .15s var(--ease);border:0}
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.45;cursor:not-allowed}
