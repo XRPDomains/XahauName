@@ -714,3 +714,6 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 .profile-records .record-section .section-heading h2{display:none}
 .profile-records .record-section .section-heading{margin-bottom:18px}
 .profile-records .record-section .section-heading .muted{margin-top:0}
+
+/* registration: persistent inline error under the steps (survives dismissing the toast) */
+.registration-step-error{margin:18px 0 0;padding:12px 14px;border-radius:9px;background:var(--error-bg);border:1px solid rgba(217,107,107,.4);color:#f2b3b3;font-size:13px;line-height:1.55}
