@@ -25,6 +25,9 @@ import {enhanceDomainInputs,enhanceRegistrationInput} from './domain-input';
 import {renderArtwork} from './artwork';
 import {createNotifications,type NotificationTone,type NotificationAction} from './notifications';
 
+function activityFailure(info:ReturnType<typeof explainSdkError>){
+ return [...new Set([info.title,info.code,info.engineResult].filter(value=>value!==undefined))].join(' · ');
+}
 function explainError(error:unknown){const info=explainSdkError(error);return{...info,title:nameCopy(info.title),message:nameCopy(info.message)};}
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -79,7 +82,17 @@ const hintFor=(name:string)=>dismissedPurchases.has(name)?null:activePurchase?.n
 function rememberPurchase(hint:PurchaseHint){try{purchaseJournal.save(hint);}catch(error){throw Object.assign(new Error((error as Error)?.message?.includes('previous purchases')?'Check previous purchase statuses before starting another.':'Allow browser storage to keep your purchase progress, then try again.'),{code:'INVALID_ARGUMENT',cause:error});}dismissedPurchases.delete(hint.name);activePurchase=hint;}
 function observePurchase(hint:PurchaseHint){dismissedPurchases.delete(hint.name);activePurchase=hint;try{purchaseJournal.save(hint);}catch{log('Purchase tracking','Keep the transaction hash',hint.claimHash??hint.paymentHash);}}
 function forgetPurchase(name:string){if(activePurchase?.name===name)activePurchase=null;try{purchaseJournal.clear(name);dismissedPurchases.delete(name);}catch{if(dismissedPurchases.size>=128)dismissedPurchases.delete(dismissedPurchases.values().next().value!);dismissedPurchases.add(name);}}
-function registrationSigning(){
+function claimCheckDetails(error:unknown){
+ const {code,details}=(error as {code?:string;details?:RegistrationStatus})??{};
+ if(!details||!['NOT_CLAIMABLE','NOT_RECIPIENT'].includes(code??'')||!details.domain)return {};
+ const {domain,stage,ledgerHash,uritokenId,recipient,tokenOwner,offerHash}=details;
+ return {claimCheck:{domain,stage,ledgerHash,uritokenId,recipient,tokenOwner,offerHash}};
+}
+function registrationSigning(transactionType:string){
+ recordSigningIntent();
+ if(transactionType==='Payment'||transactionType==='URITokenBuy')log(transactionType,'Requested wallet signature');
+}
+function recordSigningIntent(){
  if(activeRegistrationPrimary){const c=writeClient();if(disposed||queuedRoute||c.signerAddress!==activeRegistrationPrimary.account||kit.manager.getAccount()?.address!==activeRegistrationPrimary.account)throw new Error('Primary update paused because the wallet or page changed.');assertNetwork(kit.manager,activeRegistrationPrimary.account);return;}
  if(activeInboxClaim){if(disposed||queuedRoute)throw new Error('Claim paused because the page changed. Check status before continuing.');const hint=hintFor(activeInboxClaim);if(hint)rememberPurchase({...hint,claimStarted:true});return;}
  if(!currentInline||!['Buy & claim name','Accept name','Continue registration'].includes(currentAction))return;
@@ -107,9 +120,15 @@ function scrollRoute(route:AppRoute){
   link.href=routeHash({view:'profile-section',name:route.name,section:link.dataset.section as ProfileSection});
   if(link.dataset.section===(route.section??'addresses'))link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');
  });
- const id=route.view==='profile-section'?profileSections[route.section??'addresses']:route.view==='discover'&&route.section==='lookup'?'lookup-name':route.view==='portfolio'&&route.section==='claims'?'incoming-section':null;
+ if(route.view==='profile-section'){
+  const pane=profileSections[route.section??'addresses'];
+  document.querySelector<HTMLElement>('.profile-records')?.setAttribute('data-tab',pane);
+  const advanced=el('advanced');if(advanced instanceof HTMLDetailsElement)advanced.open=pane==='advanced';
+  return;
+ }
+ const id=route.view==='portfolio'&&route.section==='claims'?'incoming-section':null;
  if(!id)return;const target=el(id);if(target instanceof HTMLDetailsElement)target.open=true;
- requestAnimationFrame(()=>{if(disposed||!target.isConnected||queuedRoute||routeHash(parseRoute(location.hash)??{view:'discover'})!==routeHash(route))return;target.scrollIntoView({block:'start'});if(route.view==='discover')target.focus({preventScroll:true});});
+ requestAnimationFrame(()=>{if(disposed||!target.isConnected||queuedRoute||routeHash(parseRoute(location.hash)??{view:'discover'})!==routeHash(route))return;target.scrollIntoView({block:'start'});});
 }
 async function applyRoute(route:AppRoute){
  if(disposed)return;for(const id of ['activity-dialog','domain-action-dialog']){const dialog=el<HTMLDialogElement>(id);if(dialog.open)dialog.close();}
@@ -162,14 +181,14 @@ searchInput.addEventListener('invalid',event=>{
  showSearchInputError('Enter a name to check availability.');
  searchInput.focus();
 });
-enhanceDomainInputs([el<HTMLInputElement>('lookup-name'),el<HTMLFormElement>('register-form').querySelector<HTMLInputElement>('[name="domain"]')!]);
+enhanceDomainInputs([el<HTMLFormElement>('register-form').querySelector<HTMLInputElement>('[name="domain"]')!]);
 function writeClient(){if(!writer)throw new Error(`Connect a ${CHAIN.label} wallet to continue.`);assertNetwork(kit.manager,writer.signerAddress??undefined);return writer;}
 function updateActions(){const primaryOption=el<HTMLInputElement>('registration-set-primary');if(primaryOption)primaryOption.disabled=busy;el('admin-panel').hidden=writer?.signerAddress!==DEPLOYMENT.treasury;const own=!!writer&&profile?.owner===writer.signerAddress;document.querySelectorAll<HTMLElement>('.owner-action').forEach(n=>n.hidden=!own);document.querySelectorAll<HTMLButtonElement>('button').forEach(b=>{if(b.closest('#connect-wallet,.app-notifications')||b.id==='open-activity'||b.id==='close-activity')return;b.disabled=busy||(b.id==='refresh-domains'&&!writer);});el<HTMLInputElement>('search-name').readOnly=busy&&['Buy & claim name','Accept name','Continue registration'].includes(currentAction);updateProfileState();}
 function progress(message:string){notice(message,'waiting');}
 async function run(label:string,fn:()=>Promise<unknown>,errorTarget?:HTMLElement,inline=false){
  if(busy)return;busy=true;currentAction=label;currentInline=inline;updateActions();el('notice').hidden=true;el('notice').setAttribute('aria-busy','true');progress(label+'…');
  try{const r:any=await fn();if(r?.txHash)log(label,r.engineResult,r.txHash,r.hookExecutions??r.rawMeta);if(!inline)notice(r?.message??label+' completed.',r?.warning?'warning':'success');return r;}
- catch(e:any){const info=explainError(e);log(label,info.title,info.txHash,{...info,technicalMessage:e.message,hookExecutions:e.details?.hookExecutions});if(errorTarget&&info.stage==='validation'){errorTarget.textContent=info.message;errorTarget.hidden=false;}else notice(info.message,info.stage==='confirmation'?'warning':'error',info.stage==='connection'?{label:'Retry connection',run:()=>reconnectButton.click()}:undefined);}
+ catch(e:any){const info=explainError(e);log(label,activityFailure(info),info.txHash,{...info,technicalMessage:e?.message,hookExecutions:e?.details?.hookExecutions,...claimCheckDetails(e)});if(errorTarget&&info.stage==='validation'){errorTarget.textContent=info.message;errorTarget.hidden=false;}else notice(info.message,info.stage==='confirmation'?'warning':'error',info.stage==='connection'?{label:'Retry connection',run:()=>reconnectButton.click()}:undefined);}
  finally{busy=false;currentAction='';currentInline=false;notifications.clearWaiting();if(kit.manager.getAccount()&&reader.isConnected())void kit.refreshBalance();el('notice').removeAttribute('aria-busy');updateActions();if(inline){renderRegistration();if(completedRegistration&&['Buy & claim name','Accept name','Continue registration'].includes(label))el('registration-success-title')?.focus();}if(queuedRoute){const next=queuedRoute;queuedRoute=null;queueMicrotask(()=>void applyRoute(next));}else if(portfolioRefreshPending&&writer&&currentView==='portfolio')queueMicrotask(requestPortfolioRefresh);}
 }
 function form(id:string,fn:(data:FormData)=>Promise<unknown>,validate?:()=>boolean,inline=false){const f=el<HTMLFormElement>(id);const error=document.createElement('p');error.className='field-error';error.hidden=true;error.setAttribute('role','alert');const actions=f.querySelector('.transfer-actions');if(actions)actions.before(error);else f.append(error);f.addEventListener('submit',e=>{e.preventDefault();error.hidden=true;if(validate&&!validate())return;const submitter=(e as SubmitEvent).submitter as HTMLButtonElement|null;void run(submitter?.textContent??f.querySelector<HTMLButtonElement>('button[type=submit],button:not([type])')?.textContent??'Save',()=>fn(new FormData(f)),error,inline);});}
@@ -324,7 +343,7 @@ function registrationFailed(error:unknown,name:string){
  if(declined&&hint?.claimStarted&&!hint.claimHash&&!info.txHash)observePurchase({...hint,claimStarted:false});
  const current=hintFor(name),uncertain=!!(current?.claimHash||current?.claimStarted||(!current?.paid&&current));
  if(checkout)setCheckout({...checkout,phase:info.recovery==='operator'?'attention':uncertain?'uncertain':checkout.step===2?'claim-ready':'attention',message:!uncertain&&checkout.step===2&&declined?'Your name is ready. Accept it now or later from My names.':registrationFailureMessage(info,uncertain),...(current?{paymentHash:current.paymentHash,claimHash:current.claimHash}:{})});
- log('Registration',info.title,info.txHash,{...info,technicalMessage:String((error as Error)?.message??error)});
+ log('Registration',activityFailure(info),info.txHash,{...info,technicalMessage:String((error as Error)?.message??error),...claimCheckDetails(error)});
 }
 async function finishRegistrationPrimary(name:string,account:string){
  const requested=hintFor(name)?.setPrimary===true&&hintFor(name)?.account===account;
@@ -479,7 +498,7 @@ el<HTMLFormElement>('search-form').addEventListener('submit',event=>{
  const name=validatedSearchName();
  if(name===null){searchInput.focus();return;}
  void run('Check availability',()=>checkName(name),undefined,true);
-});form('lookup-form',data=>loadProfile(canonical(el<HTMLInputElement>('lookup-name').value)));
+});
 form('addr-form',async data=>{const network=String(data.get('network')),ct=network==='custom'?Number(data.get('coin')):Number(network),value=String(data.get('address')).trim();let bytes:Buffer;
  if(data.get('raw')){if(!/^(?:[a-fA-F0-9]{2}){1,128}$/.test(value))throw new Error('Invalid hex: use 1–128 bytes.');bytes=Buffer.from(value,'hex');}else bytes=encodeAddress(ct,value);
  const r=await writeClient().resolver.setAddr({...util.splitDomain(selected),coinType:ct,addr:bytes});log('Save '+networkName(ct)+' address',r.engineResult,r.txHash,r.hookExecutions);await refreshConfirmed(selected);

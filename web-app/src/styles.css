@@ -122,6 +122,8 @@ main{max-width:1248px;width:100%;margin:0 auto;padding:44px 24px 0;flex:1;displa
 .page-title .muted{margin-top:12px;max-width:660px}
 .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--accent);margin:0 0 10px;font-family:var(--font-mono)}
 .heading-line{display:flex;align-items:center;gap:12px}
+/* profile header: back link above, title left-aligned (not shoved right by space-between) */
+#main-content[data-view="profile-section"] .page-title{flex-direction:column;align-items:flex-start;gap:14px}
 
 /* ---- buttons ---- */
 .primary,.subtle,.danger{padding:11px 19px;border-radius:10px;font-size:14px;font-weight:600;min-height:44px;white-space:normal;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.1}
@@ -408,7 +410,6 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
 .incoming-sender{padding:0;margin:0 0 0 72px;grid-column:1;grid-row:2}
 #portfolio .incoming-domain .domain-actions{grid-column:2;grid-row:1/3;flex-direction:column;align-items:flex-end;gap:8px}
 .incoming-domain .domain-actions .hint{font-size:12px;margin:0}
-.discovery-workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:stretch}
 .discovery-workspace .search-panel,.discovery-workspace .lookup-panel{max-width:none;width:auto;margin:0;padding:32px;border:0;border-radius:0;background:transparent;box-shadow:none;min-width:0}
 .discovery-workspace .lookup-panel{border-left:1px solid var(--rule);background:#f9fbfd}
 .discovery-workspace .form-intro{min-height:88px}
@@ -503,6 +504,11 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
 .profile-layout>.profile-records{gap:20px;background:transparent}
 .profile-records>.record-nav{border:1px solid var(--rule);border-radius:12px;padding:10px 16px;gap:8px}
 .profile-records>.record-section,.profile-records>#advanced{border:1px solid var(--rule);border-radius:var(--radius);padding:28px;background:var(--surface)}
+/* profile records become tabs: show only the active section (scrollRoute sets data-tab) */
+.profile-records[data-tab]>.record-section,.profile-records[data-tab]>#advanced{display:none}
+.profile-records[data-tab="wallet-records"]>#wallet-records,.profile-records[data-tab="profile-links"]>#profile-links,.profile-records[data-tab="custom-records"]>#custom-records,.profile-records[data-tab="advanced"]>#advanced{display:block}
+.record-nav a[aria-current="location"]{background:var(--tint);color:var(--accent)}
+.profile-records[data-tab]>#advanced>summary{display:none}
 .profile-records>.custom-records{margin:0}
 .profile-field-group{min-width:0;margin:0;padding:0;border:0}
 .profile-field-group+ .profile-field-group{padding-top:20px;border-top:1px solid var(--rule)}
@@ -611,7 +617,7 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
   #portfolio .incoming-domain .domain-actions{grid-column:1;grid-row:3;border-left:0;padding:4px 0 0 56px;align-items:flex-start;gap:4px}
 }
 #discover.view{padding:0 0 32px}
-#discover .discovery-workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);max-width:none;margin:0;align-items:stretch}
+#discover .discovery-workspace{display:block;max-width:720px;margin:0 auto}
 @media(max-width:900px){
   #discover .discovery-workspace{grid-template-columns:minmax(0,1fr)}
 }
