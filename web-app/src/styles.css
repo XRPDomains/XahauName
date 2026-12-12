@@ -665,3 +665,41 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
   #portfolio:not([hidden]),#discover:not([hidden]),#profile-section:not([hidden]){animation:view-enter .2s var(--ease) both}
 }
 @keyframes view-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===================== refinement pass (2026-12-12) ===================== */
+
+/* titles are secondary context; shrink so section headings carry the page */
+h1{font-size:clamp(1.45rem,2.2vw,1.8rem)}
+.page-title{margin-bottom:22px}
+.page-title .eyebrow{font-size:11px;margin-bottom:6px;opacity:.8}
+.page-title .muted{font-size:14px;margin-top:6px}
+.form-intro h2,.discovery-workspace .form-intro h2{font-size:18px}
+
+/* per-button loading: the pressed button spins; the rest of the page stays live */
+button.is-loading{position:relative;color:transparent!important;pointer-events:none}
+button.is-loading>*{visibility:hidden}
+button.is-loading::after{content:"";position:absolute;top:50%;left:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid rgba(2,16,24,.28);border-top-color:#021018;border-radius:50%;animation:status-spin .7s linear infinite}
+button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer button.is-loading::after{border-color:rgba(255,255,255,.3);border-top-color:var(--ink)}
+@media(prefers-reduced-motion:reduce){button.is-loading::after{animation:none}}
+
+/* name input: border moves to the shell so the ×, name and .xah share one box */
+.domain-input-shell.fixed-domain-suffix{display:flex;align-items:center;border:1px solid var(--rule);background:var(--bg-2);border-radius:10px;padding-right:8px;transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+.domain-input-shell.fixed-domain-suffix:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,170,225,.16)}
+.domain-input-shell.fixed-domain-suffix>input{flex:1 1 auto;width:auto;order:1;border:0;background:transparent;box-shadow:none;padding-right:6px}
+.domain-input-shell.fixed-domain-suffix>input:focus{box-shadow:none;border:0}
+.domain-input-shell.fixed-domain-suffix>.domain-input-suffix{position:static;transform:none;order:2;white-space:nowrap;padding:0}
+.input-clear{order:3;flex:0 0 auto;width:26px;height:26px;min-height:0;margin-left:8px;padding:0;border:1px solid var(--rule);border-radius:7px;background:rgba(255,255,255,.05);color:var(--muted);font-size:17px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.input-clear:hover{color:var(--ink);background:rgba(255,255,255,.1)}
+
+/* icon-only buttons (refresh etc.) */
+.icon-btn{min-width:0;padding:8px 11px;font-size:15px;line-height:1}
+#refresh-domains.icon-btn{min-height:40px}
+
+/* My names: lighter, label-free filter row */
+.names-toolbar{align-items:center;gap:12px;padding:14px 28px;background:transparent}
+.names-toolbar>input,.names-toolbar>select{margin:0;width:auto}
+.names-toolbar>select{min-width:136px;flex:0 0 auto}
+.names-toolbar>.names-search{flex:1 1 220px;min-width:170px}
+
+/* slimmer primary-name option */
+.registration-primary-option{padding:12px 14px;margin:16px 0 0}
