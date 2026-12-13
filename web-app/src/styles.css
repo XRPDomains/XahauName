@@ -306,7 +306,7 @@ details{font-size:.9rem}
 #admin-panel{margin-top:32px}
 
 /* ---- dialog ---- */
-dialog{color:var(--ink);background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+dialog{color:var(--ink);background:var(--glass-strong);
   border:1px solid var(--glass-border-hi);border-radius:16px;width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 40px);
   overflow:auto;padding:32px;box-shadow:var(--shadow)}
 dialog:modal{overscroll-behavior:contain}
