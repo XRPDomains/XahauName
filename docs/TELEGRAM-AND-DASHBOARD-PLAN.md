@@ -138,3 +138,17 @@ config (QueueTelegramBotToken). De-dupe by `tx`. It must NOT enqueue a mint
 **Dashboard = SDK client-side (no new backend module).** Build Option A in
 admin/dashboard.html; compute the Xahau figures in the browser from the SDK's
 treasury `account_tx`. Replace with the indexer endpoint only later if needed.
+
+## REVISED Telegram (reuse existing endpoint — no new endpoint)
+
+Decision: don't add a new endpoint. The web-app now calls the **existing**
+`GET /api/domains/add2Queue?domain=<name>.xah&chain=xah&price=<n> XAH&buyer=<r…>&tx=<hash>&network=<label>`
+on a confirmed buy Payment. `add2Queue` is already public, rate-limited and
+chain-aware.
+
+**Codex — one C# change in `add2Queue` (Domains.cs):** add a `chain=="xah"`
+branch that sends the Telegram "Domain report" (reuse `XRPLUtils
+.SendDomainReportOnce` or a direct `sendMessage`) prefixed `[.xah]`, and does
+NOT append to `queue.txt` (the Xahau hook mints on-chain — no XRPL mint queue).
+De-dupe by `tx`. Today `.xah` isn't in the XRPL `config.tlds`, so the call is a
+harmless no-op until this branch lands — safe before and after.
