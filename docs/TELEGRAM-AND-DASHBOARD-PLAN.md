@@ -96,3 +96,27 @@ header `X-Admin-Token`. Response:
   chart stacks the two; Recent sales = merge, sort by time, badge each row's
   chain and show native price. If `/xah/api/salesStats` 404s, the Xahau/All
   views show a "Xahau stats not available yet" note and XRPL stays intact.
+
+## Findings after review (2026-12-13)
+
+**Telegram cannot be web-app-only.** The web-app is a public static bundle;
+embedding the Telegram bot token there leaks it (anyone can read it and spam
+the channel). There is no existing generic notify endpoint to reuse —
+XRPName's `/api/domains/add2Queue` now only enqueues names; its Telegram alert
+was moved server-side to the signer-verified mint-success webhook
+(`XRPLNFT.createOfferedOrder`). So two safe options:
+  - **T1 (web-app trigger + tiny server relay):** on mint success the /xah
+    web-app POSTs to a small server endpoint (e.g. `/xah/api/notify`) that
+    holds the token and forwards to Telegram. Claude wires the trigger; Codex
+    adds the ~10-line endpoint. Fires only while the buyer's tab is open.
+  - **T2 (server watcher):** `packages/indexer` watches the treasury and sends
+    the alert itself — robust (fires even if the tab is closed), pure Codex.
+  Recommended: T2 for reliability; T1 if we want it shipped from the web-app
+  fastest. Either way the token stays server-side.
+
+**Dashboard can be built client-side via @xahauname/sdk now.** The SDK client
+allows `account_tx`, so the dashboard can page the treasury's history, filter
+buy Payments + mints, and aggregate totals/daily/recent/by-length in the
+browser — no `/xah/api/salesStats` needed to start. Fine while volume is
+small; swap to the indexer endpoint later for speed/caching. This unblocks the
+dashboard UI immediately.
