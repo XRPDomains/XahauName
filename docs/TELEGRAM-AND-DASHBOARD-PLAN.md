@@ -69,3 +69,30 @@ hidden.
 
 Split of work: back end (projection + `/xah/api/salesStats`, Telegram) =
 Codex; dashboard UI (the chosen option) = Claude.
+
+## Data contract — `/xah/api/salesStats` (so UI and back end align)
+
+Mirror `/api/xrplnftv3/salesStats`. Request: `?bucket=day|week|month&from=&to=`,
+header `X-Admin-Token`. Response:
+
+```json
+{ "status": true,
+  "data": {
+    "xah_usd": 0.12, "rate_source": "…",
+    "totals": { "xah": 12345.0, "count": 97, "paid_count": 90 },
+    "daily":  [ { "date": "2026-12-01", "count": 5, "xah": 625.0 } ],
+    "by_length": [ { "len": 3, "count": 4, "xah": 500 } ],
+    "recent": [ { "when": 1734000000, "name": "hello.xah",
+                  "buyer": "r…", "xah": 125.0, "txHash": "…" } ],
+    "registered_total": 97 } }
+```
+
+### Option A view logic (Claude, admin/dashboard.html)
+- Switcher `All · XRPL · Xahau` stored next to the existing time range.
+- `XRPL` → existing path unchanged (`/api/xrplnftv3/salesStats`).
+- `Xahau` → `/xah/api/salesStats`, render the same tiles/charts in XAH.
+- `All` → fetch both; Revenue tile = `xrp*rate + xah*rate` (USD) with sub-line
+  `… XRP · … XAH`; Domains sold = sum with sub-line `… XRPL · … .xah`; time
+  chart stacks the two; Recent sales = merge, sort by time, badge each row's
+  chain and show native price. If `/xah/api/salesStats` 404s, the Xahau/All
+  views show a "Xahau stats not available yet" note and XRPL stays intact.
