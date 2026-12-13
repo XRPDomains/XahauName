@@ -525,7 +525,7 @@ el<HTMLFormElement>('search-form').addEventListener('submit',event=>{
 });
 form('addr-form',async data=>{const network=String(data.get('network')),ct=network==='custom'?Number(data.get('coin')):Number(network),value=String(data.get('address')).trim();let bytes:Buffer;
  if(data.get('raw')){if(!/^(?:[a-fA-F0-9]{2}){1,128}$/.test(value))throw new Error('Invalid hex: use 1–128 bytes.');bytes=Buffer.from(value,'hex');}else bytes=encodeAddress(ct,value);
- const r=await writeClient().resolver.setAddr({...util.splitDomain(selected),coinType:ct,addr:bytes});log('Save '+networkName(ct)+' address',r.engineResult,r.txHash,r.hookExecutions);await refreshConfirmed(selected);
+ const r=await writeClient().resolver.setAddr({...util.splitDomain(selected),coinType:ct,addr:bytes});log('Save '+networkName(ct)+' address',r.engineResult,r.txHash,r.hookExecutions);await refreshConfirmed(selected);el<HTMLFormElement>('addr-form').reset();updateAddressNetwork();el('wallet-records').scrollIntoView({behavior:'smooth',block:'start'});
 });
 form('text-form',async data=>{const r=await writeClient().resolver.setText({...util.splitDomain(selected),key:String(data.get('key')),value:String(data.get('value'))});log('Save text record',r.engineResult,r.txHash,r.hookExecutions);await refreshConfirmed(selected);});
 el('transfer-claim').onclick=()=>void mutate('Accept transferred name',c=>c.registrar.acceptTransfer(selected));
