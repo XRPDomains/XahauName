@@ -194,3 +194,17 @@ Uses the existing `QueueTelegramBotToken` / `QueueTelegramChannel` config and th
 same `callRestSharp(... "sendMessage" ...)` pattern already in this file; dedupes
 by `tx`; never queues `.xah`. After this + a redeploy, the live call above posts
 to @DomainChainReport.
+
+## IMPLEMENTED in C# (SmartPortalApp, not git-tracked — lives in the working files)
+
+Written directly (replacing the snippet-handoff plan above):
+- `Crypto/XRPL/XRPLUtils.cs` → new `public static void SendXahReport(domain, price, buyer, tx)`:
+  reuses the shared `SendTelegram`, same channel, same "Domainchain Report"
+  format (Chain: Xahau + Xahau explorer tx link), deduped by `tx` via `_reported`.
+- `Crypto/DomainChain/Domains.cs` → `add2Queue` gets a `chain=="xah"` branch that
+  parses buyer/tx (tx validated 64-hex), calls `SendXahReport`, returns Success,
+  and never queues `.xah`.
+
+Remaining: **compile + deploy SmartPortalApp** (ASP.NET) and rebuild/deploy
+`/xah`. No new endpoint, no hook change. Couldn't compile C# in this environment,
+so build-verify on deploy.
