@@ -18,8 +18,8 @@ link to `https://xahau.xrpl.org/transactions/<txHash>`.
 `Crypto/FaucetTool/TelegramBot.cs`). Token + channel come from env/secret,
 never committed.
 
-**Channel:** decision needed — reuse `@DomainChainReport` with a `[.xah]`
-prefix, or a dedicated `@XahauNameReport`.
+**Channel:** DECIDED — reuse `@DomainChainReport`, prefix messages with
+`[.xah]` so they're distinguishable from XRPName reports.
 
 **Idempotency:** key the alert by `txHash` so restarts / ledger replays never
 double-post. Only fire on `validated` + `tesSUCCESS`.
@@ -39,7 +39,10 @@ Admin-only (same `X-Admin-Token`).
 single combined number only makes sense in **USD** (XRP·rate + XAH·rate).
 Native XRP and native XAH are always shown separately next to it.
 
-### UI mapping — three options (admin/dashboard.html)
+### UI mapping — DECIDED: Option A (chain switcher)
+
+Build Option A. B and C are kept below for context.
+
 
 **Option A — chain switcher (recommended).** A segmented control
 `[ All · XRPL · Xahau ]` beside the time-range buttons.
