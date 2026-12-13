@@ -152,3 +152,45 @@ branch that sends the Telegram "Domain report" (reuse `XRPLUtils
 NOT append to `queue.txt` (the Xahau hook mints on-chain — no XRPL mint queue).
 De-dupe by `tx`. Today `.xah` isn't in the XRPL `config.tlds`, so the call is a
 harmless no-op until this branch lands — safe before and after.
+
+## Why add2Queue returns Success but no Telegram (verified live)
+
+`GET /api/domains/add2Queue?...&chain=xah` returns
+`{"status":true,"message":"Success","data":""}` but sends nothing, because the
+current C# only appends to queue.txt (Telegram was moved to the mint webhook)
+and `.xah` isn't in the XRPL `config.tlds`, so it's a no-op. The web-app call
+path is correct; the `chain=="xah"` Telegram branch just doesn't exist yet.
+
+### Codex — paste into `add2Queue` (Domains.cs), right after the validation block (before the "// DomainChain Alert" comment)
+
+```csharp
+// .xah mints on-chain via the hook — don't queue; just send the Telegram report.
+if (!string.IsNullOrEmpty(chain) && chain.ToLower() == "xah")
+{
+    var buyer = Digitvision.Portal.Core.Utilities.StrUtil.RemoveHtmlTag(HttpContext.Current.Request.Params["buyer"]);
+    var tx    = Digitvision.Portal.Core.Utilities.StrUtil.RemoveHtmlTag(HttpContext.Current.Request.Params["tx"]);
+    var seen  = HttpContext.Current.Server.MapPath("/NFTDomains/xah-notified.txt");
+    var dup   = File.Exists(seen) && System.Array.IndexOf(File.ReadAllLines(seen), tx) >= 0;
+    if (!dup && !string.IsNullOrEmpty(tx))
+    {
+        var botToken = System.Configuration.ConfigurationManager.AppSettings["QueueTelegramBotToken"];
+        var channel  = System.Configuration.ConfigurationManager.AppSettings["QueueTelegramChannel"];
+        if (!string.IsNullOrEmpty(botToken) && !string.IsNullOrEmpty(channel))
+        {
+            var sb   = (buyer != null && buyer.Length > 12) ? (buyer.Substring(0,6) + "…" + buyer.Substring(buyer.Length-4)) : buyer;
+            var text = "[.xah] ✅ <b>" + domain + "</b> · " + price + " · buyer " + sb
+                     + " · <a href=\"https://xahau.xrpl.org/transactions/" + tx + "\">tx</a>";
+            var url  = "https://api.telegram.org/" + botToken + "/";
+            var json = @"{'chat_id':'" + channel + "','text':'" + text.Replace("'", "\\'") + "','parse_mode':'HTML','disable_web_page_preview':'true'}";
+            Digitvision.Portal.Core.Utilities.RestfulHelper.callRestSharp(url + "sendMessage", json, "POST", false);
+            File.AppendAllText(seen, tx + "\n");
+        }
+    }
+    return JObject.FromObject(new { status = true, message = "Success", data = "" });
+}
+```
+
+Uses the existing `QueueTelegramBotToken` / `QueueTelegramChannel` config and the
+same `callRestSharp(... "sendMessage" ...)` pattern already in this file; dedupes
+by `tx`; never queues `.xah`. After this + a redeploy, the live call above posts
+to @DomainChainReport.
