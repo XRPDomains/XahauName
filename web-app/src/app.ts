@@ -142,7 +142,7 @@ async function applyRoute(route:AppRoute){
 }
 function followLocation(){if(lastRouteURL===location.href)return;lastRouteURL=location.href;const route=parseRoute(location.hash);if(!route){writeRoute({view:'discover'},'replace');void applyRoute({view:'discover'});return;}void applyRoute(route);}
 window.addEventListener('popstate',followLocation);window.addEventListener('hashchange',followLocation);
-function view(name:string,focus=true,refresh=true,historyMode:'push'|'replace'|'none'='push'){currentView=name;el('main-content').dataset.view=name;el('page-eyebrow').hidden=false;for(const v of ['portfolio','discover','profile-section'])el(v).hidden=v!==name;document.querySelectorAll<HTMLElement>('.nav').forEach(n=>{const active=n.dataset.view===(name==='profile-section'?'portfolio':name);n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');});el('page-eyebrow').textContent=name==='profile-section'?'NAME PROFILE':'NAME MANAGER';el('page-heading').textContent=name==='discover'?'Find a name':name==='profile-section'?selected:'My names';el('page-description').textContent=name==='discover'?'One name for your wallet, profile, and links.':name==='profile-section'?'Addresses, profile, and settings.':'Manage your on-chain identity.';el('find-domain').hidden=name!=='portfolio';el('close-profile').hidden=name!=='profile-section';const route:AppRoute=name==='profile-section'?{view:'profile-section',name:selected}:name==='portfolio'?{view:'portfolio'}:{view:'discover'};if(historyMode!=='none')writeRoute(route,historyMode);if(name==='profile-section')scrollRoute(route);if(focus)el('page-heading').focus({preventScroll:true});if(refresh&&name==='portfolio'&&writer)requestPortfolioRefresh();}
+function view(name:string,focus=true,refresh=true,historyMode:'push'|'replace'|'none'='push'){currentView=name;el('main-content').dataset.view=name;el('page-eyebrow').hidden=false;for(const v of ['portfolio','discover','profile-section'])el(v).hidden=v!==name;document.querySelectorAll<HTMLElement>('.nav').forEach(n=>{const active=n.dataset.view===(name==='profile-section'?'portfolio':name);n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');});el('page-eyebrow').textContent=name==='profile-section'?'NAME PROFILE':'NAME MANAGER';el('page-heading').textContent=name==='discover'?'Find a name':name==='profile-section'?selected:'My names';el('page-description').textContent=name==='discover'?'One name for your wallet, profile, and links.':name==='profile-section'?'Addresses, profile, and settings.':'Manage your on-chain identity.';el('find-domain').hidden=name!=='portfolio';el('close-profile').hidden=name!=='profile-section';const route:AppRoute=name==='profile-section'?{view:'profile-section',name:selected}:name==='portfolio'?{view:'portfolio'}:{view:'discover'};if(historyMode!=='none')writeRoute(route,historyMode);if(name==='profile-section')scrollRoute(route);if(focus)el('page-heading').focus({preventScroll:true});if(name==='portfolio'){if(writer){if(!ownedPortfolio)showPortfolioLoading();if(refresh)requestPortfolioRefresh();}else listenPortfolio();}}
 document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach(n=>n.addEventListener('click',()=>{const target=n.getAttribute('data-view')!;view(target);}));
 function canonical(input:string){return normalizeDomainInput(input);}
 el('search-name').addEventListener('input',()=>{checked=null;checkout=null;completedRegistration=null;registrationSetPrimary=false;el('search-result').replaceChildren();notifications.dismiss();});
@@ -153,6 +153,12 @@ const searchClear=document.createElement('button');searchClear.type='button';sea
 searchShell?.insertBefore(searchClear,searchShell.querySelector('.domain-input-suffix'));
 searchInput.addEventListener('input',()=>{searchClear.hidden=!searchInput.value;});
 searchClear.addEventListener('click',()=>clearSearch());
+const PORTFOLIO_EMPTY=el('domain-list').innerHTML;
+const PORTFOLIO_LOADING='<div class="empty"><span class="status-spinner" style="width:22px;height:22px;border-width:2px;border-color:var(--rule);border-top-color:var(--accent)"></span><p class="muted" style="margin-top:14px">Loading your names…</p></div>';
+let portfolioGrace:ReturnType<typeof setTimeout>|undefined;
+function clearPortfolioGrace(){if(portfolioGrace!==undefined){clearTimeout(portfolioGrace);portfolioGrace=undefined;}}
+function showPortfolioLoading(){clearPortfolioGrace();const l=el('domain-list');if(l)l.innerHTML=PORTFOLIO_LOADING;}
+function listenPortfolio(){showPortfolioLoading();portfolioGrace=setTimeout(()=>{portfolioGrace=undefined;if(!writer&&currentView==='portfolio'&&!ownedPortfolio){const l=el('domain-list');if(l)l.innerHTML=PORTFOLIO_EMPTY;}},2500);}
 function showSearchInputError(message=''){
  const error=el('search-input-error');
  error.textContent=message;
@@ -227,7 +233,7 @@ kit.manager.on('error',({error}:any)=>{const info=explainError(error);if(info.st
 kit.manager.on('disconnected',()=>renderRegistration());
 kit.manager.on('networkChanged',()=>renderRegistration());
 let portfolioRequest=0,incomingController:AbortController|undefined;
-async function refreshDomains(){
+async function refreshDomains(){clearPortfolioGrace();
  if(!writer){kit.openModal();return;}await ready();const c=writeClient(),account=c.signerAddress!,generation=epoch,request=++portfolioRequest;incomingController?.abort();
  const portfolio=await c.getPortfolio(account,{bypassCache:true});if(generation!==epoch||request!==portfolioRequest)return;
  const previous=ownedPortfolio?.address===account?new Set(ownedPortfolio.domains.map(record=>record.domain)):null;if(previous)for(const record of portfolio.domains)if(!previous.has(record.domain))recentNames(account).mark(record.domain);
@@ -332,6 +338,7 @@ function renderRegistration(){
 function resetDiscovery(focus=true){
  completedRegistration=null;checked=null;checkout=null;registrationSetPrimary=false;clearCelebration();
  el<HTMLFormElement>('search-form').reset();registrationInput.reset();el('search-result').replaceChildren();
+ searchClear.hidden=true;
  showSearchInputError();
  notifications.dismiss();
  try{const url=new URL(location.href);if(url.searchParams.has('domain')){url.searchParams.delete('domain');history.replaceState(null,'',url);}}catch{/* URL cleanup must not change a confirmed transaction outcome. */}
