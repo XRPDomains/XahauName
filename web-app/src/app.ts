@@ -189,6 +189,8 @@ searchInput.addEventListener('invalid',event=>{
 enhanceDomainInputs([el<HTMLFormElement>('register-form').querySelector<HTMLInputElement>('[name="domain"]')!]);
 function writeClient(){if(!writer)throw new Error(`Connect a ${CHAIN.label} wallet to continue.`);assertNetwork(kit.manager,writer.signerAddress??undefined);return writer;}
 function updateActions(){const primaryOption=el<HTMLInputElement>('registration-set-primary');if(primaryOption)primaryOption.disabled=busy;el('admin-panel').hidden=writer?.signerAddress!==DEPLOYMENT.treasury;const own=!!writer&&profile?.owner===writer.signerAddress;document.querySelectorAll<HTMLElement>('.owner-action').forEach(n=>n.hidden=!own);el<HTMLButtonElement>('refresh-domains').disabled=!writer;el<HTMLInputElement>('search-name').readOnly=busy&&['Buy & claim name','Accept name','Continue registration'].includes(currentAction);updateProfileState();}
+/** T1: off-chain mint/sale signal from the paid Payment (hook mints on it); the backend relay holds the Telegram token. Fire-and-forget. */
+function notifyMint(name:string,buyer:string,priceDrops:bigint,txHash:string){try{const q=new URLSearchParams({domain:name,chain:'xah',price:amount(priceDrops),buyer,tx:txHash,network:CHAIN.label});void fetch('/api/domains/notifyMint?'+q.toString(),{method:'GET',keepalive:true,mode:'cors',credentials:'omit'}).catch(()=>{});}catch{/* never block the purchase flow */}}
 let lastActionButton:HTMLButtonElement|null=null,lastActionAt=0;
 document.addEventListener('click',event=>{const b=(event.target as HTMLElement)?.closest?.('button');if(b){lastActionButton=b as HTMLButtonElement;lastActionAt=Date.now();}},true);
 function progress(message:string){notice(message,'waiting');}
@@ -413,7 +415,7 @@ async function buyCheckedName(name:string,setPrimary=false){
  setCheckout({phase:'payment-approval',completed:0,step:0,message:'Approve the payment in your wallet.'});
  try{
   const result=await purchaseThenClaim(c.registrar,{...util.splitDomain(name),expectedPriceDrops:quote.priceDrops},{
-   purchased:r=>{observePurchase({...hintFor(name)!,paid:true,paymentHash:r.txHash});if(checked?.name===name)checked.status={...checked.status,stage:'pending',recipient:account};log('Payment confirmed',r.engineResult,r.txHash,r.hookExecutions);setCheckout({phase:'minting',completed:1,step:1,message:'Payment confirmed. Creating your name and claim offer…',paymentHash:r.txHash});},
+   purchased:r=>{observePurchase({...hintFor(name)!,paid:true,paymentHash:r.txHash});if(checked?.name===name)checked.status={...checked.status,stage:'pending',recipient:account};log('Payment confirmed',r.engineResult,r.txHash,r.hookExecutions);notifyMint(name,account,quote.priceDrops,r.txHash);setCheckout({phase:'minting',completed:1,step:1,message:'Payment confirmed. Creating your name and claim offer…',paymentHash:r.txHash});},
    claiming:status=>beginRegistrationClaim(c,account,name,status),
   });
   if(result.pendingClaim){registrationFailed(result.error,name);return;}

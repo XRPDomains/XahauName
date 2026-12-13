@@ -120,3 +120,21 @@ buy Payments + mints, and aggregate totals/daily/recent/by-length in the
 browser — no `/xah/api/salesStats` needed to start. Fine while volume is
 small; swap to the indexer endpoint later for speed/caching. This unblocks the
 dashboard UI immediately.
+
+## DECIDED: Telegram = T1, Dashboard = SDK client-side
+
+**T1 wired in web-app (Claude, done).** On a confirmed buy Payment
+(`tesSUCCESS` ⇒ the hook minted), the web-app fires fire-and-forget:
+
+`GET /api/domains/notifyMint?domain=<name>.xah&chain=xah&price=<n> XAH&buyer=<r…>&tx=<hash>&network=<label>`
+
+**Codex to add that endpoint** (same server as /api/domains/*): validate +
+rate-limit (mirror add2Queue), then send one Telegram `sendMessage` to
+`@DomainChainReport` prefixed `[.xah]`, e.g.
+`[.xah] ✅ <domain> · <price> · buyer <r…> · <tx link>`. Token stays in server
+config (QueueTelegramBotToken). De-dupe by `tx`. It must NOT enqueue a mint
+(the Xahau hook already mints) — notify only.
+
+**Dashboard = SDK client-side (no new backend module).** Build Option A in
+admin/dashboard.html; compute the Xahau figures in the browser from the SDK's
+treasury `account_tx`. Replace with the indexer endpoint only later if needed.
