@@ -1,0 +1,68 @@
+# Plan: mint Telegram alerts + .xah stats in the dashboard
+
+Two additions requested for XahauName. Both read from data we already have:
+`packages/indexer` already subscribes to the Xahau **treasury**
+(`rBSL7ebFGUt6yEMfJjCfu51xKKgR74cnRC`) and decodes its Payments/Mints.
+
+## 1. Telegram alert on successful mint
+
+**Where:** in `packages/indexer`, where a validated treasury mint is already
+observed (the buy Payment → URIToken minted + sell offer to the buyer).
+
+**On a confirmed mint, send one Telegram message:**
+`✅ <name>.xah minted · <price> XAH · buyer <r…short> · <ledger time>` with a
+link to `https://xahau.xrpl.org/transactions/<txHash>`.
+
+**Transport:** POST `https://api.telegram.org/bot<token>/sendMessage`
+(reuse the existing bot; SmartPortalApp already does this in C# —
+`Crypto/FaucetTool/TelegramBot.cs`). Token + channel come from env/secret,
+never committed.
+
+**Channel:** decision needed — reuse `@DomainChainReport` with a `[.xah]`
+prefix, or a dedicated `@XahauNameReport`.
+
+**Idempotency:** key the alert by `txHash` so restarts / ledger replays never
+double-post. Only fire on `validated` + `tesSUCCESS`.
+
+Owner: Codex (indexer/back end). No UI.
+
+## 2. .xah stats in the dashboard
+
+**Data:** add a sales projection to the indexer (it already holds treasury
+history): `totals {xah, count}`, `daily [{date,count,xah}]`, `recent
+[{when,name,buyer,xah,txHash}]`, `by_length`. Serve it at
+`/xah/api/salesStats?bucket=&from=&to=` with the **same envelope** as
+`/api/xrplnftv3/salesStats`, but XAH-denominated, plus a `xah_usd` rate.
+Admin-only (same `X-Admin-Token`).
+
+**Key point on "combined revenue":** XRP and XAH are different assets, so a
+single combined number only makes sense in **USD** (XRP·rate + XAH·rate).
+Native XRP and native XAH are always shown separately next to it.
+
+### UI mapping — three options (admin/dashboard.html)
+
+**Option A — chain switcher (recommended).** A segmented control
+`[ All · XRPL · Xahau ]` beside the time-range buttons.
+- *All*: Revenue tile = combined USD with sub-line `X XRP + Y XAH`; Domains
+  sold = total with sub-line `N XRPL · M .xah`; charts stack the two chains;
+  Recent sales merged with a chain badge and native price.
+- *XRPL*: today's dashboard, unchanged.
+- *Xahau*: `.xah` only — XAH revenue, `.xah` count, recent `.xah` sales.
+- One dashboard, scales to future chains; combined view needs a XAH/USD rate.
+
+**Option B — stacked sections.** Keep the XRPL dashboard; add a top *Combined*
+strip (total USD, total domains, XRP/XAH split chips) and a new *Xahau (.xah)*
+section (own KPI tiles in XAH + Recent .xah sales). Everything on one screen,
+more scrolling, no toggling.
+
+**Option C — dual-value tiles.** Each KPI tile shows both values
+(Revenue: `$T · 1,234 XRP · 5,678 XAH`); charts carry a per-chain series;
+recent sales merged. Most compact, but tiles get busy.
+
+All three cover the asks: overall picture (combined USD), total .xah,
+per-chain revenue, per-chain counts, and Recent sales. Recommended: **A**,
+with the All view showing both the USD sum and the native split so nothing is
+hidden.
+
+Split of work: back end (projection + `/xah/api/salesStats`, Telegram) =
+Codex; dashboard UI (the chosen option) = Claude.
