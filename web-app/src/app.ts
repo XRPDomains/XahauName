@@ -473,7 +473,7 @@ el('incoming-list').addEventListener('click',e=>{const button=(e.target as Eleme
  log('Claim name',r.engineResult,r.txHash,r.hookExecutions);await refreshConfirmed(name);return{message:name+' is now in your wallet.'};
  }catch(error){const hint=hintFor(name),info=explainError(error);if(hint){if(info.txHash)observePurchase({...hint,claimStarted:true,claimHash:info.txHash});else if(definitiveWalletDecline(error)&&!hint.claimHash)observePurchase({...hint,claimStarted:false});}throw error;}finally{activeInboxClaim=null;}});});
 el('domain-list').addEventListener('click',e=>{const button=(e.target as Element).closest<HTMLElement>('button');if(!button)return;if(button.dataset.transfer)openDomainAction('transfer',button.dataset.transfer);else if(button.dataset.burn)openDomainAction('burn',button.dataset.burn);else if(button.dataset.domain)void run('Load profile',()=>loadProfile(button.dataset.domain!));});
-function openDomainAction(action:'transfer'|'burn',domain:string){if(busy)return;actionDomain=domain;clearTransferRecipient();el('action-title').textContent=action==='transfer'?'Transfer name':'Burn name';el('action-domain').textContent=domain;el<HTMLFormElement>('transfer-form').reset();el<HTMLFormElement>('burn-form').reset();el('transfer-form').hidden=action!=='transfer';el('burn-form').hidden=action!=='burn';el<HTMLFormElement>('burn-form').querySelector<HTMLInputElement>('[name="confirmation"]')!.placeholder=domain;el<HTMLDialogElement>('domain-action-dialog').showModal();}
+function openDomainAction(action:'transfer'|'burn',domain:string){if(busy)return;actionDomain=domain;clearTransferRecipient();el('action-title').textContent=action==='transfer'?'Transfer name':'Burn name';el('action-domain').textContent=domain;el<HTMLFormElement>('transfer-form').reset();el<HTMLFormElement>('burn-form').reset();el('transfer-form').hidden=action!=='transfer';el('burn-form').hidden=action!=='burn';el<HTMLFormElement>('burn-form').querySelector<HTMLInputElement>('[name="confirmation"]')!.placeholder=domain;el('cancel-transfer').hidden=true;el('transfer-offer-note').hidden=true;el<HTMLDialogElement>('domain-action-dialog').showModal();if(action==='transfer')void refreshTransferOfferState(domain);}
 el('close-action').onclick=()=>el<HTMLDialogElement>('domain-action-dialog').close();
 el('copy-owner').onclick=async()=>{if(!profile)return;try{await navigator.clipboard.writeText(profile.owner);el('copy-owner').textContent='Copied';}catch{el('copy-owner').textContent='Copy';notice('Copy the owner address from On-chain details.','warning');}};
 const artworkBases=new Map<string,Promise<string|null>>();
@@ -541,6 +541,22 @@ el('transfer-claim').onclick=()=>void mutate('Accept transferred name',c=>c.regi
 el('primary-button').onclick=()=>void mutate('Update primary name',c=>c.resolver.setPrimary({...util.splitDomain(selected),flag:!profile?.primary}));el('refresh-domains').onclick=()=>void run('Load names',refreshDomains);el('close-profile').onclick=()=>{selected='';profile=null;view('portfolio');};
 el('reset-profile').onclick=()=>{if(confirm('Remove all addresses, text records, and primary settings for '+selected+'?'))void mutate('Reset profile',c=>c.resolver.reset(util.splitDomain(selected)));};
 el('transfer-recipient').addEventListener('input',clearTransferRecipient);
+async function refreshTransferOfferState(name:string){
+ // "Cancel existing offer" only makes sense when the name already has a pending transfer
+ // offer the owner created earlier. Hidden by default (openDomainAction); revealed here only
+ // when such an offer exists, with a line naming who it is pending to.
+ try{
+  await ready();
+  const snap=await reader.read.getProfile({name,bypassCache:true});
+  const off=snap?.transferOffer;
+  const hasOffer=!!(off&&off.amountDrops==='0'&&off.destination);
+  if(!el<HTMLDialogElement>('domain-action-dialog').open||actionDomain!==name||el('transfer-form').hidden)return;
+  el('cancel-transfer').hidden=!hasOffer;
+  const note=el('transfer-offer-note');
+  if(hasOffer){note.textContent='This name already has a pending transfer offer to '+short(off!.destination!)+'. Cancel it to send to a different address, or to stop the transfer.';note.hidden=false;}
+  else note.hidden=true;
+ }catch{}
+}
 const autoResolveRecipient=()=>{if(el<HTMLDialogElement>('domain-action-dialog').open&&!el('transfer-form').hidden)void recipientPreview.resolve(el<HTMLInputElement>('transfer-recipient').value).catch(()=>{});};
 el('transfer-recipient').addEventListener('change',autoResolveRecipient);
 el('transfer-recipient').addEventListener('blur',autoResolveRecipient);
