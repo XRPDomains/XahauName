@@ -506,7 +506,7 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
 .profile-records>.record-section,.profile-records>#advanced{border:1px solid var(--rule);border-radius:var(--radius);padding:28px;background:var(--surface)}
 /* profile records become tabs: show only the active section (scrollRoute sets data-tab) */
 .profile-records[data-tab]>.record-section,.profile-records[data-tab]>#advanced{display:none}
-.profile-records[data-tab="wallet-records"]>#wallet-records,.profile-records[data-tab="profile-links"]>#profile-links,.profile-records[data-tab="custom-records"]>#custom-records,.profile-records[data-tab="advanced"]>#advanced{display:block}
+.profile-records[data-tab="wallet-records"]>#wallet-records,.profile-records[data-tab="profile-links"]>#profile-links,.profile-records[data-tab="social-records"]>#social-records,.profile-records[data-tab="other-records"]>#other-records,.profile-records[data-tab="custom-records"]>#custom-records,.profile-records[data-tab="advanced"]>#advanced{display:block}
 .record-nav a[aria-current="location"]{background:var(--tint);color:var(--accent)}
 .profile-records[data-tab]>#advanced>summary{display:none}
 .profile-records>.custom-records{margin:0}
