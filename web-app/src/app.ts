@@ -18,7 +18,7 @@ import {connectThenPurchase} from './purchase-connection';
 import {checkoutFromLedger,checkoutActions,canRetryDeclinedPayment,isUnstartedPurchase,isConfirmedFailure,definitiveWalletDecline,createPurchaseJournal,readRegistrationRefund,registrationFailureMessage,type CheckoutState,type PurchaseHint} from './registration-progress';
 import {registrationProgress,registrationRefund,registrationSuccess} from './registration-view';
 import {celebrateRegistration,clearCelebration} from './celebration';
-import {domainCards,incomingDomainCards,addressRows,socialRows,profileFieldForms,escapeHTML as esc} from './views';
+import {domainCards,incomingDomainCards,outgoingDomainCards,addressRows,socialRows,profileFieldForms,escapeHTML as esc} from './views';
 import {createBalanceResolver} from './wallet-balance';
 import {createIdentityResolver} from './wallet-identity';
 import {enhanceDomainInputs,enhanceRegistrationInput} from './domain-input';
@@ -228,8 +228,8 @@ let walletSyncTimer:ReturnType<typeof setTimeout>|undefined;
 function syncWallet(){if(walletSyncTimer!==undefined)return;const attempt=()=>{walletSyncTimer=undefined;if(!kit.manager.getAccount())return;if(busy){walletSyncTimer=setTimeout(attempt,200);return;}void run('Connect wallet',connectWriter,undefined,currentView==='discover');};attempt();}
 kit.manager.on('connected',syncWallet);
 kit.manager.on('accountChanged',syncWallet);
-kit.manager.on('disconnected',()=>{if(walletSyncTimer!==undefined){clearTimeout(walletSyncTimer);walletSyncTimer=undefined;}el('incoming-section').hidden=true;el('incoming-list').replaceChildren();epoch++;incomingController?.abort();writer=null;ownedPortfolio=null;el('names-toolbar').hidden=true;reader.setSigner(null);el('domain-count').textContent='—';el('wallet-caption').textContent='Connect your wallet to view your names.';el('domain-list').innerHTML='<div class="empty"><h3>Wallet disconnected.</h3><p>Reconnect to manage your names.</p></div>';if(currentView==='portfolio')view('discover',false);updateActions();});
-kit.manager.on('networkChanged',()=>{try{assertNetwork(kit.manager);}catch(e:any){el('incoming-section').hidden=true;el('incoming-list').replaceChildren();writer=null;ownedPortfolio=null;el('names-toolbar').hidden=true;reader.setSigner(null);epoch++;incomingController?.abort();notice(e.message,'error');updateActions();}});
+kit.manager.on('disconnected',()=>{if(walletSyncTimer!==undefined){clearTimeout(walletSyncTimer);walletSyncTimer=undefined;}el('incoming-section').hidden=true;el('incoming-list').replaceChildren();el('outgoing-section').hidden=true;el('outgoing-list').replaceChildren();epoch++;incomingController?.abort();writer=null;ownedPortfolio=null;el('names-toolbar').hidden=true;reader.setSigner(null);el('domain-count').textContent='—';el('wallet-caption').textContent='Connect your wallet to view your names.';el('domain-list').innerHTML='<div class="empty"><h3>Wallet disconnected.</h3><p>Reconnect to manage your names.</p></div>';if(currentView==='portfolio')view('discover',false);updateActions();});
+kit.manager.on('networkChanged',()=>{try{assertNetwork(kit.manager);}catch(e:any){el('incoming-section').hidden=true;el('incoming-list').replaceChildren();el('outgoing-section').hidden=true;el('outgoing-list').replaceChildren();writer=null;ownedPortfolio=null;el('names-toolbar').hidden=true;reader.setSigner(null);epoch++;incomingController?.abort();notice(e.message,'error');updateActions();}});
 kit.manager.on('error',({error}:any)=>{const info=explainError(error);if(info.stage==='connection'){connectionUnavailable();return;}notice(info.message,'error');});
 kit.manager.on('disconnected',()=>renderRegistration());
 kit.manager.on('networkChanged',()=>renderRegistration());
@@ -240,6 +240,7 @@ async function refreshDomains(){clearPortfolioGrace();
  const previous=ownedPortfolio?.address===account?new Set(ownedPortfolio.domains.map(record=>record.domain)):null;if(previous)for(const record of portfolio.domains)if(!previous.has(record.domain))recentNames(account).mark(record.domain);
  ownedPortfolio=portfolio;const names=portfolio.domains.map(record=>record.domain),opts={ledgerHash:portfolio.ledgerHash,bypassCache:true};
  el('domain-count').textContent=String(names.length);el('wallet-caption').textContent=short(account)+(portfolio.primary?' · '+portfolio.primary:'');renderOwnedCollection(true);
+ const sent=portfolio.domains.filter(record=>record.pendingTransfer);el('outgoing-section').hidden=!sent.length;el('outgoing-count').textContent=String(sent.length);el('outgoing-list').innerHTML=outgoingDomainCards(sent);
 
  const current=()=>generation===epoch&&request===portfolioRequest;
  const controller=new AbortController();incomingController=controller;
@@ -473,7 +474,7 @@ el('incoming-list').addEventListener('click',e=>{const button=(e.target as Eleme
  log('Claim name',r.engineResult,r.txHash,r.hookExecutions);await refreshConfirmed(name);return{message:name+' is now in your wallet.'};
  }catch(error){const hint=hintFor(name),info=explainError(error);if(hint){if(info.txHash)observePurchase({...hint,claimStarted:true,claimHash:info.txHash});else if(definitiveWalletDecline(error)&&!hint.claimHash)observePurchase({...hint,claimStarted:false});}throw error;}finally{activeInboxClaim=null;}});});
 el('domain-list').addEventListener('click',e=>{const button=(e.target as Element).closest<HTMLElement>('button');if(!button)return;if(button.dataset.transfer)openDomainAction('transfer',button.dataset.transfer);else if(button.dataset.burn)openDomainAction('burn',button.dataset.burn);else if(button.dataset.domain)void run('Load profile',()=>loadProfile(button.dataset.domain!));});
-function openDomainAction(action:'transfer'|'burn',domain:string){if(busy)return;actionDomain=domain;clearTransferRecipient();el('action-title').textContent=action==='transfer'?'Transfer name':'Burn name';el('action-domain').textContent=domain;el<HTMLFormElement>('transfer-form').reset();el<HTMLFormElement>('burn-form').reset();el('transfer-form').hidden=action!=='transfer';el('burn-form').hidden=action!=='burn';el<HTMLFormElement>('burn-form').querySelector<HTMLInputElement>('[name="confirmation"]')!.placeholder=domain;el('cancel-transfer').hidden=true;el('transfer-offer-note').hidden=true;el<HTMLDialogElement>('domain-action-dialog').showModal();if(action==='transfer')void refreshTransferOfferState(domain);}
+function openDomainAction(action:'transfer'|'burn',domain:string){if(busy)return;actionDomain=domain;clearTransferRecipient();el('action-title').textContent=action==='transfer'?'Transfer name':'Burn name';el('action-domain').textContent=domain;el<HTMLFormElement>('transfer-form').reset();el<HTMLFormElement>('burn-form').reset();el('transfer-form').hidden=action!=='transfer';el('burn-form').hidden=action!=='burn';el<HTMLFormElement>('burn-form').querySelector<HTMLInputElement>('[name="confirmation"]')!.placeholder=domain;el<HTMLDialogElement>('domain-action-dialog').showModal();}
 el('close-action').onclick=()=>el<HTMLDialogElement>('domain-action-dialog').close();
 el('copy-owner').onclick=async()=>{if(!profile)return;try{await navigator.clipboard.writeText(profile.owner);el('copy-owner').textContent='Copied';}catch{el('copy-owner').textContent='Copy';notice('Copy the owner address from On-chain details.','warning');}};
 const artworkBases=new Map<string,Promise<string|null>>();
@@ -541,22 +542,6 @@ el('transfer-claim').onclick=()=>void mutate('Accept transferred name',c=>c.regi
 el('primary-button').onclick=()=>void mutate('Update primary name',c=>c.resolver.setPrimary({...util.splitDomain(selected),flag:!profile?.primary}));el('refresh-domains').onclick=()=>void run('Load names',refreshDomains);el('close-profile').onclick=()=>{selected='';profile=null;view('portfolio');};
 el('reset-profile').onclick=()=>{if(confirm('Remove all addresses, text records, and primary settings for '+selected+'?'))void mutate('Reset profile',c=>c.resolver.reset(util.splitDomain(selected)));};
 el('transfer-recipient').addEventListener('input',clearTransferRecipient);
-async function refreshTransferOfferState(name:string){
- // "Cancel existing offer" only makes sense when the name already has a pending transfer
- // offer the owner created earlier. Hidden by default (openDomainAction); revealed here only
- // when such an offer exists, with a line naming who it is pending to.
- try{
-  await ready();
-  const snap=await reader.read.getProfile({name,bypassCache:true});
-  const off=snap?.transferOffer;
-  const hasOffer=!!(off&&off.amountDrops==='0'&&off.destination);
-  if(!el<HTMLDialogElement>('domain-action-dialog').open||actionDomain!==name||el('transfer-form').hidden)return;
-  el('cancel-transfer').hidden=!hasOffer;
-  const note=el('transfer-offer-note');
-  if(hasOffer){note.textContent='This name already has a pending transfer offer to '+short(off!.destination!)+'. Cancel it to send to a different address, or to stop the transfer.';note.hidden=false;}
-  else note.hidden=true;
- }catch{}
-}
 const autoResolveRecipient=()=>{if(el<HTMLDialogElement>('domain-action-dialog').open&&!el('transfer-form').hidden)void recipientPreview.resolve(el<HTMLInputElement>('transfer-recipient').value).catch(()=>{});};
 el('transfer-recipient').addEventListener('change',autoResolveRecipient);
 el('transfer-recipient').addEventListener('blur',autoResolveRecipient);
@@ -572,9 +557,9 @@ form('transfer-form',async data=>{
   clearTransferRecipient();await recipientPreview.resolve(input);
   return{message:'The name owner changed. Review the updated recipient before confirming.',warning:true};
  }
- const r=await client.registrar.createTransferOffer(name,recipient.address);log('Transfer offer',r.engineResult,r.txHash,r.meta);el<HTMLDialogElement>('domain-action-dialog').close();return{message:'Transfer offer created. The recipient can claim it from Ready to claim in My names.'};
+ const r=await client.registrar.createTransferOffer(name,recipient.address);log('Transfer offer',r.engineResult,r.txHash,r.meta);el<HTMLDialogElement>('domain-action-dialog').close();void refreshDomains().catch(()=>{});return{message:'Transfer offer created. It now shows under Pending transfers; the recipient claims it from Ready to claim.'};
 });
-el('cancel-transfer').onclick=()=>void run('Cancel transfer offer',async()=>{const r=await writeClient().registrar.cancelTransferOffer(actionDomain);log('Cancel transfer',r.engineResult,r.txHash,r.meta);el<HTMLDialogElement>('domain-action-dialog').close();return{message:'Transfer offer cancelled.'};});
+el('outgoing-list').addEventListener('click',e=>{const button=(e.target as Element).closest<HTMLElement>('[data-cancel-transfer]');if(!button)return;const name=button.dataset.cancelTransfer!;void run('Cancel transfer offer',async()=>{const r=await writeClient().registrar.cancelTransferOffer(name);log('Cancel transfer',r.engineResult,r.txHash,r.meta);await refreshDomains();return{message:'Transfer offer cancelled.'};});});
 form('burn-form',async data=>{const domain=actionDomain;if(String(data.get('confirmation'))!==domain)throw new Error('The confirmation name does not match.');const r=await writeClient().registrar.burn(domain);log('Burn name',r.engineResult,r.txHash,r.hookExecutions);el<HTMLDialogElement>('domain-action-dialog').close();if(selected===domain){profile=null;selected='';view('portfolio');}await refreshConfirmed();void kit.refreshIdentity()?.catch(()=>{});return{message:domain+' was burned and its name records were removed.'};});
 form('register-form',async data=>{const name=canonical(String(data.get('domain'))),r=await writeClient().registrar.register({...util.splitDomain(name),recipient:String(data.get('recipient')).trim()});log('Treasury register',r.engineResult,r.txHash,r.hookExecutions);view('discover');el<HTMLInputElement>('search-name').value=name;await checkName(name);});
 form('uribase-form',async data=>{const r=await writeClient().registrar.setURIBase(String(data.get('base')).trim());log('Update URI base',r.engineResult,r.txHash,r.hookExecutions);});

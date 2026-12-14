@@ -51,6 +51,9 @@ export interface OwnedDomainSummary {
     primary:boolean;
     /** Registration time in Ripple epoch seconds, when supplied by the deployment. */
     mintedAt?:number;
+    /** Set when the owner has an outstanding transfer/sell offer on this name (URIToken
+        Destination + Amount). Lets a portfolio surface "pending sent" names without extra reads. */
+    pendingTransfer?:{destination:string;amountDrops:string};
 }
 export interface PortfolioSnapshot {
     address:string;
