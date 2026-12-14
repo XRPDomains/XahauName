@@ -5,7 +5,7 @@ export function connectedWalletView(currentView:string,hasDiscoveryContext:boole
  return 'portfolio';
 }
 
-export const profileSections={addresses:'wallet-records',profile:'profile-links',records:'custom-records',settings:'advanced'} as const;
+export const profileSections={addresses:'wallet-records',profile:'profile-links',social:'social-records',other:'other-records',records:'custom-records',settings:'advanced'} as const;
 export type ProfileSection=keyof typeof profileSections;
 export type AppRoute={view:'discover';section?:'lookup';query?:string}|{view:'portfolio';section?:'claims'}|{view:'profile-section';name:string;section?:ProfileSection};
 export function routeHash(route:AppRoute){
@@ -22,7 +22,7 @@ export function parseRoute(hash:string):AppRoute|null{
  if(hash==='#/find/lookup')return{view:'discover',section:'lookup'};
  if(hash==='#/my-names')return{view:'portfolio'};
  if(hash==='#/my-names/claims')return{view:'portfolio',section:'claims'};
- const match=/^#\/name\/([^/]+)(?:\/(addresses|profile|records|settings))?$/.exec(hash);
+ const match=/^#\/name\/([^/]+)(?:\/(addresses|profile|social|other|records|settings))?$/.exec(hash);
  if(!match)return null;
  try{
   const name=decodeURIComponent(match[1]);

@@ -721,3 +721,6 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 /* sticky save bar full-bleed matches the record-section padding at each width */
 @media(max-width:1000px){.profile-save-bar{margin:16px -24px -24px;padding:13px 24px}}
 @media(max-width:700px){.profile-save-bar{margin:16px -20px -24px;padding:13px 20px}}
+
+/* Socials: text glyph inside the network-symbol box */
+.social-symbol{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--accent)}
