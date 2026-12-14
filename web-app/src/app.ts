@@ -46,7 +46,7 @@ function connectionUnavailable(){el('connection-status').textContent=`${CHAIN.la
 reader.rawClient.on('disconnected',connectionUnavailable);
 let writer: XahauNameClient | null = null, selected = '', profile: FullProfile | null = null, busy = false, checked: {name:string;status:RegistrationStatus;price:bigint;enabled:boolean;paused:boolean;refund?:RefundStatus|'unavailable'}|null = null, epoch=0,currentAction='';
 const touchedProfileFields=new Set<string>();
-function showTransferRecipient(recipient:TransferRecipient){const result=el('transfer-recipient-result');result.replaceChildren();const label=document.createElement('strong'),address=document.createElement('code');label.textContent=recipient.domain?'Current owner of '+recipient.domain:'Recipient wallet';address.textContent=recipient.address;result.append(label,address);result.hidden=false;}
+function showTransferRecipient(recipient:TransferRecipient){const result=el('transfer-recipient-result');result.replaceChildren();const label=document.createElement('strong'),address=document.createElement('code');label.textContent=recipient.domain?'Current owner':'Recipient wallet';address.textContent=recipient.address;result.append(label,address);result.hidden=false;}
 const recipientPreview=createTransferRecipientPreview(domain=>reader.read.getOwner({name:domain,bypassCache:true}),state=>{
  const result=el('transfer-recipient-result'),error=el('transfer-recipient-error'),input=el<HTMLInputElement>('transfer-recipient');
  result.classList.toggle('is-loading',state.status==='loading');result.hidden=state.status==='idle'||state.status==='error';error.hidden=state.status!=='error'||busy;
