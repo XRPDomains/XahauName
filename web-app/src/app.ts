@@ -72,14 +72,41 @@ el('close-activity').onclick=()=>el<HTMLDialogElement>('activity-dialog').close(
 function log(label:string,result:string,hash?:string,details?:unknown) {activity.add({label,result,hash,details});el('activity-count').textContent=String(activity.size);el('activity-count').hidden=activity.size===0;el('activity-list').innerHTML=activity.recent().map(r=>`<article><div><strong>${esc(r.label)}</strong><span>${esc(r.result)}</span></div>${r.hash?`<a class="mono" href="${explorer(r.hash)}" target="_blank" rel="noreferrer">${esc(short(r.hash))} ↗</a>`:''}${r.details?`<details><summary>Technical details</summary><pre>${esc(JSON.stringify(r.details,(_k,v)=>typeof v==='bigint'?v.toString():v,2))}</pre></details>`:''}</article>`).join('');}
 let kit!: ReturnType<typeof import('@xrpl-wallet-kit/client')['createWalletKit']>;
 let walletReady: Promise<void> | undefined;
-// Lazy-load the wallet kit (and its adapter SDKs) off the first-paint path: the shell only
-// needs `reader` (public lookups) to render. ensureWallet() dynamically imports the kit on
-// demand — kicked off right after boot and awaited by any wallet action.
-function ensureWallet(){ return walletReady ??= initWallet(); }
+const walletHost=el('connect-wallet');
+const walletFallback=document.createElement('button');
+walletFallback.type='button';
+walletFallback.className='subtle';
+walletFallback.textContent='Connect Wallet';
+walletHost.append(walletFallback);
+
+function hasRememberedWallet(){
+ // Wallet Kit 0.3.7 scopes its session by chain family and network id.
+ // This is only a loading hint. Wallet Kit still verifies the restored session.
+ try{return Boolean(localStorage.getItem('xrpl-wallet-kit.xahau.'+CHAIN.walletKitId+'.session'));}
+ catch{return false;}
+}
+
+function ensureWallet(){
+ return walletReady ??= initWallet().catch(error=>{
+  walletFallback.disabled=false;
+  walletFallback.textContent='Reload to reconnect';
+  // A failed dynamic import can be cached until the document reloads.
+  walletFallback.onclick=()=>location.reload();
+  walletHost.replaceChildren(walletFallback);
+  log('Load wallet','Wallet could not load',undefined,{technicalMessage:String(error)});
+  throw new Error('Wallet could not load. Select Reload to reconnect.');
+ });
+}
+walletFallback.onclick=()=>{
+ walletFallback.disabled=true;
+ walletFallback.textContent='Loading wallet…';
+ void ensureWallet().then(()=>{if(!kit.manager.getAccount())kit.openModal();}).catch(error=>notice(error.message,'error'));
+};
 async function initWallet(){
  const {createWalletKit}=await import('@xrpl-wallet-kit/client');
  const xahauOptions = { feeStrategy: 'base' as const, request: createWalletKitRpcTransport(reader.rawClient, ready, CHAIN.walletKitId) };
  kit = createWalletKit({network:CHAIN.walletKitId,wallets:XAMAN_CLIENT_ID?['gemwallet','xyra','xaman']:['gemwallet','xyra'],xamanClientId:XAMAN_CLIENT_ID,autoReconnect:true,storage:'localStorage',identity:{web3Name:true,fallbackToAddress:true},preflight:{maxFeeDrops:MAX_FEE},transactionConfirmation:{enabled:false},accountStatus:{enabled:false},metadata:{name:'XahauName',description:'Manage names on '+CHAIN.label,url:location.origin},connectButton:{target:'#connect-wallet',showBalance:true,identityResolver:createIdentityResolver(reader,address=>ownedPortfolio?.address===address?ownedPortfolio.primary??undefined:undefined),balanceResolver:createBalanceResolver(reader,ready)},xahau:xahauOptions,ui:{mode:'dark',toast:false}});
+ walletFallback.remove();
  wireKit();
 }
 const notifications=createNotifications();
@@ -220,7 +247,7 @@ async function run(label:string,fn:()=>Promise<unknown>,errorTarget?:HTMLElement
  if(busy)return;busy=true;currentAction=label;currentInline=inline;const actionBtn=(Date.now()-lastActionAt<1200)?lastActionButton:null;lastActionButton=null;if(actionBtn){actionBtn.classList.add('is-loading');actionBtn.disabled=true;}updateActions();el('notice').hidden=true;el('notice').setAttribute('aria-busy','true');if(!QUIET_RUN.has(label))progress(label+'…');
  try{const r:any=await fn();if(r?.txHash)log(label,r.engineResult,r.txHash,r.hookExecutions??r.rawMeta);if(!inline&&!QUIET_RUN.has(label))notice(r?.message??label+' completed.',r?.warning?'warning':'success');return r;}
  catch(e:any){const info=explainError(e);log(label,activityFailure(info),info.txHash,{...info,technicalMessage:e?.message,hookExecutions:e?.details?.hookExecutions,...claimCheckDetails(e)});if(errorTarget&&info.stage==='validation'){errorTarget.textContent=info.message;errorTarget.hidden=false;}else notice(info.message,info.stage==='confirmation'?'warning':'error',info.stage==='connection'?{label:'Retry connection',run:()=>reconnectButton.click()}:undefined);}
- finally{busy=false;currentAction='';currentInline=false;if(actionBtn){actionBtn.classList.remove('is-loading');actionBtn.disabled=false;}notifications.clearWaiting();if(kit.manager.getAccount()&&reader.isConnected())void kit.refreshBalance();el('notice').removeAttribute('aria-busy');updateActions();if(inline){renderRegistration();if(completedRegistration&&['Buy & claim name','Accept name','Continue registration'].includes(label))el('registration-success-title')?.focus();}if(queuedRoute){const next=queuedRoute;queuedRoute=null;queueMicrotask(()=>void applyRoute(next));}else if(portfolioRefreshPending&&writer&&currentView==='portfolio')queueMicrotask(requestPortfolioRefresh);}
+ finally{busy=false;currentAction='';currentInline=false;if(actionBtn){actionBtn.classList.remove('is-loading');actionBtn.disabled=false;}notifications.clearWaiting();if(kit?.manager.getAccount()&&reader.isConnected())void kit.refreshBalance();el('notice').removeAttribute('aria-busy');updateActions();if(inline){renderRegistration();if(completedRegistration&&['Buy & claim name','Accept name','Continue registration'].includes(label))el('registration-success-title')?.focus();}if(queuedRoute){const next=queuedRoute;queuedRoute=null;queueMicrotask(()=>void applyRoute(next));}else if(portfolioRefreshPending&&writer&&currentView==='portfolio')queueMicrotask(requestPortfolioRefresh);}
 }
 function form(id:string,fn:(data:FormData)=>Promise<unknown>,validate?:()=>boolean,inline=false){const f=el<HTMLFormElement>(id);const error=document.createElement('p');error.className='field-error';error.hidden=true;error.setAttribute('role','alert');const actions=f.querySelector('.transfer-actions');if(actions)actions.before(error);else f.append(error);f.addEventListener('submit',e=>{e.preventDefault();error.hidden=true;if(validate&&!validate())return;const submitter=(e as SubmitEvent).submitter as HTMLButtonElement|null;void run(submitter?.textContent??f.querySelector<HTMLButtonElement>('button[type=submit],button:not([type])')?.textContent??'Save',()=>fn(new FormData(f)),error,inline);});}
 async function ready(){
@@ -250,7 +277,7 @@ kit.manager.on('error',({error}:any)=>{const info=explainError(error);if(info.st
 kit.manager.on('disconnected',()=>renderRegistration());
 kit.manager.on('networkChanged',()=>renderRegistration());
 }
-void ensureWallet();
+if(hasRememberedWallet())void ensureWallet().catch(()=>{});
 let portfolioRequest=0,incomingController:AbortController|undefined;
 async function refreshDomains(){clearPortfolioGrace();
  if(!writer){await ensureWallet();kit.openModal();return;}await ready();const c=writeClient(),account=c.signerAddress!,generation=epoch,request=++portfolioRequest;incomingController?.abort();
@@ -268,8 +295,25 @@ async function refreshDomains(){clearPortfolioGrace();
 }
 
 function displayAddr(ct:number,b:Buffer){return decodeAddress(ct,b).value;}
+function skelProfileRows(n:number){let o='';for(let i=0;i<n;i++)o+='<div class="record network-record"><span class="skeleton skel-symbol" style="width:40px;height:40px"></span><div><span class="skeleton skel-line" style="width:'+(32+i*9)+'%;height:14px"></span></div></div>';return o;}
+// Profile skeleton: switch to the profile view immediately with placeholder records so the
+// form keeps its shape while getProfile resolves. Only on a genuine navigation to another
+// (owned/claimed) name, never on a same-name refresh (would flash on every save).
+function showProfileSkeleton(name:string){
+ currentView='profile-section';el('main-content').dataset.view='profile-section';
+ for(const v of ['portfolio','discover','profile-section'])el(v).hidden=v!=='profile-section';
+ el('page-eyebrow').hidden=false;el('page-eyebrow').textContent='NAME PROFILE';
+ el('page-heading').textContent=name;el('page-description').textContent='Addresses, profile, and settings.';
+ el('close-profile').hidden=false;el('find-domain').hidden=true;
+ el('identity-name').textContent=name;el('domain-monogram').textContent=name[0]||'';el('identity-status').textContent='Loading\u2026';
+ const line=(w:number)=>'<span class="skeleton skel-line" style="width:'+w+'%;height:13px"></span>';
+ ([['profile-owner',70],['profile-primary',45],['profile-lock',55],['profile-owner-full',90],['profile-token',85],['profile-uri',80]] as [string,number][]).forEach(([id,w])=>{el(id).innerHTML=line(w);});
+ document.querySelector('.profile-records')?.setAttribute('data-tab','wallet-records');
+ el('address-list').innerHTML=skelProfileRows(3);el('social-list').innerHTML=skelProfileRows(3);el('profile-fields').innerHTML='';el('text-list').innerHTML='';
+ try{window.scrollTo({top:0});}catch{}
+}
 async function loadProfile(name:string,historyMode:'push'|'none'='push',section?:ProfileSection){
- const request=++profileRequest,generation=epoch;await ready();const snapshot=await reader.read.getProfile({name}),p=snapshot?.profile??null;if(generation!==epoch||request!==profileRequest||queuedRoute)return;selected=name;profile=p;
+ const request=++profileRequest,generation=epoch;if(selected!==name&&(currentView==='portfolio'||currentView==='profile-section'))showProfileSkeleton(name);await ready();const snapshot=await reader.read.getProfile({name}),p=snapshot?.profile??null;if(generation!==epoch||request!==profileRequest||queuedRoute)return;selected=name;profile=p;
  if(!p){el('profile-section').hidden=true;throw new Error('This name has not been claimed yet. Use “Check availability” to inspect its pending status or offer.');}
  view('profile-section',false,false,historyMode);if(section&&historyMode==='push')writeRoute({view:'profile-section',name,section});el('profile-name').textContent=name;el('identity-name').textContent=name;el('domain-monogram').textContent=name[0];el('identity-status').textContent=p.owner===writer?.signerAddress?'Your name':'Public profile';el('profile-owner').textContent=short(p.owner);el('profile-owner').title=p.owner;el('profile-owner-full').textContent=p.owner;el('copy-owner').textContent='Copy';el('profile-primary').textContent=p.primary?'Primary':'Not set';el('profile-lock').textContent=p.locked?'Legacy locked profile':'Editable';
  const {tokenId,uri,transferOffer,ledgerHash}=snapshot!;el('profile-token').textContent=tokenId;el('transfer-claim').hidden=!(writer&&transferOffer?.destination===writer.signerAddress&&transferOffer?.amountDrops==='0'&&p.owner!==writer.signerAddress);
@@ -345,7 +389,7 @@ function renderRegistration(){
 
  el('search-result').innerHTML=`<div class="registration-summary"><div><strong>${esc(name)}</strong><span class="availability-label" data-stage="${status.stage}">${labels[status.stage]}</span></div>${status.stage==='available'&&!hint?`<b>${esc(amount(price))}</b>`:''}</div>${checkout?registrationProgress(checkout,explorer,hint?.setPrimary===true||(canBuy&&registrationSetPrimary)):canBuy?`<p class="registration-consent">${registrationSetPrimary?3:2} wallet approvals · Network fees apply</p>`:''}${status.recipient&&status.recipient!==account&&status.stage!=='claimed'?`<p class="registration-recipient">Recipient: <span class="mono">${esc(short(status.recipient))}</span>${writer?' · Switch to this wallet to accept.':''}</p>`:''}${canBuy?`<label class="registration-primary-option"><input id="registration-set-primary" type="checkbox" ${registrationSetPrimary?'checked':''} ${busy?'disabled':''}><span><strong>Set as my primary name</strong></span></label>`:''}${status.stage==='refundPending'&&checked.refund?registrationRefund(checked.refund,explorer,amount,status.refundTxHash):''}${working?'':`<div class="registration-actions">${(hint||checkout)?`<button id="refresh-name" class="subtle" ${busy?'disabled':''}>Check status</button>`:''}${status.stage==='refundPending'?`<button id="check-refund" type="button" class="primary" ${busy?'disabled':''}>Check refund</button>`:''}${primary}</div>`}`;
  if(busy)el('search-result').querySelectorAll<HTMLButtonElement>('.registration-actions button').forEach(button=>button.disabled=true);
- el('registration-connect')?.addEventListener('click',()=>{void ensureWallet().then(()=>{if(kit.manager.getAccount())void run('Connect wallet',connectWriter,undefined,true);else kit.openModal();});});
+ el('registration-connect')?.addEventListener('click',()=>{void ensureWallet().then(()=>{if(kit.manager.getAccount())void run('Connect wallet',connectWriter,undefined,true);else kit.openModal();}).catch(error=>notice(error.message,'error'));});
  el('registration-set-primary')?.addEventListener('change',event=>{registrationSetPrimary=(event.target as HTMLInputElement).checked;const consent=el('search-result').querySelector('.registration-consent');if(consent)consent.textContent=(registrationSetPrimary?'3':'2')+' wallet approvals · Network fees apply';});
  el('buy-name')?.addEventListener('click',()=>void startPurchase(name));
  el('claim-name')?.addEventListener('click',()=>void run('Accept name',()=>continueCheckedName(name,false),undefined,true));
@@ -605,4 +649,4 @@ else{
 const heartbeatTimer=setInterval(()=>{if(reader.isConnected())void reader.rawClient.request({command:'ping'}).catch(()=>{});},15000);
 
 const balanceTimer=setInterval(()=>{if(kit&&kit.manager.getAccount()&&reader.isConnected()&&!document.hidden&&!busy)void kit.refreshBalance();},30000);
-if(import.meta.hot)import.meta.hot.dispose(()=>{disposed=true;window.removeEventListener('popstate',followLocation);window.removeEventListener('hashchange',followLocation);kit.closeModal();clearCelebration();epoch++;incomingController?.abort();clearInterval(heartbeatTimer);clearInterval(balanceTimer);if(walletSyncTimer!==undefined)clearTimeout(walletSyncTimer);void reader.disconnect().catch(()=>{});});
+if(import.meta.hot)import.meta.hot.dispose(()=>{disposed=true;window.removeEventListener('popstate',followLocation);window.removeEventListener('hashchange',followLocation);kit?.closeModal();clearCelebration();epoch++;incomingController?.abort();clearInterval(heartbeatTimer);clearInterval(balanceTimer);if(walletSyncTimer!==undefined)clearTimeout(walletSyncTimer);void reader.disconnect().catch(()=>{});});
