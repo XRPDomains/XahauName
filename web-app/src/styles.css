@@ -74,8 +74,8 @@ a:hover{color:var(--accent-soft)}
 ::-webkit-scrollbar-thumb:hover{background:#28313f}
 
 h1,h2,h3,p{margin:0}
-h1,h2,h3{font-family:var(--font-display);line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere;min-width:0}
-h1{font-size:clamp(1.9rem,3.6vw,2.8rem);font-weight:600;letter-spacing:-.035em}
+h1,h2,h3{font-family:var(--font-display);line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere;min-width:0;text-wrap:balance}
+h1{font-size:clamp(1.8rem,3vw,2.2rem);font-weight:600;letter-spacing:-.03em}
 #main-content[data-view="profile-section"] #page-heading{font-size:clamp(1.4rem,2.6vw,2rem);line-height:1.15;overflow-wrap:anywhere;word-break:break-word}
 h2{font-size:1.5rem;font-weight:600;letter-spacing:-.02em}
 h3{font-size:1.1rem;font-weight:600}
@@ -124,7 +124,7 @@ main{max-width:1248px;width:100%;margin:0 auto;padding:44px 24px 0;flex:1;displa
 .page-title{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:32px}
 .page-title>.primary{align-self:center}
 .page-title .muted{margin-top:12px;max-width:660px}
-.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--accent);margin:0 0 10px;font-family:var(--font-mono)}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--muted);margin:0 0 10px;font-family:var(--font-mono)}
 .heading-line{display:flex;align-items:center;gap:12px}
 /* profile header: back link above, title left-aligned (not shoved right by space-between) */
 #main-content[data-view="profile-section"] .page-title{flex-direction:column;align-items:flex-start;gap:14px}
@@ -171,7 +171,7 @@ main{max-width:1248px;width:100%;margin:0 auto;padding:44px 24px 0;flex:1;displa
 .domain-row{display:flex;align-items:center;gap:18px;text-align:left;padding:22px 28px;background:var(--surface);color:var(--ink);min-width:0}
 .domain-row:hover{background:var(--surface-2)}
 .domain-open{display:flex;align-items:center;gap:16px;background:transparent;color:var(--ink);width:100%;text-align:left;padding:0;min-width:0;white-space:normal}
-.domain-symbol{width:52px;height:52px;border-radius:12px;background:linear-gradient(145deg,rgba(37,170,225,.18),rgba(176,140,255,.12));color:var(--accent-soft);
+.domain-symbol{width:52px;height:52px;border-radius:12px;background:linear-gradient(145deg,rgba(37,170,225,.20),rgba(37,170,225,.07));color:var(--accent-soft);
   display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;border:1px solid var(--glass-border);position:relative;overflow:hidden}
 .domain-label{min-width:0;display:flex;flex-direction:column;white-space:normal;overflow-wrap:anywhere}
 .domain-label strong{font-weight:600;font-size:1.05rem}
@@ -245,7 +245,7 @@ form>button{justify-self:start;margin-top:0}
 .profile-layout.workspace{background:transparent;border:0;box-shadow:none;overflow:visible;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 .identity-card{padding:28px 24px;border:1px solid var(--rule);border-radius:var(--radius);background:var(--surface);height:auto;min-width:0;align-self:start}
 .domain-art{position:relative;overflow:hidden;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-radius:12px;
-  background:linear-gradient(150deg,rgba(37,170,225,.16),rgba(176,140,255,.12));color:var(--accent-soft);margin-bottom:12px;letter-spacing:-.08em;border:1px solid var(--glass-border)}
+  background:linear-gradient(150deg,rgba(37,170,225,.18),rgba(37,170,225,.07));color:var(--accent-soft);margin-bottom:12px;letter-spacing:-.08em;border:1px solid var(--glass-border)}
 .domain-art span:first-child{font-size:4.6rem;line-height:1;font-weight:600}
 .domain-art span:last-child{font-size:1.4rem;align-self:end;margin-bottom:22px;color:var(--muted)}
 .domain-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -747,3 +747,6 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 .ai-rec-skeleton{height:58px;background:linear-gradient(90deg,var(--surface),var(--bg-2),var(--surface));background-size:200% 100%;animation:ai-rec-shimmer 1.2s linear infinite;cursor:default}
 @keyframes ai-rec-shimmer{to{background-position:-200% 0}}
 @media(max-width:700px){.ai-rec-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+
+/* Respect reduced motion globally — state changes stay instant, no choreography */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
