@@ -1,7 +1,9 @@
-/** Connect to the collection unless a discovery draft/checkout or public profile is already open. */
-export function connectedWalletView(currentView:string,hasDiscoveryContext:boolean){
+/** Stay where the user is when a wallet connects: on Find a name (discover) or a public
+ *  profile the connection takes effect in place rather than bouncing them to the collection.
+ *  Only an implicit landing with no view context falls through to the portfolio. */
+export function connectedWalletView(currentView:string,_hasDiscoveryContext:boolean){
  if(currentView==='profile-section')return currentView;
- if(currentView==='discover'&&hasDiscoveryContext)return currentView;
+ if(currentView==='discover')return currentView;
  return 'portfolio';
 }
 
