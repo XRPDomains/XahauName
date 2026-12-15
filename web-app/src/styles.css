@@ -58,7 +58,7 @@ html,body{margin:0;overflow-x:clip;background:
   color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
 #app{display:flex;flex-direction:column;min-height:100dvh}
 button,input,select,textarea{font:inherit;color:inherit}
-button,a,input,select,textarea,summary{outline-offset:3px}
+button,a,input,select,textarea,summary{outline-offset:3px;-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,white);outline-offset:2px}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,170,225,.16)}
 /* programmatic focus targets (route headings, skip destinations) are tabindex=-1 and never keyboard-reachable; no stray focus box */
@@ -110,6 +110,11 @@ small,.muted,.hint{color:var(--muted)}
 .nav{padding:9px 15px;color:var(--muted);background:transparent;font-weight:600;font-size:14px;border-radius:9px}
 .nav:hover{color:var(--ink);background:rgba(255,255,255,.04)}
 .nav.active{color:var(--accent);background:var(--tint)}
+/* Gentle feedback when a clickable label is pressed or focused — a soft cyan tint instead of a
+   dark tap flash or no feedback at all. Keeps the text fully readable. */
+.nav:active,.record-nav a:active,.domain-open:active{background:var(--tint)}
+.domain-open:active{border-radius:10px}
+.nav:focus-visible,.record-nav a:focus-visible,.domain-open:focus-visible{background:var(--tint)}
 .nav-resources{display:flex;gap:4px;align-items:center;margin-left:4px;padding-left:10px;border-left:1px solid var(--glass-border)}
 .resource-link{padding:9px 12px;color:var(--mute);font-size:13px;font-weight:600;border-radius:8px}
 .resource-link:hover{color:var(--ink-soft);background:rgba(255,255,255,.04)}
