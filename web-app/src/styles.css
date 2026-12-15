@@ -765,3 +765,15 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 .domain-row.is-skeleton{pointer-events:none}
 .domain-row.is-skeleton .domain-open{cursor:default;gap:16px;align-items:center}
 @media(max-width:700px){.skel-symbol{width:48px;height:48px}}
+
+/* ---- Mobile polish ---- */
+@media(max-width:700px){
+  #discover .ai-recommend{padding:20px 16px}
+  .ai-rec-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .ai-rec-card{padding:11px 12px}
+  .empty{padding:36px 22px}
+  .empty p{font-size:14px}
+}
+@media(max-width:420px){
+  .ai-rec-grid{grid-template-columns:minmax(0,1fr)}
+}
