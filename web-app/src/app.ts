@@ -573,6 +573,14 @@ form('transfer-form',async data=>{
   return{message:'The name owner changed. Review the updated recipient before confirming.',warning:true};
  }
  const r=await client.registrar.createTransferOffer(name,recipient.address);log('Transfer offer',r.engineResult,r.txHash,r.meta);el<HTMLDialogElement>('domain-action-dialog').close();void refreshDomains().catch(()=>{});return{message:'Transfer offer created. It now shows under Pending transfers; the recipient claims it from Ready to claim.'};
+},()=>{
+ // Single source of truth for recipient errors: the live preview (#transfer-recipient-error).
+ // Block submit until the recipient resolves, so run() never re-shows the same resolution
+ // error in the form's own field-error (which caused the doubled message).
+ if(recipientPreview.state.status==='ready')return true;
+ const v=el<HTMLInputElement>('transfer-recipient').value.trim();
+ if(v)void recipientPreview.resolve(v);
+ return false;
 });
 el('outgoing-list').addEventListener('click',e=>{const button=(e.target as Element).closest<HTMLElement>('[data-cancel-transfer]');if(!button)return;const name=button.dataset.cancelTransfer!;void run('Cancel transfer offer',async()=>{const r=await writeClient().registrar.cancelTransferOffer(name);log('Cancel transfer',r.engineResult,r.txHash,r.meta);await refreshDomains();return{message:'Transfer offer cancelled.'};});});
 form('burn-form',async data=>{const domain=actionDomain;if(String(data.get('confirmation'))!==domain)throw new Error('The confirmation name does not match.');const r=await writeClient().registrar.burn(domain);log('Burn name',r.engineResult,r.txHash,r.hookExecutions);el<HTMLDialogElement>('domain-action-dialog').close();if(selected===domain){profile=null;selected='';view('portfolio');}await refreshConfirmed();void kit.refreshIdentity()?.catch(()=>{});return{message:domain+' was burned and its name records were removed.'};});
