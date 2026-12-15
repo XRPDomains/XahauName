@@ -1,1 +1,31 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#050608"><title>XahauName · Your on-chain identity</title><link rel="preconnect" href="https://api.fontshare.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"><link rel="icon" type="image/png" href="https://xrpdomains.xyz/logo/logo.png"></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050608">
+<title>XahauName · Your on-chain identity</title>
+<style>
+  html,body{margin:0;background:#050608;color:#fff}
+  #app-boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:ui-monospace,"JetBrains Mono",monospace}
+  #app-boot .bd{font-size:20px;font-weight:700;letter-spacing:.01em;color:#e8edf5}
+  #app-boot .bd span{color:#25aae1}
+  #app-boot .sp{width:26px;height:26px;border:2px solid rgba(37,170,225,.25);border-top-color:#25aae1;border-radius:50%;animation:bsp .8s linear infinite}
+  @keyframes bsp{to{transform:rotate(360deg)}}
+</style>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap">
+</noscript>
+<link rel="icon" type="image/png" href="https://xrpdomains.xyz/logo/logo.png">
+</head>
+<body>
+<div id="app"><div id="app-boot"><div class="sp"></div><div class="bd">Xahau<span>Name</span></div></div></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
