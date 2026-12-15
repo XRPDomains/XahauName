@@ -396,6 +396,8 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
 .activity article details{margin-top:16px}
 /* monogram stays visible as a placeholder while artwork loads; hidden only once .has-artwork is set */
 .art-loading:not(.has-artwork) img{opacity:0}
+.art-loading:not(.has-artwork){animation:art-pulse 1.6s ease-in-out infinite}
+@keyframes art-pulse{0%,100%{opacity:1}50%{opacity:.72}}
 .inline-progress{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:400;color:var(--muted,#5d6f85);background:transparent;padding:0;border:0;max-width:100%}
 .status-spinner{display:inline-block;width:13px;height:13px;flex:none;border:1.5px solid #d4e3ed;border-top-color:#0078ae;border-radius:50%;animation:status-spin .8s linear infinite}
 .incoming-identity{display:flex;align-items:center;gap:16px;padding:24px 24px 0}
@@ -744,9 +746,22 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 .ai-rec-card:active,.ai-rec-card:focus-visible{border-color:var(--accent);background:var(--bg-2);outline:none}
 .ai-rec-name{font-family:var(--font-mono);font-size:14px;color:var(--ink);word-break:break-all}
 .ai-rec-cat{font-size:11px;color:var(--muted)}
-.ai-rec-skeleton{height:58px;background:linear-gradient(90deg,var(--surface),var(--bg-2),var(--surface));background-size:200% 100%;animation:ai-rec-shimmer 1.2s linear infinite;cursor:default}
-@keyframes ai-rec-shimmer{to{background-position:-200% 0}}
+.ai-rec-skeleton{height:58px;background:var(--surface-2);position:relative;overflow:hidden;cursor:default;border-color:var(--rule)}
+.ai-rec-skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.055),transparent);animation:skeleton-sweep 1.4s ease-in-out infinite}
 @media(max-width:700px){.ai-rec-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 
 /* Respect reduced motion globally — state changes stay instant, no choreography */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ---- Skeleton loading: stable layout instead of a spinner in the content ---- */
+.skeleton{position:relative;overflow:hidden;background:var(--surface-2);border-radius:8px}
+.skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.055),transparent);
+  animation:skeleton-sweep 1.4s ease-in-out infinite}
+@keyframes skeleton-sweep{100%{transform:translateX(100%)}}
+.skel-symbol{display:block;width:52px;height:52px;border-radius:12px;flex-shrink:0}
+.skel-line{display:block;height:15px;border-radius:6px}
+.skel-btn{display:inline-block;width:88px;height:38px;border-radius:9px}
+.domain-row.is-skeleton{pointer-events:none}
+.domain-row.is-skeleton .domain-open{cursor:default;gap:16px;align-items:center}
+@media(max-width:700px){.skel-symbol{width:48px;height:48px}}
