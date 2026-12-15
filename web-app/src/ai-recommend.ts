@@ -58,7 +58,7 @@ export function createAiRecommend(opts:AiRecommendOptions){
         for(const raw of data){
             const d = raw as {Domain?:string;Tld?:string;Category?:string};
             const label = (d.Domain||'').trim();
-            if(!label) continue;
+            if(!label || !/[a-z0-9]/i.test(label)) continue;
             const name = d.Tld ? `${label}.${d.Tld}` : (label.includes('.') ? label : `${label}.${opts.tld}`);
             if(name.includes('.')) out.push({name:name.toLowerCase(), category:d.Category});
         }

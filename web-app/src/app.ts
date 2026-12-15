@@ -165,7 +165,7 @@ searchShell?.insertBefore(searchClear,searchShell.querySelector('.domain-input-s
 searchInput.addEventListener('input',()=>{searchClear.hidden=!searchInput.value;});
 searchClear.addEventListener('click',()=>clearSearch());
 const aiRecommend=createAiRecommend({container:el('ai-recommend'),tld:'xah',onPick:picked=>{const base=picked.replace(/\.xah$/i,'');searchInput.value=base;searchClear.hidden=!base;const name=validatedSearchName();if(name!==null)void run('Check availability',()=>checkName(name),undefined,true);else searchInput.focus();}});
-searchInput.addEventListener('input',()=>aiRecommend.clear());
+searchInput.addEventListener('input',e=>{if(e.isTrusted)aiRecommend.clear();});
 const PORTFOLIO_EMPTY=el('domain-list').innerHTML;
 const PORTFOLIO_LOADING='<div class="empty"><span class="status-spinner" style="width:22px;height:22px;border-width:2px;border-color:var(--rule);border-top-color:var(--accent)"></span><p class="muted" style="margin-top:14px">Loading your names…</p></div>';
 let portfolioGrace:ReturnType<typeof setTimeout>|undefined;
