@@ -2,6 +2,7 @@ import {createRecentNames,defaultNameFilters,nameLengthRange,isNewName,selectOwn
 import {connectedWalletView,parseRoute,routeHash,profileSections,type AppRoute,type ProfileSection} from './navigation';
 import {nameCopy} from './ui-text';
 import {appMarkup} from './app-markup';
+import {createAiRecommend} from './ai-recommend';
 import {ActivityHistory} from './activity';
 import {XahauNameClient, createWalletKitRpcTransport, util, explainError as explainSdkError, normalizeDomainInput, type PortfolioSnapshot, type ProfileTextKey, type FullProfile, type RefundStatus, type RegistrationStatus, type TxResult} from '@xahauname/sdk';
 import {evaluateProfileEdit} from './profile-editor';
@@ -163,6 +164,8 @@ const searchClear=document.createElement('button');searchClear.type='button';sea
 searchShell?.insertBefore(searchClear,searchShell.querySelector('.domain-input-suffix'));
 searchInput.addEventListener('input',()=>{searchClear.hidden=!searchInput.value;});
 searchClear.addEventListener('click',()=>clearSearch());
+const aiRecommend=createAiRecommend({container:el('ai-recommend'),tld:'xah',onPick:picked=>{const base=picked.replace(/\.xah$/i,'');searchInput.value=base;searchClear.hidden=!base;const name=validatedSearchName();if(name!==null)void run('Check availability',()=>checkName(name),undefined,true);else searchInput.focus();}});
+searchInput.addEventListener('input',()=>aiRecommend.update(searchInput.value));
 const PORTFOLIO_EMPTY=el('domain-list').innerHTML;
 const PORTFOLIO_LOADING='<div class="empty"><span class="status-spinner" style="width:22px;height:22px;border-width:2px;border-color:var(--rule);border-top-color:var(--accent)"></span><p class="muted" style="margin-top:14px">Loading your names…</p></div>';
 let portfolioGrace:ReturnType<typeof setTimeout>|undefined;
@@ -354,6 +357,7 @@ function renderRegistration(){
 }
 function resetDiscovery(focus=true){
  completedRegistration=null;checked=null;checkout=null;registrationSetPrimary=false;clearCelebration();
+ aiRecommend.clear();
  el<HTMLFormElement>('search-form').reset();registrationInput.reset();el('search-result').replaceChildren();
  searchClear.hidden=true;
  showSearchInputError();

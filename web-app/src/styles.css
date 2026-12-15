@@ -726,3 +726,20 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 
 /* Socials: text glyph inside the network-symbol box */
 .social-symbol{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--accent)}
+
+/* AI Recommended (Find a name) */
+.ai-recommend{margin-top:22px}
+.ai-rec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.ai-rec-title{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+.ai-rec-chip{color:var(--accent);text-transform:none;letter-spacing:0;font-family:var(--font-mono)}
+.ai-rec-refresh{background:transparent;border:1px solid var(--rule);color:var(--muted);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:14px;line-height:1;flex-shrink:0}
+.ai-rec-refresh:hover{color:var(--ink);border-color:var(--accent)}
+.ai-rec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.ai-rec-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:12px 14px;background:var(--surface);border:1px solid var(--rule);border-radius:10px;cursor:pointer;transition:border-color .15s,transform .05s;min-width:0}
+.ai-rec-card:hover{border-color:var(--accent)}
+.ai-rec-card:active{transform:translateY(1px)}
+.ai-rec-name{font-family:var(--font-mono);font-size:14px;color:var(--ink);word-break:break-all}
+.ai-rec-cat{font-size:11px;color:var(--muted)}
+.ai-rec-skeleton{height:58px;background:linear-gradient(90deg,var(--surface),var(--bg-2),var(--surface));background-size:200% 100%;animation:ai-rec-shimmer 1.2s linear infinite;cursor:default}
+@keyframes ai-rec-shimmer{to{background-position:-200% 0}}
+@media(max-width:700px){.ai-rec-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
