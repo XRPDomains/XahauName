@@ -211,7 +211,7 @@ function updateActions(){const primaryOption=el<HTMLInputElement>('registration-
 /** T1: reuse the existing /api/domains/add2Queue endpoint (chain-aware, rate-limited) to signal a paid .xah mint; the server sends the Telegram report. Fire-and-forget. */
 function notifyMint(name:string,buyer:string,priceDrops:bigint,txHash:string){try{const q=new URLSearchParams({domain:name,chain:'xah',price:amount(priceDrops),buyer,tx:txHash,network:CHAIN.label});void fetch('/api/domains/add2Queue?'+q.toString(),{method:'GET',keepalive:true,mode:'cors',credentials:'omit'}).catch(()=>{});}catch{/* never block the purchase flow */}}
 let lastActionButton:HTMLButtonElement|null=null,lastActionAt=0;
-document.addEventListener('click',event=>{const b=(event.target as HTMLElement)?.closest?.('button');if(b){lastActionButton=b as HTMLButtonElement;lastActionAt=Date.now();}},true);
+document.addEventListener('click',event=>{const b=(event.target as HTMLElement)?.closest?.('button');if(b&&!b.matches('.nav,.domain-open,.ai-rec-card,.manage-domain')){lastActionButton=b as HTMLButtonElement;lastActionAt=Date.now();}},true);
 function progress(message:string){notice(message,'waiting');}
 // Navigation / background-read operations: no 'working…' or 'done' toast (only real errors
 // surface). Transactions and form submits keep their progress + success/failure toasts.
