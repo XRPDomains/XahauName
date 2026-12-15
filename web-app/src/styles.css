@@ -538,7 +538,7 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
   #portfolio .owned-domain .domain-title{gap:4px 8px}
 }
 /* Discovery is one focused task; the lookup stays a compact secondary action. */
-#discover .discovery-workspace{display:block;max-width:860px;margin:0 auto}
+#discover .discovery-workspace{display:block;max-width:1040px;margin:0 auto}
 .fixed-domain-suffix .domain-input-suffix{right:16px;padding-left:14px;border-left:1px solid var(--rule);line-height:24px;font-size:16px;color:var(--muted);max-width:90px}
 .registration-summary{display:flex;align-items:center;justify-content:space-between;gap:20px}
 .registration-summary>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-width:0}
@@ -619,7 +619,7 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
   #portfolio .incoming-domain .domain-actions{grid-column:1;grid-row:3;border-left:0;padding:4px 0 0 56px;align-items:flex-start;gap:4px}
 }
 #discover.view{padding:0 0 32px}
-#discover .discovery-workspace{display:block;max-width:720px;margin:28px auto 0}
+#discover .discovery-workspace{display:block;max-width:1040px;margin:28px auto 0}
 @media(max-width:900px){
   #discover .discovery-workspace{grid-template-columns:minmax(0,1fr)}
 }
@@ -728,7 +728,7 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 .social-symbol{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--accent)}
 
 /* AI Recommended (Find a name) */
-#discover .ai-recommend{max-width:860px;margin:18px auto 0;padding:28px}
+#discover .ai-recommend{max-width:none;margin:18px auto 0;padding:28px}
 .ai-rec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .ai-rec-title{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
 .ai-rec-chip{color:var(--accent);text-transform:none;letter-spacing:0;font-family:var(--font-mono)}
