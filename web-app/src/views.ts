@@ -12,6 +12,26 @@ export function profileFieldForms(texts:Record<string,string>,editable:boolean,d
  const groups=[['About you',['display','location','description','avatar']],['Contact & website',['email','phone','url','mail']],['More details',['keywords','notice']]] as const;
  return groups.map(([title,keys])=>`<fieldset class="profile-field-group"><legend>${title}</legend><div class="profile-fields-grid">${keys.map(key=>renderField(PROFILE_FIELDS.find(field=>field.key===key)!)).join('')}</div></fieldset>`).join('');}
 
+export function profileReadonly(texts:Record<string,string>){
+ const order=['display','description','location','url','email','phone','keywords','mail','notice'] as const;
+ const link=(href:string,label:string)=>`<a href="${escapeHTML(href)}" target="_blank" rel="noreferrer">${escapeHTML(label)}</a>`;
+ return order.filter(k=>texts[k]).map(k=>{
+  const v=texts[k]!,field=PROFILE_FIELDS.find(f=>f.key===k)!,multiline='multiline' in field;
+  let val:string;
+  if(k==='url')val=link(/^https?:\/\//i.test(v)?v:'https://'+v,v.replace(/^https?:\/\//i,''));
+  else if(k==='email')val=link('mailto:'+v,v);
+  else if(k==='phone')val=link('tel:'+v,v);
+  else val=escapeHTML(v);
+  return `<div class="readonly-row${multiline?' readonly-row-block':''}"><span class="readonly-key">${escapeHTML(field.label)}</span><div class="readonly-value">${val}</div></div>`;
+ }).join('');
+}
+export function socialRowsReadonly(texts:Record<string,string>){
+ return SOCIAL_NETWORKS.filter(net=>texts[net.key]).map(net=>{const value=texts[net.key]!,url=socialURL(net.key,value);return `<a class="social-chip"${url?` href="${escapeHTML(url)}" target="_blank" rel="noreferrer"`:' aria-disabled="true"'}><span class="network-symbol social-symbol" aria-hidden="true">${escapeHTML(net.symbol)}</span><span class="social-chip-text"><strong>${escapeHTML(net.label)}</strong><span>${escapeHTML(value)}</span></span></a>`;}).join('');
+}
+export function addressRowsReadonly(addrs:Record<number,Uint8Array>){
+ const coins=[...NETWORKS.map(n=>Number(n.coin)),...Object.keys(addrs).map(Number).filter(n=>!NETWORKS.some(p=>p.coin===n))];
+ return coins.filter(coin=>addrs[coin]).map(coin=>{const decoded=decodeAddress(coin,addrs[coin]!);return `<div class="record network-record"><span class="network-symbol" aria-hidden="true">${networkIcon(coin)}</span><div><strong>${escapeHTML(networkName(coin))}</strong><code>${escapeHTML(decoded.value)}</code>${decoded.format==='hex'?'<small>Stored as raw bytes</small>':''}</div></div>`;}).join('');
+}
 export function outgoingDomainCards(records:{domain:string;pendingTransfer?:{destination:string;amountDrops:string}}[]){return records.map(r=>`<article class="domain-row incoming-domain"><div class="incoming-identity"><span class="domain-symbol art-loading" data-art-domain="${escapeHTML(r.domain)}"><img alt="Artwork for ${escapeHTML(r.domain)}" hidden loading="eager" referrerpolicy="no-referrer"><span>${escapeHTML(r.domain[0])}</span></span><div class="domain-label"><strong>${escapeHTML(r.domain)}</strong><span>Transfer pending</span><p class="incoming-sender muted">To <span class="mono">${escapeHTML(r.pendingTransfer?.destination||'')}</span></p></div></div><div class="domain-actions"><span class="hint">Awaiting claim by recipient</span><button class="subtle danger" data-cancel-transfer="${escapeHTML(r.domain)}" aria-label="Cancel transfer of ${escapeHTML(r.domain)}">Cancel transfer</button></div></article>`).join('');}
 
 export function incomingDomainCards(offers:import('@xahauname/sdk').IncomingDomain[],unconfirmed:ReadonlySet<string>=new Set()){return offers.map(offer=>`<article class="domain-row incoming-domain"><div class="incoming-identity"><span class="domain-symbol art-loading" data-art-domain="${escapeHTML(offer.domain)}"><img alt="Artwork for ${escapeHTML(offer.domain)}" hidden loading="eager" referrerpolicy="no-referrer"><span>${escapeHTML(offer.domain[0])}</span></span><div class="domain-label"><strong>${escapeHTML(offer.domain)}</strong><span>${unconfirmed.has(offer.domain)?'Check your previous claim before approving again.':offer.kind==='transfer'?'Incoming transfer':'Registration offer'}</span><p class="incoming-sender muted">From <span class="mono">${escapeHTML(offer.sender)}</span></p></div></div><div class="domain-actions"><span class="hint">Free claim · Network fee applies</span><button class="primary" data-claim-domain="${escapeHTML(offer.domain)}" aria-label="Claim ${escapeHTML(offer.domain)}">Claim name</button></div></article>`).join('');}

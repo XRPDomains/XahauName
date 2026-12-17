@@ -10,7 +10,7 @@ import {resolveTransferRecipient,createTransferRecipientPreview,type TransferRec
 import {assertNetwork,createWalletSigner,MAX_FEE} from './wallet-signer';
 import './styles.css';
 import {XAMAN_CLIENT_ID,DEPLOYMENT,CHAIN} from './config';
-import {NETWORKS,PROFILE_FIELDS,networkName,encodeAddress,decodeAddress,SOCIAL_KEYS,PROMOTED_TEXT_KEYS,CONTENTHASH_KEY,normalizeSocial,socialNetwork,validateContenthash} from './records';
+import {NETWORKS,PROFILE_FIELDS,networkName,encodeAddress,decodeAddress,SOCIAL_KEYS,PROMOTED_TEXT_KEYS,CONTENTHASH_KEY,normalizeSocial,socialNetwork,validateContenthash,contenthashGateway} from './records';
 import {fetchMetadata,metadataURL,mediaURL} from './metadata';
 import {purchaseThenClaim} from './purchase';
 import {applyRegistrationPrimary,type PrimaryOutcome} from './registration-primary';
@@ -18,7 +18,7 @@ import {connectThenPurchase} from './purchase-connection';
 import {checkoutFromLedger,checkoutActions,canRetryDeclinedPayment,isUnstartedPurchase,isConfirmedFailure,definitiveWalletDecline,createPurchaseJournal,readRegistrationRefund,registrationFailureMessage,type CheckoutState,type PurchaseHint} from './registration-progress';
 import {registrationProgress,registrationRefund,registrationSuccess} from './registration-view';
 import {celebrateRegistration,clearCelebration} from './celebration';
-import {domainCards,incomingDomainCards,outgoingDomainCards,addressRows,socialRows,profileFieldForms,escapeHTML as esc} from './views';
+import {domainCards,incomingDomainCards,outgoingDomainCards,addressRows,socialRows,profileFieldForms,profileReadonly,socialRowsReadonly,addressRowsReadonly,escapeHTML as esc} from './views';
 import {createBalanceResolver} from './wallet-balance';
 import {createIdentityResolver} from './wallet-identity';
 import {enhanceDomainInputs,enhanceRegistrationInput} from './domain-input';
@@ -540,6 +540,7 @@ el('domain-list').addEventListener('click',e=>{const button=(e.target as Element
 function openDomainAction(action:'transfer'|'burn',domain:string){if(busy)return;actionDomain=domain;clearTransferRecipient();el('action-title').textContent=action==='transfer'?'Transfer name':'Burn name';el('action-domain').textContent=domain;el<HTMLFormElement>('transfer-form').reset();el<HTMLFormElement>('burn-form').reset();el('transfer-form').hidden=action!=='transfer';el('burn-form').hidden=action!=='burn';el<HTMLFormElement>('burn-form').querySelector<HTMLInputElement>('[name="confirmation"]')!.placeholder=domain;el<HTMLDialogElement>('domain-action-dialog').showModal();}
 el('close-action').onclick=()=>el<HTMLDialogElement>('domain-action-dialog').close();
 el('copy-owner').onclick=async()=>{if(!profile)return;try{await navigator.clipboard.writeText(profile.owner);el('copy-owner').textContent='Copied';}catch{el('copy-owner').textContent='Copy';notice('Copy the owner address from On-chain details.','warning');}};
+el('share-profile').onclick=async()=>{if(!selected)return;const url=new URL(location.href);url.hash=routeHash({view:'profile-section',name:selected});url.searchParams.delete('domain');try{await navigator.clipboard.writeText(url.toString());const b=el('share-profile'),t=b.textContent;b.textContent='Link copied';setTimeout(()=>{if(b.textContent==='Link copied')b.textContent=t;},1600);}catch{notice('Copy the link from your browser address bar.','warning');}};
 const artworkBases=new Map<string,Promise<string|null>>();
 async function hydrateArtwork(name:string,target:HTMLElement,opts:any={},knownURI?:string|null){
  return renderArtwork(target,name,async()=>{
@@ -555,7 +556,7 @@ function addressEditor(coin:number){const data=profile?.addrs[coin],decoded=data
 function updateAddressNetwork(){const select=el<HTMLSelectElement>('address-network'),custom=select.value==='custom',raw=el<HTMLInputElement>('address-raw');el('custom-coin-label').hidden=!custom;if(custom)raw.checked=true;const input=el<HTMLFormElement>('addr-form').querySelector<HTMLInputElement>('[name="address"]')!;input.placeholder=raw.checked?'Hex bytes (without 0x)':NETWORKS.find(n=>String(n.coin)===select.value)?.placeholder??'Wallet address';}
 el('address-network').addEventListener('change',()=>{el<HTMLInputElement>('address-raw').checked=false;el<HTMLFormElement>('addr-form').querySelector<HTMLInputElement>('[name="address"]')!.value='';updateAddressNetwork();});el('address-raw').addEventListener('change',updateAddressNetwork);
 function renderRecords(p:FullProfile){
- touchedProfileFields.clear();el('address-list').innerHTML=addressRows(p.addrs);el('social-list').innerHTML=socialRows(p.texts);el<HTMLInputElement>('contenthash-input').value=p.texts[CONTENTHASH_KEY]??'';el('clear-contenthash').hidden=!p.texts[CONTENTHASH_KEY];el('profile-fields').innerHTML=profileFieldForms(p.texts,p.owner===writer?.signerAddress&&!p.locked,selected);
+ const owner=!!writer&&p.owner===writer.signerAddress&&!p.locked;el('profile-section').dataset.mode=owner?'owner':'public';el('page-description').textContent=owner?'Addresses, profile, and settings.':'Public name profile — share the link.';touchedProfileFields.clear();el('address-list').innerHTML=owner?addressRows(p.addrs):addressRowsReadonly(p.addrs);el('social-list').innerHTML=owner?socialRows(p.texts):socialRowsReadonly(p.texts);el<HTMLInputElement>('contenthash-input').value=p.texts[CONTENTHASH_KEY]??'';el('clear-contenthash').hidden=!p.texts[CONTENTHASH_KEY];const ch=p.texts[CONTENTHASH_KEY],chGate=ch?contenthashGateway(ch):'';el('contenthash-row').innerHTML=(!owner&&ch)?`<div class="record network-record"><div><strong>Content hash</strong><code>${chGate?`<a href="${esc(chGate)}" target="_blank" rel="noreferrer">${esc(ch)}</a>`:esc(ch)}</code></div></div>`:'';el('profile-fields').innerHTML=owner?profileFieldForms(p.texts,true,selected):profileReadonly(p.texts);
  const standards=new Set<string>(PROFILE_FIELDS.map(f=>f.key));el('text-list').innerHTML=Object.entries(p.texts).filter(([key])=>!standards.has(key)&&!PROMOTED_TEXT_KEYS.has(key)).map(([key,value])=>`<div class="record"><div><span>${esc(key)}</span><p>${esc(value)}</p></div><button class="subtle owner-action" data-clear-text="${esc(key)}">Remove</button></div>`).join('')||'<p class="placeholder">No custom records yet. Add any key and value below \u2014 a social handle (com.reddit), a note, or an ENS-style key.</p>';
  if(!p.textKeysComplete)el('text-list').insertAdjacentHTML('beforeend',`<p class="hint">Some legacy keys have no stored name. Save the original key again to add its name.</p><pre>${esc(JSON.stringify(p.unnamedTexts,null,2))}</pre>`);
  el('address-list').querySelectorAll<HTMLButtonElement>('[data-edit-addr]').forEach(b=>b.onclick=()=>addressEditor(Number(b.dataset.editAddr)));
@@ -564,6 +565,7 @@ function renderRecords(p:FullProfile){
  el('social-list').querySelectorAll<HTMLButtonElement>('[data-clear-social]').forEach(b=>b.onclick=()=>void mutate('Remove '+(socialNetwork(b.dataset.clearSocial!)?.label??'social'),c=>c.resolver.clearText({...util.splitDomain(selected),key:b.dataset.clearSocial!})));
  el('text-list').querySelectorAll<HTMLButtonElement>('[data-clear-text]').forEach(b=>b.onclick=()=>void mutate('Remove text record',c=>c.resolver.clearText({...util.splitDomain(selected),key:b.dataset.clearText!})));
  el('profile-fields').querySelectorAll<HTMLElement>('[data-profile-key]').forEach(field=>{field.querySelector<HTMLButtonElement>('[data-clear-field]')!.onclick=()=>{field.querySelector<HTMLInputElement|HTMLTextAreaElement>('input,textarea')!.value='';updateProfileState();validateProfileForm();};});
+ const setSec=(id:string,show:boolean)=>{el(id).hidden=!show;const lk=document.querySelector<HTMLElement>('.record-nav a[href="#'+id+'"]');if(lk)lk.hidden=!show;};if(owner){for(const id of ['wallet-records','profile-links','social-records','other-records','custom-records'])setSec(id,true);}else{setSec('wallet-records',!!el('address-list').innerHTML.trim());setSec('profile-links',!!el('profile-fields').innerHTML.trim());setSec('social-records',!!el('social-list').innerHTML.trim());setSec('other-records',!!el('contenthash-row').innerHTML.trim());setSec('custom-records',!!el('text-list').querySelector('.record'));}
  updateProfileState();
 }
 

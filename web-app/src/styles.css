@@ -777,3 +777,25 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 @media(max-width:420px){
   .ai-rec-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Public (read-only) name profile — the shareable card */
+#profile-section[data-mode="public"] .edit-only{display:none}
+#profile-section[data-mode="public"] #profile-fields{display:block}
+.readonly-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--glass-border)}
+.readonly-row:last-child{border-bottom:0}
+.readonly-row-block{grid-template-columns:1fr;gap:6px}
+.readonly-key{color:var(--muted);font-size:.8rem;font-weight:600;letter-spacing:.01em;padding-top:1px}
+.readonly-value{color:var(--ink-soft);overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.55}
+.readonly-value a{color:var(--accent-soft)}
+#profile-section[data-mode="public"] #social-list{display:flex;flex-wrap:wrap;gap:10px}
+.social-chip{display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--glass-border);border-radius:12px;background:var(--surface-2);color:var(--ink-soft);transition:border-color .2s ease,transform .15s ease}
+.social-chip:hover{border-color:var(--glass-border-hi);color:var(--ink-soft)}
+.social-chip:active{transform:translateY(1px)}
+.social-chip[aria-disabled="true"]{pointer-events:none;opacity:.7}
+.social-chip .social-symbol{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--surface);border:1px solid var(--glass-border);flex-shrink:0}
+.social-chip-text{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.social-chip-text strong{font-size:13px;font-weight:600}
+.social-chip-text span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.identity-actions{margin-top:14px}
+.share-profile{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:640px){.readonly-row{grid-template-columns:1fr;gap:4px;padding:12px 0}.readonly-key{padding-top:0}}
