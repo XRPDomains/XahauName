@@ -8,6 +8,7 @@ The app's `/docs/` site presents a concise developer introduction from [site/ove
 
 | Task | Guide |
 | --- | --- |
+| Plan the Mainnet rollout across Hooks, SDK, web app and admin | [Mainnet rollout plan](MAINNET-ROLLOUT-PLAN.md) |
 | Understand the system and find its implementation | [Architecture and source guide](ARCHITECTURE.md) |
 | Add domain actions to an application | [SDK quickstart](../packages/sdk/README.md#quickstart) |
 | Run a source example for profile or event reads | [Integration examples](examples/README.md) |
