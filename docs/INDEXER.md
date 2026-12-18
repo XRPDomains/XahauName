@@ -37,7 +37,7 @@ await indexer.source.disconnect();
 storage.close();
 ```
 
-For mainnet, set `network: 'mainnet'` and supply a reviewed mainnet `deployment` with `treasury`, `namespaceId`, `expectedNetworkId: 21337`, and `hookHashes`. No mainnet name-service deployment is bundled yet. Missing/wrong-network deployment values fail before connection; testnet identities never become mainnet defaults. An optional `wss` override changes transport, not deployment identity. The database is bound to network ID, treasury, namespace, decoder version and hash set; use a new database for another identity.
+For mainnet, set `network: 'mainnet'` to select the verified deployment. To override it, supply a reviewed `deployment` with `treasury`, `namespaceId`, `expectedNetworkId: 21337`, and `hookHashes`. Use `wss` to choose an RPC endpoint. The database is bound to network ID, treasury, namespace, decoder version and hash set; use a new database for another identity.
 
 See [shared network configuration](NETWORKS.md). The existing hook deploy script remains explicitly testnet-only; configuring a client does not deploy a mainnet hook.
 

@@ -13,11 +13,11 @@ export function createResolver(options: Parameters<typeof resolveNetworkConfig>[
     return {
         async resolve(input: string) {
             const name = xahName(input);
-            const {status, tldEnabled, issuancePaused, priceDrops} = await client.read.getQuote({name, bypassCache: true});
+            const {status, tldEnabled, issuancePaused, priceDrops,auctionReserved} = await client.read.getQuote({name, bypassCache: true});
             const registered = status.stage === 'claimed';
             return {
                 name,
-                available: status.stage === 'available' && tldEnabled && !issuancePaused,
+                available: status.stage === 'available' && !auctionReserved && tldEnabled && !issuancePaused,
                 registered,
                 owner: registered ? status.owner ?? null : null,
                 price_xah: Number(priceDrops / 1_000_000n) + Number(priceDrops % 1_000_000n) / 1_000_000,
@@ -35,6 +35,8 @@ export function createResolver(options: Parameters<typeof resolveNetworkConfig>[
                 records: Object.fromEntries(Object.entries(addrs).map(([coin, bytes]) => [coin, decodeAddress(Number(coin), bytes)])),
                 avatar: mediaURL(texts.avatar),
                 texts,
+                tokenId: snapshot.tokenId,
+                uri: snapshot.uri,
                 ledgerHash: snapshot.ledgerHash,
             };
         },

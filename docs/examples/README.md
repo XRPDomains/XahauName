@@ -33,6 +33,6 @@ node docs/examples/read-events.mjs 0
 | XAHAU_WSS | Optional WebSocket endpoint override |
 | XAHAU_INDEXER_URL | HTTP service URL for the event example |
 
-Set environment variables in the shell; the examples do not load an environment file automatically. Mainnet requires an explicit deployment configuration. See [network configuration](../NETWORKS.md) for the JSON shape.
+Set environment variables in the shell. Select Mainnet to use its bundled deployment, or provide a deployment file for a reviewed override. See [network configuration](../NETWORKS.md) for the JSON shape.
 
 For signing and record updates, follow the [SDK integration examples](../../packages/sdk/README.md#connect-a-wallet-signer) and [domain-manager source](../../web-app/README.md#source-guide).

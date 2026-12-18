@@ -1,3 +1,6 @@
+import {AuctionModule, physicalOrder} from './auction';
+export * from './auction';
+export * from './auction-testnet';
 import {readProfileSnapshot} from './profile-read';
 import { Client, Wallet, decodeAccountID } from 'xahau';
 import { namespaceId as computeNamespaceId,splitDomain } from './util';
@@ -62,6 +65,7 @@ export class XahauNameClient {
     readonly namespaceId: string;
     readonly treasuryAddress: string;
     readonly resolver: ResolverModule;
+    readonly auction:AuctionModule;
     readonly registrar: RegistrarModule;
     readonly controller: ControllerModule;
     readonly treasury: TreasuryModule;
@@ -88,9 +92,10 @@ export class XahauNameClient {
         this.client = new Client(cfg.wss, { maxFeeXAH: cfg.maxFeeXAH ?? '1', connectionTimeout: cfg.connectionTimeoutMs ?? 15000 });
         this.signer = cfg.signer ?? (cfg.wallet ? new WalletSigner(cfg.wallet, this.client) : null);
         const ctx: ClientContext = {
-            treasury: cfg.treasury, signerAddress: () => this.signer?.address, readState: this.readState.bind(this), submit: this.submit.bind(this), submitNative: this.submitNative.bind(this), request: this.request.bind(this), ledgerHash: this.getLedgerHash.bind(this), ledgerObject: this.getLedgerObject.bind(this)
+            treasury: cfg.treasury, auctionSupported:!!cfg.hookHashes?.auction, signerAddress: () => this.signer?.address, readState: this.readState.bind(this), submit: this.submit.bind(this), submitNative: this.submitNative.bind(this), request: this.request.bind(this), ledgerHash: this.getLedgerHash.bind(this), ledgerObject: this.getLedgerObject.bind(this)
         };
         this.context=ctx;
+        this.auction=new AuctionModule(ctx,!!cfg.hookHashes?.auction);
         this.resolver = new ResolverModule(ctx);
         this.registrar = new RegistrarModule(ctx);
         this.controller = new ControllerModule(ctx, cfg.hardcodedTlds ?? ['xah', 'xahau']);
@@ -129,7 +134,7 @@ export class XahauNameClient {
             if (this.cfg.hookHashes || this.cfg.expectedHookOrder) {
                 // Do not enter read recovery while verifying that same connection.
                 const r = (await this.client.request({ command: 'account_objects', account: this.treasuryAddress, type: 'hook', ledger_index: 'validated' } as any)).result as RpcResult, hashes = (r.account_objects ?? []).flatMap((o: RpcResult) => (o.Hooks ?? []).map((s: RpcResult) => s.Hook?.HookHash));
-                const order = this.cfg.expectedHookOrder;
+                const order = physicalOrder(this.cfg.hookHashes) ?? this.cfg.expectedHookOrder;
                 if (order) {
                     const expected = order.map(handler => this.cfg.hookHashes?.[handler]);
                     if (r.validated !== true || r.account !== this.treasuryAddress || r.marker != null ||
@@ -288,7 +293,7 @@ export class XahauNameClient {
     /** Native transfer offers have no registrar hook acknowledgement. Never retries a write. */
     private async submitNative(tx: Record<string, unknown>): Promise<SignAndSubmitResult> {
         if (!this.signer) throw new XahauNameError('Signer required', 'NO_SIGNER');
-        if (!this.client.isConnected()) await this.connect();
+        if (this.connecting || !this.client.isConnected()) await this.connect();
         this.checkNetwork();
         if (!['URITokenCreateSellOffer','URITokenCancelSellOffer'].includes(String(tx.TransactionType)))
             throw new XahauNameError('Unsupported native operation', 'INVALID_ARGUMENT');
@@ -303,7 +308,7 @@ export class XahauNameClient {
             throw new XahauNameError('Signer required', 'NO_SIGNER');
         if (!options?.handler || !options.returns?.length)
             throw new XahauNameError('Expected handler acknowledgement required', 'INVALID_ARGUMENT');
-        if (!this.client.isConnected()) await this.connect();
+        if (this.connecting || !this.client.isConnected()) await this.connect();
         this.checkNetwork();
         if (tx.NetworkID !== undefined && tx.NetworkID !== this.client.networkID)
             throw new XahauNameError('Transaction network differs from connection', 'WRONG_NETWORK');
@@ -312,7 +317,7 @@ export class XahauNameClient {
             : tx;
         const result = await this.signer.signAndSubmit(prepared);
         this.clearCache();
-        return transactionResult(result, this.treasuryAddress, options, this.cfg.hookHashes);
+        return transactionResult(result, this.treasuryAddress, this.auction.supported && options.handler==='clear-text' ? {...options,handler:'set-text'} : options, this.cfg.hookHashes);
     }
     /** @deprecated Historical owner lookup; use getOwner or resolver.resolveAddress with an explicit coinType for receiving records. */
     resolve(domain: string, options?: ReadOptions) {
@@ -373,13 +378,14 @@ export class XahauNameClient {
             registrar.getRegistrationStatus(domain,opts),registrar.getPriceForDomain(domain,opts),
             controller.isTldEnabled(tld,opts),registrar.isPaused(opts),
         ]);
-        return{status,priceDrops,tldEnabled,issuancePaused,ledgerHash:opts.ledgerHash};
+        return{status,priceDrops,tldEnabled,issuancePaused,...(ctx.auctionSupported?{auctionReserved:(await new AuctionModule(ctx,true).inspect(domain,opts)).reserved}:{}),ledgerHash:opts.ledgerHash};
     }
     listIncomingDomains(address: string, options?: ReadOptions & {signal?:AbortSignal}) {
         return this.registrar.listIncomingDomains(address, options);
     }
     async isAvailable(domain: string) {
-        return (await this.registrar.getRegistrationStatus(domain)).stage === 'available';
+        const state=await this.registrar.getRegistrationStatus(domain);
+        return state.stage==='available' && !(await this.auction.inspect(domain,{ledgerHash:state.ledgerHash})).reserved;
     }
 }
 export async function resolve(domain: string, cfg: XahauNameConfig): Promise<string | null> {

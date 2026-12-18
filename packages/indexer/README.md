@@ -45,7 +45,7 @@ await indexer.start({
 });
 ```
 
-The surrounding `finally` closes storage when the loop ends. Without `onError`, the first synchronization error rejects `start()`. The [network guide](https://github.com/XRPDomains/XahauName/blob/main/docs/NETWORKS.md) explains custom RPC endpoints and deployment identities. Mainnet requires an explicit reviewed deployment manifest; no mainnet name-service deployment is bundled.
+The surrounding `finally` closes storage when the loop ends. Without `onError`, the first synchronization error rejects `start()`. The SDK provides a verified Mainnet preset and accepts a reviewed deployment override. See the [network guide](https://github.com/XRPDomains/XahauName/blob/main/docs/NETWORKS.md) for custom RPC endpoints and deployment identities.
 
 ## Existing data and history
 

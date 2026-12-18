@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.4
+
+- Preserve the wallet error code, ledger result and transaction hash in diagnostics, including wrapped provider errors and malformed Hook receipts.
+- Distinguish a pending claim offer from pending transaction confirmation and explain common ledger rejections.
+
+## 0.4.3
+
+- Bundle the verified XahauName Mainnet deployment. Selecting Mainnet works without a configuration file, and reviewed deployment overrides remain supported.
+
 ## 0.4.2
 
 - Add verified profile, receiving records, text records and avatar lookup to the classic browser bundle.

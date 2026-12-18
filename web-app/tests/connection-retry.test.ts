@@ -9,7 +9,7 @@ function fixture(){
  let connected=false,cleanups=0,verifications=0;
  rpc.isConnected=()=>connected;
  rpc.disconnect=async()=>{cleanups++;connected=false;};
- rpc.request=(async()=>{verifications++;return{result:{account_objects:[{Hooks:Object.values(TESTNET.hookHashes!).map(HookHash=>({Hook:{HookHash}}))}]}};}) as any;
+ rpc.request=(async()=>{verifications++;return{result:{validated:true,account:TESTNET.treasury,account_objects:[{Hooks:Object.values(TESTNET.hookHashes!).map(HookHash=>({Hook:{HookHash}}))}]}};}) as any;
  return{client,rpc,setConnected:(value:boolean)=>connected=value,stats:()=>({cleanups,verifications})};
 }
 test('concurrent connection callers share one bounded transport retry and verify deployment once',async()=>{
@@ -31,7 +31,7 @@ test('facade waits for an open transport to finish network/deployment verificati
  const f=fixture();let finish!:()=>void,reads=0;
  f.rpc.connect=async()=>{f.setConnected(true);await new Promise<void>(resolve=>finish=resolve);f.rpc.networkID=21338;};
  f.rpc.request=(async(q:any)=>{
-  if(q.command==='account_objects')return{result:{account_objects:[{Hooks:Object.values(TESTNET.hookHashes!).map(HookHash=>({Hook:{HookHash}}))}]}};
+  if(q.command==='account_objects')return{result:{validated:true,account:TESTNET.treasury,account_objects:[{Hooks:Object.values(TESTNET.hookHashes!).map(HookHash=>({Hook:{HookHash}}))}]}};
   reads++;if(q.command==='ledger')return{result:{ledger_hash:'AB'.repeat(32)}};
   throw {data:{error:'entryNotFound'}};
  }) as any;

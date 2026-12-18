@@ -1,5 +1,5 @@
 import {decodeAccountID} from 'xahau';
-import {TESTNET} from './deployments';
+import {MAINNET, TESTNET} from './deployments';
 import type {XahauNameConfig} from './types';
 
 export type NetworkName = 'testnet' | 'mainnet';
@@ -13,15 +13,14 @@ export const XAHAU_NETWORKS = Object.freeze({
 
 export interface NetworkOptions {
     network: NetworkName;
-    /** Required on mainnet until a verified mainnet deployment is published. */
+    /** Overrides the bundled XahauName deployment for the selected network. */
     deployment?: Pick<XahauNameConfig, 'treasury' | 'namespaceId' | 'hookHashes' | 'expectedNetworkId'>;
     wss?: string;
 }
 export function resolveNetworkConfig(options: NetworkOptions): XahauNameConfig {
     if (!Object.hasOwn(XAHAU_NETWORKS, options.network)) throw new Error('Unknown Xahau network');
     const network = XAHAU_NETWORKS[options.network];
-    const deployment = options.deployment ?? (options.network === 'testnet' ? TESTNET : undefined);
-    if (!deployment) throw new Error('Mainnet deployment is not configured; supply its treasury, namespace and hook hashes');
+    const deployment = options.deployment ?? (options.network === 'testnet' ? TESTNET : MAINNET);
     if (deployment.expectedNetworkId !== undefined && deployment.expectedNetworkId !== network.networkId)
         throw new Error('Deployment belongs to another network');
     decodeAccountID(deployment.treasury);

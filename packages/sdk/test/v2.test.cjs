@@ -89,7 +89,7 @@ test('parameters encode exact native version, opcode and flag', () => {
     assert.equal(f.flag.toString('hex'), '00');
     assert.throws(() => parameters('setPrimary', { op: Buffer.from([2]) }));
 });
-test('existing operation IDs remain stable and revenue destination uses 18', () => assert.deepEqual(Object.values(sdk.OPERATIONS), [...Array.from({ length: 15 }, (_, i) => i),16,17,18]));
+test('existing operation IDs remain stable and new operations append at 19 and 20', () => assert.deepEqual(Object.values(sdk.OPERATIONS), [...Array.from({ length: 15 }, (_, i) => i),16,17,18,19,20,21]));
 test('strict native numeric/boolean boundaries', () => {
     assert.equal(coinBytes(65535).toString('hex'), '0000ffff');
     for (const n of [-1, 65536, 1.5, NaN])
@@ -526,3 +526,172 @@ test('reconcile sends one strong Invoke, not a repeated native buy or burn',asyn
 test('journal retains identity after partial burn removes forward and reverse maps',async()=>{const x=ctx(),j=Buffer.alloc(67+domain.length);j[0]=1;j[1]=1;Buffer.from(id,'hex').copy(j,2);root().copy(j,34);j[66]=domain.length;j.write(domain,67);x.values.set(sdk.util.recoveryKey('alice','xah'),j);const r=new sdk.RegistrarModule(x.c);assert.equal((await r.getRegistrationStatus(domain)).stage,'recoveryRequired');await r.reconcile(domain);assert.equal(x.sent[0].tx.HookParameters.find(p=>p.HookParameter.HookParameterName==='746F6B656E').HookParameter.HookParameterValue,id);await assert.rejects(new sdk.ResolverModule(x.c).getOwner(domain),e=>e.code==='OWNERSHIP_MISMATCH');j[67]=0;await assert.rejects(r.reconcile(domain),e=>e.code==='BAD_STATE');});
 
 test('treasury reconciliation invokes its own hook without a self Destination',async()=>{const x=ctx(treasury);await new sdk.RegistrarModule(x.c).reconcile(domain);assert.equal(x.sent.length,1);assert.equal(x.sent[0].tx.TransactionType,'Invoke');assert.equal(x.sent[0].tx.Destination,undefined);});
+
+test('accepting a native transfer without a claim acknowledgement reconciles without buying twice', async () => {
+    const x = ctx(), registrar = new sdk.RegistrarModule(x.c);
+    const key = rootKey('alice', 'xah'), hash = 'BC'.repeat(32);
+    x.values.set(key, root(other));
+    x.tokens.set(id, token(other));
+    const submit = x.c.submit;
+    x.c.submit = async (tx, options) => {
+        if (tx.TransactionType === 'URITokenBuy') {
+            x.sent.push({tx, options});
+            x.tokens.set(id, {...token(buyer), Amount: undefined, Destination: undefined});
+            return transactionResult({txHash:hash,validated:true,engineResult:'tesSUCCESS',meta:{}}, treasury, options);
+        }
+        const result = await submit(tx, options);
+        x.values.set(key, root(buyer));
+        return result;
+    };
+    const result = await registrar.acceptTransfer(domain);
+    assert.equal(result.txHash, hash);
+    assert.equal(result.reconciliation.hookReturnString, 'reconciled');
+    assert.deepEqual(x.sent.map(({tx})=>tx.TransactionType), ['URITokenBuy','Invoke']);
+    assert.equal((await registrar.getRegistrationStatus(domain)).owner, buyer);
+});
+
+test('native owner synchronization sends one Invoke and skips an already synchronized name', async () => {
+    const x = ctx(), registrar = new sdk.RegistrarModule(x.c);
+    const key = rootKey('alice', 'xah');
+    x.values.set(key, root(buyer));
+    x.tokens.set(id, token(other));
+    const submit = x.c.submit;
+    x.c.submit = async (...args) => {
+        const result = await submit(...args);
+        x.values.set(key, root(other));
+        return result;
+    };
+    assert.equal((await registrar.syncNativeOwner(domain)).state.owner, other);
+    assert.equal(x.sent[0].tx.TransactionType, 'Invoke');
+    assert.equal(fields(x.sent[0].tx).token.toString('hex').toUpperCase(), id);
+    assert.equal((await registrar.syncNativeOwner(domain)).reconciliation, null);
+    assert.equal(x.sent.length, 1);
+});
+
+test('native owner synchronization skips signing for an unverified token or a pending registration', async () => {
+    const x = ctx(), registrar = new sdk.RegistrarModule(x.c);
+    x.values.set(rootKey('alice', 'xah'), root());
+    x.tokens.set(id, { ...token(other), Issuer: other });
+    await assert.rejects(registrar.syncNativeOwner(domain), error => error.code === 'OWNERSHIP_MISMATCH');
+    x.tokens.set(id, token(other));
+    x.values.set(pendingKey(id), pending());
+    await assert.rejects(registrar.syncNativeOwner(domain), error => error.code === 'OWNERSHIP_MISMATCH');
+    assert.equal(x.sent.length, 0);
+});
+
+test('referral rate defaults to zero and only treasury can set an integer within bounds',async()=>{
+    const admin=ctx(treasury), outsider=ctx();
+    const registrar=new sdk.RegistrarModule(admin.c);
+    assert.equal(await registrar.getReferralRate(),0);
+    for(const rate of [-1,10001,0.5,NaN])
+        await assert.rejects(registrar.setReferralRate(rate),e=>e.code==='INVALID_ARGUMENT');
+    await assert.rejects(new sdk.RegistrarModule(outsider.c).setReferralRate(500),e=>e.code==='NOT_ADMIN');
+    assert.equal(admin.sent.length,0);
+    assert.equal(outsider.sent.length,0);
+    for(const rate of [0,500,10000])await registrar.setReferralRate(rate);
+    assert.deepEqual(admin.sent.map(({tx,options})=>[tx.TransactionType,options.handler,fields(tx).ref_bps.readUInt16BE()]),
+        [['Invoke','authorization',0],['Invoke','authorization',500],['Invoke','authorization',10000]]);
+    const key=sdk.util.sha512Half('_referral_rate_v1').toString('hex').toUpperCase();
+    admin.values.set(key,Buffer.from([1,244]));
+    assert.equal(await registrar.getReferralRate(),500);
+    admin.values.set(key,Buffer.from([255,255]));
+    await assert.rejects(registrar.getReferralRate(),e=>e.code==='BAD_STATE');
+});
+
+test('referral purchase quotes use captured rate, integer drops and immutable purchase hash',async()=>{
+    const s=ctx(), registrar=new sdk.RegistrarModule(s.c), hash='BC'.repeat(32);
+    const key=asyncKey('ref',hash);
+    assert.equal(await registrar.getReferralPurchase(hash),null);
+    await assert.rejects(registrar.getReferralPurchase('invalid'),e=>e.code==='INVALID_ARGUMENT');
+    const row=Buffer.alloc(71);
+    row[0]=1;
+    for(const [offset,address] of [[1,other],[21,buyer],[41,treasury]])
+        Buffer.from(decodeAccountID(address)).copy(row,offset);
+    row.writeUInt16BE(500,61);
+    row.writeBigUInt64BE(1000019n,63);
+    s.values.set(key,row);
+    assert.deepEqual(await registrar.getReferralPurchase(hash.toLowerCase()),{
+        purchaseHash:hash, referrer:other, payer:buyer, recipient:treasury,
+        basisPoints:500, priceDrops:1000019n, commissionDrops:50000n
+    });
+    for(const malformed of [row.subarray(0,70),Buffer.from(row).fill(2,0,1),Buffer.from(row).fill(255,61,63),Buffer.from(row).fill(0,63)]){
+        s.values.set(key,malformed);
+        await assert.rejects(registrar.getReferralPurchase(hash),e=>e.code==='BAD_STATE');
+    }
+});
+
+test('optional referrer does not change the approved price or default payment fields',async()=>{
+    const s=ctx(), registrar=new sdk.RegistrarModule(s.c);
+    registrar.getPrice=async()=>1000000n;
+    const args={label:'alice',tld:'xah',expectedPriceDrops:1000000n};
+    await registrar.buy(args);
+    await registrar.buy({...args,referrer:other});
+    assert.equal(s.sent[0].tx.Amount,s.sent[1].tx.Amount);
+    assert.equal(s.sent[0].tx.Destination,s.sent[1].tx.Destination);
+    assert.equal(fields(s.sent[0].tx).referrer,undefined);
+    assert.deepEqual(fields(s.sent[1].tx).referrer,Buffer.from(decodeAccountID(other)));
+    await assert.rejects(registrar.buy({...args,referrer:'bad address'}));
+    assert.equal(s.sent.length,2);
+});
+
+test('manual referral payout requires a matching validated native payment and purchase reference',async()=>{
+    const s=ctx(), r=new sdk.RegistrarModule(s.c), purchase='F1'.repeat(32), payout='F2'.repeat(32);
+    const row=Buffer.alloc(71);
+    row[0]=1;
+    for(const [offset,address] of [[1,other],[21,buyer],[41,buyer]])
+        Buffer.from(decodeAccountID(address)).copy(row,offset);
+    row.writeUInt16BE(500,61);
+    row.writeBigUInt64BE(1000000n,63);
+    s.values.set(asyncKey('ref',purchase),row);
+    const tx={TransactionType:'Payment',Account:treasury,Destination:other,InvoiceID:purchase,Amount:'50000',Flags:0x80000000};
+    const receipt={validated:true,hash:payout,ledger_index:100,tx_json:tx,meta:{TransactionResult:'tesSUCCESS',delivered_amount:'50000'}};
+    s.c.request=async()=>receipt;
+    assert.equal((await r.verifyReferralPayout(purchase,payout,treasury)).payoutLedgerIndex,100);
+    for(const override of [{Destination:buyer},{Account:buyer},{InvoiceID:payout},{Amount:'49999'},
+        {Flags:0x20000},{SendMax:'50000'},{DeliverMin:'50000'},{Paths:[]},{TransactionType:'Invoke'}]){
+        s.c.request=async()=>({...receipt,tx_json:{...tx,...override}});
+        await assert.rejects(r.verifyReferralPayout(purchase,payout,treasury),e=>e.code==='BAD_REFERRAL_PAYOUT');
+    }
+    for(const override of [{hash:purchase},{ledger_index:0},{meta:{TransactionResult:'tecNO_DST'}},
+        {meta:{TransactionResult:'tesSUCCESS',delivered_amount:'49999'}}]){
+        s.c.request=async()=>({...receipt,...override});
+        await assert.rejects(r.verifyReferralPayout(purchase,payout,treasury),e=>e.code==='BAD_REFERRAL_PAYOUT');
+    }
+    s.c.request=async()=>({...receipt,validated:false});
+    await assert.rejects(r.verifyReferralPayout(purchase,payout,treasury),e=>e.code==='NOT_VALIDATED'&&e.details.txHash===payout);
+});
+
+test('referral budget is explicit, bounded, and can be changed independently of the existing balance',async()=>{
+    const s=ctx(treasury),r=new sdk.RegistrarModule(s.c);
+    assert.equal(await r.getReferralBudget(),0n);
+    for(const invalid of [-1n,2n**62n,'100000'])
+        await assert.rejects(r.setReferralRate(500,invalid),e=>e.code==='INVALID_ARGUMENT');
+    assert.equal(s.sent.length,0);
+    await r.setReferralRate(500);
+    assert.equal(fields(s.sent[0].tx).ref_budget,undefined);
+    await r.setReferralRate(500,100000n);
+    const budget=fields(s.sent[1].tx).ref_budget;
+    assert.equal(budget.readBigUInt64BE(),100000n);
+    const key=sdk.util.sha512Half('_referral_budget_v1').toString('hex').toUpperCase();
+    s.values.set(key,budget);
+    assert.equal(await r.getReferralBudget(),100000n);
+    s.values.set(key,Buffer.alloc(7));
+    await assert.rejects(r.getReferralBudget(),e=>e.code==='BAD_STATE');
+});
+
+test('independent NFT mint uses a dedicated payment operation, and ordinary buy cannot mint a child',async()=>{
+    const s=ctx(),r=new sdk.RegistrarModule(s.c);
+    r.getPrice=async()=>1000000n;
+    await assert.rejects(r.buy({label:'hi.alice',tld:'xah'}),e=>e.code==='INVALID_ARGUMENT');
+    await assert.rejects(r.mintSubname('hi.alice.xah','nested'),e=>e.code==='INVALID_ARGUMENT');
+    await assert.rejects(r.mintSubname('alice.xah','hi',2000000n),e=>e.code==='PRICE_CHANGED');
+    assert.equal(s.sent.length,0);
+    await r.mintSubname('alice.xah','hi',1000000n);
+    const {tx,options}=s.sent[0], params=fields(tx);
+    assert.equal(tx.TransactionType,'Payment');
+    assert.equal(tx.Amount,'1000000');
+    assert.equal(params.op[0],21);
+    assert.equal(params.label.toString(),'hi.alice');
+    assert.equal(params.tld.toString(),'xah');
+    assert.equal(options.handler,'issuance');
+});

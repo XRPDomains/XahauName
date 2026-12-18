@@ -87,6 +87,12 @@ function check(manifest, draftInstall, createCandidate = false) {
 
 async function main() {
   const args = process.argv.slice(2);
+  if (args[0] === '--check-upgrade') {
+    assert.equal(args.length,3,'Usage: --check-upgrade <verified Testnet report> <release source commit>');
+    const report=await require('./check-auction-upgrade.cjs').checkUpgrade(path.resolve(args[1]),args[2]);
+    console.log(JSON.stringify(report,null,2));
+    return;
+  }
   if (args[0] === '--create-candidate') {
     assert.equal(args.length,3,'Usage: node hook/deploy/check-mainnet.cjs --create-candidate <treasury> <namespace>');
     const [,treasury,namespace] = args;

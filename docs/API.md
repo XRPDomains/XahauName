@@ -4,7 +4,7 @@ Version 0.3.0. Import from @xahauname/sdk. See [quickstart](../packages/sdk/READ
 
 ## Client configuration
 
-`resolveNetworkConfig({network: 'testnet' | 'mainnet', deployment?, wss?})` selects shared transport and deployment configuration. The reviewed testnet deployment is bundled; mainnet requires its own explicit manifest. `XAHAU_NETWORKS` also provides Wallet Kit IDs and explorer/faucet settings. See [network configuration](NETWORKS.md).
+`resolveNetworkConfig({network: 'testnet' | 'mainnet', deployment?, wss?})` selects shared transport and the bundled XahauName deployment for that network. Provide `deployment` to replace the preset. `XAHAU_NETWORKS` also provides Wallet Kit IDs and explorer/faucet settings. See [network configuration](NETWORKS.md).
 
 Optional `new IndexerReadClient({url, networkId, fetch?})` exposes `describe`, `listOwnedDomains`, `listIncomingOffers`, `getVerifiedPrimaryName`, `listRecovery` and cursor-paginated `events`. Responses contain `{status, data}`, retaining indexed ledger/hash, observed head, lag, last successful sync and last error. Network-mismatched responses are rejected. Read-model data is not current ledger proof and does not replace transaction preflight. See [indexer API](../packages/indexer/README.md).
 

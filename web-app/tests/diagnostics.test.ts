@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {explainError} from '../../packages/sdk/src/diagnostics';
+import {registrationFailureMessage} from '../src/registration-progress';
+
+test('registration preserves the Hook reason and gives a safe next step',()=>{
+ const txHash='AB'.repeat(32);
+ const specific=explainError({code:50,details:{engineResult:'tecHOOK_REJECTED',txHash}});
+ assert.equal(specific.txHash,txHash);
+ assert.match(registrationFailureMessage(specific,true),/Refresh the current domain price/);
+ const generic=explainError({code:'tecHOOK_REJECTED',details:{txHash}});
+ assert.equal(generic.title,'Name service rejected the transaction');
+ assert.match(registrationFailureMessage(generic,true),/transaction hash from Activity/);
+ assert.match(registrationFailureMessage(explainError({code:'NOT_VALIDATED'}),true),/Confirmation is unknown/);
+});
 test('Wallet Kit rejection and network codes are mapped without relying on provider-specific message text',()=>{
  for(const code of ['SIGN_REJECTED','CONNECTION_REJECTED']){const result=explainError({code});assert.equal(result.stage,'wallet');assert.equal(result.title,'Wallet request declined');}
  for(const code of ['NETWORK_MISMATCH','NETWORK_NOT_SUPPORTED']){const result=explainError({code});assert.equal(result.stage,'wallet');assert.equal(result.title,'Check your wallet');}
@@ -88,3 +100,30 @@ test('registration recovery never suggests buying again',()=>{
 });
 
 for(const code of ['actNotFound','tecUNFUNDED_PAYMENT','WRONG_NETWORK','NOT_CONNECTED','NO_SIGNER'])test('diagnostics respect configured network for '+code,()=>{const r=explainError({code});assert.doesNotMatch(r.message,/testnet|test XAH|faucet/i);assert.match(r.message,/network/);});
+
+test('wrapped wallet submission keeps the provider code, ledger result and transaction hash',()=>{
+ const txHash='AB'.repeat(32);
+ const info=explainError({code:'SIGN_FAILED',cause:{data:{engine_result:'tecUNFUNDED_PAYMENT',txHash}}});
+ assert.equal(info.code,'SIGN_FAILED');
+ assert.equal(info.engineResult,'tecUNFUNDED_PAYMENT');
+ assert.equal(info.txHash,txHash);
+ assert.equal(info.stage,'ledger');
+ assert.match(info.message,/reserve/);
+});
+
+test('waiting for a claim offer is distinct from waiting for transaction confirmation',()=>{
+ const info=explainError({code:'TIMEOUT',details:{stage:'pending',expectedStage:'awaitingClaim'}});
+ assert.equal(info.stage,'offer');
+ assert.equal(info.title,'Claim offer still pending');
+ assert.match(info.message,/Do not send another payment/);
+ assert.equal(explainError({code:'TIMEOUT'}).stage,'confirmation');
+});
+
+test('Wallet Kit fee preflight explains fee rejection without claiming a payment was sent',()=>{
+ const info=explainError({code:'INVALID_REQUEST',message:'Prepared fee is invalid, below estimate, or exceeds maxFeeDrops'});
+ assert.equal(info.stage,'wallet');
+ assert.equal(info.code,'INVALID_REQUEST');
+ assert.equal(info.txHash,undefined);
+ assert.match(info.message,/fee limit/);
+ assert.doesNotMatch(info.message,/payment was sent|Open Activity/);
+});

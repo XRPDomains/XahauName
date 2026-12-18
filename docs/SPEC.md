@@ -1,6 +1,8 @@
 # XahauName protocol specification
 
-Version 0.3.0 with the lifecycle-recovery extension installed on testnet on 2026-10-23. Native wire marker 2. Target: Xahau testnet, NetworkID 21338. Integers are unsigned big-endian unless stated otherwise. Amounts use drops (1 XAH = 1,000,000 drops).
+This specification describes native wire marker 2. Select the treasury, namespace and Hook hashes for the target deployment. Xahau Mainnet uses NetworkID 21337 and Testnet uses 21338. Integers are unsigned big-endian unless stated otherwise. Amounts use drops (1 XAH = 1,000,000 drops).
+
+See [Network & deployment](site/deployment.md) for the deployment identifiers and explorer links. `NetworkID` identifies the Xahau network. The treasury identifies the account hosting the chain, the namespace identifies its shared HookState, and each `HookHash` identifies the code installed at a specific slot.
 
 ## 1. Identity and authority
 

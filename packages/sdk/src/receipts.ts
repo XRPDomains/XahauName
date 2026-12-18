@@ -20,9 +20,16 @@ export function decodeExecutions(meta: unknown): HookExecutionResult[] {
     });
 }
 export function transactionResult(result: SignAndSubmitResult, treasury: string, expected: SubmitOptions, hashes: Partial<Record<HookHandler, string>> = {}): TxResult {
-    const executions = decodeExecutions(result.meta), relevant = executions.filter(e => e.account === treasury), details = { ...result, hookExecutions: executions };
     if (result.validated !== true)
-        throw new XahauNameError('Transaction is not validated', 'NOT_VALIDATED', details);
+        throw new XahauNameError('Transaction is not validated', 'NOT_VALIDATED', result);
+    let executions: HookExecutionResult[];
+    try {
+        executions = decodeExecutions(result.meta);
+    } catch (error) {
+        if (!(error instanceof XahauNameError)) throw error;
+        throw new XahauNameError(error.message, error.code, result);
+    }
+    const relevant = executions.filter(e => e.account === treasury), details = { ...result, hookExecutions: executions };
     const failed = relevant.find(e => e.result !== 3 || e.returnCode !== '0');
     if (failed) {
         const failure = {

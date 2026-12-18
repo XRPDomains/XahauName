@@ -1,3 +1,4 @@
+import {AuctionModule} from './auction';
 import {readProfileSnapshot} from './profile-read';
 import type {ClientContext} from './context';
 import type {ReadOptions,DescribeOptions} from './types';
@@ -70,7 +71,7 @@ export class ReadModule {
             registrar.getRegistrationStatus(args.name,opts),registrar.getPriceForDomain(args.name,opts),
             controller.isTldEnabled(tld,opts),registrar.isPaused(opts),
         ]);
-        return {status,priceDrops,tldEnabled,issuancePaused,ledgerHash:opts.ledgerHash!};
+        return {status,priceDrops,tldEnabled,issuancePaused,...(ctx.auctionSupported?{auctionReserved:(await new AuctionModule(ctx,true).inspect(args.name,opts)).reserved}:{}),ledgerHash:opts.ledgerHash!};
     });}
     async getNames(args:ReadRequest&{address:string;cursor?:string;limit?:number}){
         const hash=args.cursor?decodeNamesCursor(args.cursor,args.address).hash:args.ledgerHash;

@@ -2,6 +2,17 @@
 
 You can read and verify XahauName directly through Xahau RPC, without `@xahauname/sdk`. Writes are native transactions with the protocol's exact bytes. The hook itself enforces authority and bounds.
 
+## Terms used in this reference
+
+| Term | Meaning |
+| --- | --- |
+| Treasury | The Xahau account that hosts the Hook chain and issues the name tokens. |
+| Hook slot and `HookHash` | The slot is a handler's position in the chain. `HookHash` identifies its installed WebAssembly code. |
+| Namespace and `HookState` | The namespace groups persistent entries for this account. XahauName's ten handlers share it. Each entry has a 32-byte key and a value whose layout depends on the record type. |
+| Strong and weak execution | Strong execution can reject the originating transaction. Weak execution runs after native application. An error at that stage can leave native and Hook state out of sync. |
+
+Use the [protocol specification](../SPEC.md) for the lifecycle and recovery rules. Use the [deployment page](deployment.md) for network-specific values.
+
 ## Entry points and C functions
 
 `hook(uint32_t ctx)` is the transaction entry point in each handler. Issuance also exports `cbak(uint32_t reason)` for emitted-transaction callbacks. The callback reason is **not** an engine result; the handler inspects transaction/metadata slots.

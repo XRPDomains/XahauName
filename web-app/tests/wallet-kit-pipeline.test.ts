@@ -9,7 +9,7 @@ import {createWalletKitSigner} from '../../packages/sdk/src/wallet-kit';
 // Only wallet-provider transports, RPC and domain-read fixtures are simulated.
 const domain='pipeline.xah',parts={label:'pipeline',tld:'xah'},id='AB'.repeat(32),ledger='CD'.repeat(32);
 type Mode='direct'|'gemwallet'|'xaman'|'xyra';
-async function pipeline(mode:Mode,options:{queued?:boolean;extendExpiry?:number;change?:(tx:any)=>any;feePreparation?:'sdk'|'wallet-kit'}={}){
+async function pipeline(mode:Mode,options:{queued?:boolean;extendExpiry?:number;change?:(tx:any)=>any;feePreparation?:'sdk'|'wallet-kit';feeStrategy?:'base'|'open-ledger';highOpenFee?:boolean}={}){
  const {WalletManager,MemoryWalletStorage}=await import('@xrpl-wallet-kit/core');
  const {createXahauProtocol,XAHAU_TESTNET}=await import('@xrpl-wallet-kit/xahau');
  const wallet=Wallet.generate(),other='rKMpMYo7yo7Xa4Bqmuf4BQRoeaf9TwkmDZ';
@@ -37,6 +37,7 @@ async function pipeline(mode:Mode,options:{queued?:boolean;extendExpiry?:number;
    return{node:{LedgerEntryType:'URIToken',Owner:other,Destination:wallet.classicAddress,Amount:'0'}};
   }
   if(method==='account_info')return{account_data:{Account:wallet.classicAddress,Sequence:sequence},...(params.queue&&options.queued&&!submitted?{queue_data:{txn_count:2,highest_sequence:2}}:{})};
+  if(method==='fee'&&options.highOpenFee)return{drops:{base_fee:'331181',open_ledger_fee:'166906169',base_fee_no_hooks:'10'}};
   if(method==='fee')return{drops:{base_fee:'12',open_ledger_fee:'12',base_fee_no_hooks:'12'}};
   if(method==='submit'){
    const tx=decode(params.tx_blob);signedTransactions.push(tx);submitted=true;sequence=Number(tx.Sequence)+1;
@@ -81,7 +82,7 @@ async function pipeline(mode:Mode,options:{queued?:boolean;extendExpiry?:number;
     const signed=sign(tx);return{network:'xahau-testnet',tx_blob:signed.tx_blob,hash:signed.hash,submitted:false};
    }};
   }
-  manager=new WalletManager({network:'xahau-testnet',networks:[XAHAU_TESTNET],protocols:[createXahauProtocol({request:async(_n,m,p)=>request(m,p)})],adapters:[adapter],storage:new MemoryWalletStorage(),accountStatus:{enabled:false},transactionConfirmation:{enabled:false},preflight:{maxFeeDrops:'1000000'},logger:{level:'silent'}});
+  manager=new WalletManager({network:'xahau-testnet',networks:[XAHAU_TESTNET],protocols:[createXahauProtocol({feeStrategy:options.feeStrategy,request:async(_n,m,p)=>request(m,p)})],adapters:[adapter],storage:new MemoryWalletStorage(),accountStatus:{enabled:false},transactionConfirmation:{enabled:false},preflight:{maxFeeDrops:'1000000'},logger:{level:'silent'}});
   await manager.connect(mode);
   const original=manager.signAndSubmit.bind(manager);manager.signAndSubmit=async(input:any)=>{kitRequests.push(structuredClone(input));return original(input);};
  }
@@ -165,4 +166,22 @@ test('Kit-owned preparation removes three redundant RPCs without removing networ
   assert.equal(after.rpcCalls.filter(c=>c==='tx').length,1);
   console.log('Signing/confirmation RPC count: '+before.rpcCalls.length+' → '+after.rpcCalls.length);
  }finally{before.close();after.close();}
+});
+
+for(const [name,execute] of operations)test('base fee strategy keeps '+name+' under the cap during open-ledger escalation',async()=>{
+ const base=await pipeline('gemwallet',{feeStrategy:'base',highOpenFee:true});
+ try{
+  await execute(base);
+  assert.equal(base.providerTransactions[0].Fee,'331181');
+  assert.equal(base.signedTransactions.length,1);
+ }finally{base.close();}
+});
+
+test('open-ledger fee strategy rejects signing above the cap',async()=>{
+ const open=await pipeline('gemwallet',{feeStrategy:'open-ledger',highOpenFee:true});
+ try{
+  await assert.rejects(open.client.resolver.setPrimary({...parts,flag:true}),/fee|maxFeeDrops/i);
+  assert.equal(open.providerTransactions.length,0);
+  assert.equal(open.signedTransactions.length,0);
+ }finally{open.close();}
 });

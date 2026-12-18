@@ -23,7 +23,7 @@ npm install @xahauname/sdk
 ```ts
 import {XahauNameClient, resolveNetworkConfig} from '@xahauname/sdk';
 
-const config = resolveNetworkConfig({network: 'testnet'});
+const config = resolveNetworkConfig({network: 'mainnet'});
 const reader = new XahauNameClient(config);
 try {
   // Connect lazily and share one validated ledger across related reads.
@@ -66,28 +66,11 @@ Each combined read uses one validated ledger. `getPortfolio()` returns verified 
 
 The network in this example selects the bundled deployment. To use another deployment or network, supply its public treasury, namespace and hook hashes through [shared network configuration](https://github.com/XRPDomains/XahauName/blob/main/docs/NETWORKS.md).
 
-`resolveNetworkConfig({network: 'mainnet'})` requires an explicit reviewed `deployment`; there is no bundled mainnet name-service deployment. Selecting a network changes transport settings, not the identity of an existing installation.
-
-To read from the live XahauName deployment, save the public `clientDeployment` object from the verified installation report as `mainnet-client.json`. In a Node.js CommonJS script:
-
-```js
-const {XahauNameClient, resolveNetworkConfig} = require('@xahauname/sdk');
-const deployment = require('./mainnet-client.json');
-const client = new XahauNameClient(resolveNetworkConfig({network: 'mainnet', deployment}));
-
-async function main() {
-  try {
-    const quote = await client.read.getQuote({name: 'satoshi.xah'});
-    console.log(quote.status.stage, quote.priceDrops);
-  } finally {
-    await client.disconnect();
-  }
-}
-
-main().catch(error => { console.error(error); process.exitCode = 1; });
-```
+The Mainnet deployment is bundled starting in `0.4.3`. Typical integrations only need `network: 'mainnet'`.
 
 For a complete runnable program, see [read-profile.mjs](https://github.com/XRPDomains/XahauName/blob/main/docs/examples/read-profile.mjs), which pins profile, portfolio and primary reads to one validated ledger. [Example setup](https://github.com/XRPDomains/XahauName/blob/main/docs/examples/README.md) describes its network configuration.
+
+After a Hook upgrade, load the new public `clientDeployment` JSON and pass the parsed object as `deployment` to `resolveNetworkConfig({network: 'mainnet', deployment})`. It replaces the entire bundled deployment. The browser resolver accepts the same option.
 
 ## Classic browser scripts
 
@@ -96,10 +79,7 @@ Serve `dist/browser.iife.js` from `@xahauname/sdk` as a classic script. This bun
 ```html
 <script src="./browser.iife.js"></script>
 <script>
-  // Set this to the public clientDeployment object from the verified install.
-  var names = XahauNameSDK.createResolver({
-    network: 'mainnet', deployment: window.XAHAUNAME_DEPLOYMENT
-  });
+  var names = XahauNameSDK.createResolver({network: 'mainnet'});
   names.resolve('hello').then(function (result) {
     console.log(result.name, result.available, result.registered,
                 result.owner, result.price_xah);
@@ -119,7 +99,7 @@ Use an already connected Wallet Kit `manager` and a connected read client. The R
 import {createWalletKitSigner, XAHAU_NETWORKS} from '@xahauname/sdk';
 
 await reader.connect();
-const network = XAHAU_NETWORKS.testnet;
+const network = XAHAU_NETWORKS.mainnet;
 const signer = createWalletKitSigner(manager, reader.rawClient, {
   network: network.walletKitId,
   networkId: network.networkId,
@@ -165,7 +145,9 @@ await writer.resolver.setText({
 
 For an interrupted purchase, inspect `registrar.getRegistrationStatus(domain)` first. Its optional `refundTxHash` identifies a tracked refund without adding a receipt RPC. Call `registrar.getRefundStatus(domain, {ledgerHash?})` explicitly to inspect its validated outcome. `failed` and `paid` both require operator attention while tracking remains; this read never retries a payment. `notTracked` means no current refund correlation, not proof that no historical refund occurred. See [refund diagnostics](https://github.com/XRPDomains/XahauName/blob/main/docs/READ-API.md#refund-diagnostics).
 
-Use `explainError(error)` for structured `title`, `message`, `stage`, `code` and `recovery` guidance. A timeout after signing means the outcome is unknown; retain the transaction hash and check its validated receipt before retrying. `registrar.reconcile(domain)` is an explicit Invoke for supported lifecycle recovery, not an automatic payment/refund retry. Connection retries apply to reads; the SDK does not silently resubmit writes.
+Use `explainError(error)` for structured `title`, `message`, `stage`, `code` and `recovery` guidance. A timeout after signing means the outcome is unknown; retain the transaction hash and check its validated receipt before retrying. `registrar.reconcile(domain)` sends an explicit Invoke for supported lifecycle recovery. Connection retries apply to reads.
+
+On deployments supporting reconciliation, `registrar.syncNativeOwner(domain)` checks current ownership on a validated ledger. It returns `reconciliation: null` when ownership already agrees. If it detects a verified native transfer that left an outdated registry owner, it requests one Invoke and returns the updated state and transaction receipt. The signing wallet pays the network fee. Registry credentials are unnecessary.
 
 When the integration is disposed, close the shared client:
 

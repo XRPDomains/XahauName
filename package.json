@@ -1,6 +1,6 @@
 {
   "name": "xahau-name",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "description": "Native name service on Xahau",
   "license": "MIT",
@@ -13,6 +13,7 @@
     "hook:build": "node scripts/build-hooks.mjs",
     "hook:test": "node scripts/test-hooks.mjs",
     "hook:check-deploy": "node hook/test/deployment.cjs",
+    "hook:auction-gate": "node hook/test/auction-release-gate.cjs",
     "mainnet:preflight": "node hook/deploy/check-mainnet.cjs",
     "sdk:build": "npm run build --workspace @xahauname/sdk",
     "sdk:test": "npm test --workspace @xahauname/sdk",

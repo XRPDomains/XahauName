@@ -6,14 +6,16 @@ The following public values come from the selected app network and deployment co
 
 {{deployment}}
 
-## Hook hashes
+## Verify the installed Hooks
+
+Open the treasury account on XahauWin and compare the namespace and installed `HookHash` values with the tables on this page. Slot numbers show execution order, starting at zero. Open a hash to inspect that Hook on the same network. A hash identifies the Hook code, while the [protocol specification](../SPEC.md) defines what each handler does.
 
 {{hooks}}
 
 ## Change network deliberately
 
-`resolveNetworkConfig({network: 'testnet'})` selects the bundled testnet deployment. `network: 'mainnet'` requires an explicit mainnet treasury, namespace and hook hashes; testnet identities are not mainnet defaults.
+In the SDK, `resolveNetworkConfig({network: 'mainnet'})` and `resolveNetworkConfig({network: 'testnet'})` select the bundled deployment for that network. An integration can supply a reviewed deployment override after a Hook upgrade.
 
-The app's `VITE_NETWORK`, `VITE_WSS` and optional `VITE_DEPLOYMENT_JSON` are build-time public settings. Rebuild for changed settings. The SDK checks network and configured hook identity before normal use.
+Check the network shown in the app before connecting your wallet. The app verifies the Xahau network and deployed Hooks when it connects.
 
 Source: [deployment manifests](https://github.com/XRPDomains/XahauName/tree/main/deployments) and [network configuration](https://github.com/XRPDomains/XahauName/blob/main/docs/NETWORKS.md).

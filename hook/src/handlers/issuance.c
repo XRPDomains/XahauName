@@ -1,10 +1,46 @@
 #include "common.h"
+#include "auction-config.h"
+#ifdef XAHAUNAME_AUCTION_AWARD_PROBE
+#include "auction-hook-state.h"
+#include "auction-state.h"
+#endif
+
+static int read_issuance_label(const char *field, int field_len, uint8_t *out,
+    int capacity, uint32_t guard_id)
+{
+    int count = parse_str_field(0, 0, field, field_len, out, capacity);
+    for (int i = 0; _g(guard_id, capacity + 1), i < count; ++i)
+        if (out[i] >= 'A' && out[i] <= 'Z') out[i] += 32;
+    return count;
+}
+
+static void enforce_short_name_auction(const uint8_t *tld, int tlen, int llen)
+{
+    if (llen > 4 || tlen != 3 || tld[0] != 'x' || tld[1] != 'a' || tld[2] != 'h')
+        return;
+
+    uint8_t key[32], config[XN_AUCTION_CONFIG_SIZE];
+    if (util_sha512h(key, sizeof(key), (uint32_t)XN_AUCTION_CONFIG_KEY,
+            sizeof(XN_AUCTION_CONFIG_KEY) - 1) != sizeof(key))
+        rollback(SBUF("auction config key"), RC_STATE_ERR);
+
+    int64_t length = state(config, sizeof(config), key, sizeof(key));
+    if (length == DOESNT_EXIST)
+        return;
+    if (length != sizeof(config))
+        rollback(SBUF("invalid auction config"), RC_STATE_ERR);
+    int mask = xn_auction_decode_lengths(config, sizeof(config));
+    if (mask < 0)
+        rollback(SBUF("invalid auction config"), RC_STATE_ERR);
+    if (mask & (1U << (llen - 1)))
+        rollback(SBUF("auction required"), XN_AUCTION_REQUIRED_RC);
+}
 
 int64_t do_mint_shared(const uint8_t *label, int llen,
                        const uint8_t *tld,   int tlen,
                        const uint8_t *destination20,
                        uint64_t amount_drops,
-                       uint32_t payment_flags)
+                       uint32_t payment_flags, const uint8_t *payer)
 {
     reject_custom_uri();
     
@@ -13,8 +49,6 @@ int64_t do_mint_shared(const uint8_t *label, int llen,
     if (state(pf, 1, pk, 32) == 1 && pf[0] == 0x01)
         rollback(SBUF("paused"), RC_PAUSED);
 
-    int rc = validate_name(label, llen, tld, tlen);
-    if (rc != 0) rollback(SBUF("name invalid"), rc);
 
     uint8_t root_key[32];
     if (!make_root_key(root_key, label, llen, tld, tlen))
@@ -59,8 +93,61 @@ int64_t do_mint_shared(const uint8_t *label, int llen,
     if (!write_pending(utid, destination20, amount_drops, 0))
         rollback(SBUF("pending w"), RC_STATE_ERR);
 
+    if (payer && !equal_key20(payer, destination20)) {
+        uint8_t key[32];
+        async_key(key, "pyr", utid);
+        if (state_set(payer, 20, key, 32) != 20)
+            rollback(SBUF("refund payer write"), RC_STATE_ERR);
+    }
+
     accept(SBUF("minting"), RC_OK);
     return RC_OK;
+}
+// Invoked only after a correlated, successful offer callback.
+static void settle_offer_referral(const uint8_t *id, const uint8_t *pending)
+{
+    uint8_t key[32], link[64], current_mint[32], row[71], locked[32], payout[32];
+    async_key(key, "rbl", id);
+    if (state(link, sizeof(link), key, 32) != sizeof(link)) return;
+    async_key(key, "mnt", id);
+    if (state(current_mint, 32, key, 32) != 32 || !id_equal(current_mint, link+32)) return;
+    async_key(key, "ref", link);
+    if (state(row, sizeof(row), key, 32) != sizeof(row) || row[0] != 1 ||
+        !equal_key20(row+41, pending)) return;
+
+    uint32_t bps = ((uint32_t)row[61] << 8) | row[62];
+    uint64_t price = 0;
+#pragma clang loop unroll(full)
+    for (int i = 0; i < 8; i++) price = (price << 8) | row[63+i];
+    if (!bps || bps > 10000 || price > 0x3FFFFFFFFFFFFFFFULL) return;
+    uint64_t drops = (price / 10000) * bps + (price % 10000) * bps / 10000;
+    if (!drops || drops > 1000000) return;
+
+    // Reserve principal and the maximum emission fee before making an attempt.
+    const uint64_t fee_cap = 50000;
+    uint8_t budget_key[32], budget[8];
+    if (util_sha512h(budget_key, 32, (uint32_t)"_referral_budget_v1", sizeof("_referral_budget_v1") - 1) != 32 ||
+        state(budget, 8, budget_key, 32) != 8) return;
+    uint64_t remaining = 0;
+#pragma clang loop unroll(full)
+    for (int i = 0; i < 8; i++) remaining = (remaining << 8) | budget[i];
+    if (remaining > 0x3FFFFFFFFFFFFFFFULL || remaining < drops + fee_cap) return;
+
+    // The wallet marker and purchase hash bind one automatic attempt to one beneficiary.
+    async_key(key, "rfw", row+41);
+#pragma clang loop unroll(full)
+    for (int i = 24; i < 32; i++) key[i] = 0;
+    if (state(locked, 32, key, 32) != DOESNT_EXIST) return;
+    if (state_set(link, 32, key, 32) != 32) return;
+    remaining -= drops + fee_cap;
+#pragma clang loop unroll(full)
+    for (int i = 0; i < 8; i++) budget[i] = remaining >> (56-i*8);
+    if (state_set(budget, 8, budget_key, 32) != 8)
+        rollback(SBUF("payout budget write failed"), RC_STATE_ERR);
+    if (emit_stage(ttPAYMENT, 0, 0, link, row+1, drops, payout, fee_cap) != RC_OK) return;
+    async_key(key, "rpy", link);
+    if (state_set(payout, 32, key, 32) != 32)
+        rollback(SBUF("payout journal write failed"), RC_STATE_ERR);
 }
 #pragma clang attribute pop
 __attribute__((flatten)) int64_t cbak(uint32_t reason)
@@ -107,7 +194,7 @@ __attribute__((flatten)) int64_t cbak(uint32_t reason)
     if (tt == ttPAYMENT) {
         if (!success) accept(SBUF("refund requires recovery"), RC_EMIT_FAIL);
         if (!clear_pending(id) || !erase_async("mnt", id) || !erase_async("ofr", id) ||
-            !erase_async("rfd", id)) rollback(SBUF("refund settle w"), RC_STATE_ERR);
+            !erase_async("rfd", id) || !erase_async("pyr", id)) rollback(SBUF("refund settle w"), RC_STATE_ERR);
 
         if(!(pending[28]&0x80)) {
             uint8_t name[70],tk[32],mapped[32],zero[1]={0};
@@ -128,8 +215,26 @@ __attribute__((flatten)) int64_t cbak(uint32_t reason)
         uint64_t amount = 0;
 #pragma clang loop unroll(full)
         for (int i = 0; i < 8; i++) amount = (amount << 8) | pending[20 + i];
-        if (amount == 0) accept(SBUF("zero refund requires recovery"), RC_EMIT_FAIL);
-        if (emit_correlated(ttPAYMENT, 0, 0, id, pending, amount, "rfd") != RC_OK)
+        if (amount == 0) {
+#ifdef XAHAUNAME_AUCTION_RECOVERY_PROBE
+            uint8_t witness[33], recovery[1];
+            async_key(key, "acw", id);
+            if (state(witness, sizeof(witness), key, 32) == sizeof(witness) && witness[0] == 0) {
+                recovery[0] = tt == ttURITOKEN_MINT ? 1 : 2;
+                async_key(key, "aof", id);
+                if (state_set(recovery, sizeof(recovery), key, 32) != sizeof(recovery))
+                    rollback(SBUF("auction recovery marker write"), RC_STATE_ERR);
+                accept(SBUF("auction issuance recovery required"), RC_OK);
+            }
+#endif
+            accept(SBUF("zero refund requires recovery"), RC_EMIT_FAIL);
+        }
+        uint8_t payer[20];
+        async_key(key, "pyr", id);
+        int payer_len = state(payer, 20, key, 32);
+        if (payer_len != 20 && payer_len != DOESNT_EXIST)
+            rollback(SBUF("refund payer read"), RC_STATE_ERR);
+        if (emit_correlated(ttPAYMENT, 0, 0, id, payer_len == 20 ? payer : pending, amount, "rfd") != RC_OK)
             rollback(SBUF("refund emit failed"), RC_EMIT_FAIL);
         accept(SBUF("refund queued"), RC_OK);
     }
@@ -145,11 +250,86 @@ __attribute__((flatten)) int64_t cbak(uint32_t reason)
             rollback(SBUF("offer emit failed"), RC_EMIT_FAIL);
         accept(SBUF("offer queued"), RC_OK);
     }
+    settle_offer_referral(id, pending);
     accept(SBUF("awaiting claim"), RC_OK);
 }
 
-__attribute__((flatten)) int64_t hook(uint32_t ctx){_g(1,1);int64_t tt=otxn_type();if(tt!=ttPAYMENT)accept(SBUF("ignored"),0);if(ctx!=0)accept(SBUF("weak ignored"),0);uint8_t marker[1];if(otxn_param(marker,1,(uint32_t)"xn_v",4)!=1||marker[0]!=2)accept(SBUF("not v2"),0);uint8_t sender[20];if(otxn_field(sender,20,sfAccount)!=20)rollback(SBUF("sender"),RC_BAD_MEMO);uint8_t op[1];if(otxn_param(op,1,(uint32_t)"op",2)!=1||(op[0]>17||op[0]==15||op[0]==8))rollback(SBUF("unknown op"),RC_UNKNOWN_OP);int operation=op[0];const uint8_t*m=0;int ml=0;if(operation!=1&&operation!=2)accept(SBUF("next"),0);if(operation==1&&!is_owner_of_hook(sender))rollback(SBUF("owner only"),RC_NOT_ADMIN);int valid=0;uint64_t drops=read_payment_amount_drops(&valid);if(!valid)rollback(SBUF("native only"),RC_IOU_REJECTED);uint8_t f[4];int fl=otxn_field(f,4,sfFlags);uint32_t flags=fl==4?((uint32_t)f[0]<<24)|((uint32_t)f[1]<<16)|((uint32_t)f[2]<<8)|f[3]:0;if(flags&tfPartialPayment)rollback(SBUF("partial payment"),RC_PARTIAL_PAYMENT);uint8_t label[64],tld[16],destination[20];int llen=parse_lower_field(m,ml,"label",5,label,64),tlen=parse_lower_field(m,ml,"tld",3,tld,16);if(llen<=0||tlen<=0)rollback(SBUF("bad memo"),RC_BAD_MEMO);if(operation==2){uint8_t pk[32],pval[PRICING_LEN];make_pricing_key(pk);if(state(pval,PRICING_LEN,pk,32)!=PRICING_LEN||pval[0]!=PRICING_VERSION)rollback(SBUF("pricing not set"),RC_PRICING_NOT_SET);int tier=llen<10?llen:10;uint64_t required=0;
+__attribute__((flatten)) int64_t hook(uint32_t ctx)
+{
+    _g(1,1);
+    int64_t type = otxn_type();
+    if (ctx != 0) accept(SBUF("weak ignored"), RC_OK);
+
+    uint8_t label[64], tld[16], destination[20], sender[20];
+    int llen, tlen;
+    uint32_t flags = 0;
+    uint64_t drops = 0;
+    const uint8_t *payer = 0;
+#ifdef XAHAUNAME_AUCTION_AWARD_PROBE
+    uint8_t auction_op[1];
+    if (type == ttINVOKE && otxn_param(auction_op, 1, (uint32_t)"xn_auction", 10) == 1 &&
+        auction_op[0] == 4) {
+        uint8_t key[32], round[32], award[XN_AUCTION_SESSION_SIZE];
+        llen = read_issuance_label("label", 5, label, 4, 0xA102);
+        if (llen < 1 || llen > 4 || otxn_field(destination, 20, sfAccount) != 20)
+            rollback(SBUF("invalid auction mint"), RC_BAD_MEMO);
+        if (!xn_auction_name_key(key, label, llen) ||
+            state(award, sizeof(award), key, 32) != sizeof(award) || award[0] != 1 ||
+            award[1] != XN_AUCTION_AWAITING_CLAIM || !equal_key20(award + 38, destination) ||
+            otxn_param(round, sizeof(round), (uint32_t)"round", 5) != sizeof(round) ||
+            !id_equal(round, award + 58))
+            rollback(SBUF("invalid auction award"), RC_BAD_MEMO);
+        tld[0] = 'x'; tld[1] = 'a'; tld[2] = 'h'; tlen = 3;
+        goto mint;
+    }
+#endif
+    if (type != ttPAYMENT) accept(SBUF("ignored"), RC_OK);
+    uint8_t marker[1], op[1];
+    if (otxn_param(marker, 1, (uint32_t)"xn_v", 4) != 1 || marker[0] != 2)
+        accept(SBUF("not v2"), RC_OK);
+    if (otxn_field(sender, 20, sfAccount) != 20) rollback(SBUF("sender"), RC_BAD_MEMO);
+    if (otxn_param(op, 1, (uint32_t)"op", 2) != 1 ||
+        ((op[0] > 17 && op[0] != 21) || op[0] == 15 || op[0] == 8))
+        rollback(SBUF("unknown op"), RC_UNKNOWN_OP);
+
+    int operation = op[0];
+    if (operation != 1 && operation != 2 && operation != 21) accept(SBUF("next"), RC_OK);
+    if (operation == 1 && !is_owner_of_hook(sender)) rollback(SBUF("owner only"), RC_NOT_ADMIN);
+    if (operation != 1) payer = sender;
+    int valid = 0;
+    drops = read_payment_amount_drops(&valid);
+    if (!valid) rollback(SBUF("native only"), RC_IOU_REJECTED);
+    uint8_t f[4];
+    if (otxn_field(f, 4, sfFlags) == 4)
+        flags = ((uint32_t)f[0]<<24) | ((uint32_t)f[1]<<16) | ((uint32_t)f[2]<<8) | f[3];
+    if (flags & tfPartialPayment) rollback(SBUF("partial payment"), RC_PARTIAL_PAYMENT);
+
+    llen = read_issuance_label("label", 5, label, sizeof(label), 0xA103);
+    tlen = read_issuance_label("tld", 3, tld, sizeof(tld), 0xA104);
+    if (llen <= 0 || tlen <= 0) rollback(SBUF("bad memo"), RC_BAD_MEMO);
+    if (operation != 21) {
+        int rc = validate_name(label, llen, tld, tlen);
+        if (rc) rollback(SBUF("name invalid"), rc);
+        enforce_short_name_auction(tld, tlen, llen);
+    } else if (llen > 57 || tlen < 2 || tlen > 8) {
+        rollback(SBUF("bad subname length"), RC_BAD_MEMO);
+    }
+    if (operation == 2 || operation == 21) {
+        uint8_t key[32], price[PRICING_LEN];
+        make_pricing_key(key);
+        if (state(price, PRICING_LEN, key, 32) != PRICING_LEN || price[0] != PRICING_VERSION)
+            rollback(SBUF("pricing not set"), RC_PRICING_NOT_SET);
+        int tier = llen < 10 ? llen : 10;
+        uint64_t required = 0;
 #pragma clang loop unroll(full)
-for(int i=0;i<8;i++)required=(required<<8)|pval[1+(tier-1)*8+i];if(drops<required)rollback(SBUF("underpayment"),RC_UNDERPAYMENT);}int hr=parse_hex20_field(m,ml,"recipient",9,destination);if(hr<0)rollback(SBUF("bad recipient"),RC_BAD_MEMO);if(hr==0){
-#pragma clang loop unroll(full)
-for(int i=0;i<20;i++)destination[i]=sender[i];}return do_mint_shared(label,llen,tld,tlen,destination,drops,flags);}
+        for (int i = 0; i < 8; ++i) required = (required << 8) | price[1 + (tier - 1) * 8 + i];
+        if (drops < required) rollback(SBUF("underpayment"), RC_UNDERPAYMENT);
+    }
+    int recipient = parse_hex20_field(0, 0, "recipient", 9, destination);
+    if (recipient < 0) rollback(SBUF("bad recipient"), RC_BAD_MEMO);
+    if (recipient == 0) __builtin_memcpy(destination, sender, 20);
+#ifdef XAHAUNAME_AUCTION_AWARD_PROBE
+mint:
+#endif
+    return do_mint_shared(label, llen, tld, tlen, destination, drops, flags, payer);
+}

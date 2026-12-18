@@ -4,7 +4,7 @@ import {isTransientRpcError} from './errors';
 export interface WalletKitSession {
     getAccount():{address:string;network?:string|{id?:string}}|null;
     getNetwork():{id?:string}|null;
-    signAndSubmit(request:{txJson:Record<string,unknown>;maxFeeDrops?:string}):Promise<{hash?:string}>;
+    signAndSubmit(request:{txJson:Record<string,unknown>;maxFeeDrops?:string}):Promise<{hash?:string;raw?:unknown}>;
 }
 export interface WalletKitSignerOptions {
     network:string;
@@ -13,8 +13,8 @@ export interface WalletKitSignerOptions {
     /** Use wallet-kit only with a manager that enforces the request's maxFeeDrops. Default: sdk. */
     feePreparation?:'sdk'|'wallet-kit';
     /** Durable intent gate, called immediately before dispatching to the wallet manager. Throw to abort. */
-    onSigning?:()=>void;
-    onSubmitted?:(hash:string)=>void;
+    onSigning?:(transactionType:string)=>void;
+    onSubmitted?:(hash:string,engineResult?:string)=>void;
     onValidated?:(result:SignAndSubmitResult)=>void;
 }
 type Rpc={request(request:any):Promise<any>;autofill?:(tx:any)=>Promise<any>};
@@ -66,11 +66,16 @@ export function createWalletKitSigner(manager:WalletKitSession,rpc:Rpc,options:W
         // expiry, including queued-account handling and bounded expiry extensions.
         // Explicit caller values remain exact in both the request and receipt.
         const intent:Record<string,unknown>=structuredClone({...requested,...(prepared.Fee===undefined?{}:{Fee:prepared.Fee})});
-        options.onSigning?.();
+        options.onSigning?.(String(tx.TransactionType));
         const result=await manager.signAndSubmit({txJson:structuredClone(intent),maxFeeDrops:max}),hash=result.hash;
         if(!hash||!/^[A-Fa-f0-9]{64}$/.test(hash))throw new Error('No transaction hash was returned. Check your wallet history before resubmitting.');
-        try{options.onSubmitted?.(hash);}catch{/* Observers must not interrupt receipt verification. */}
-        const receipt=await waitValidated(rpc,hash),actual=receipt.tx_json??receipt;
+        const response=result.raw as {raw?:unknown}|undefined;
+        const raw=(response?.raw??response) as {engine_result?:unknown;firstLedgerSequence?:unknown;lastLedgerSequence?:unknown}|undefined;
+        const min=raw?.firstLedgerSequence,maxLedger=raw?.lastLedgerSequence;
+        const ledgerRange=typeof min==='number'&&typeof maxLedger==='number'&&Number.isSafeInteger(min)&&
+            Number.isSafeInteger(maxLedger)&&min>0&&maxLedger>=min&&maxLedger-min<=1000?{min,max:maxLedger}:undefined;
+        try{options.onSubmitted?.(hash,typeof raw?.engine_result==='string'?raw.engine_result:undefined);}catch{/* Observers must not interrupt receipt verification. */}
+        const receipt=await waitValidated(rpc,hash,{ledgerRange}),actual=receipt.tx_json??receipt;
         const mismatch=()=>Object.assign(new Error('The signed transaction does not match the request.'),{txHash:hash});
         if(typeof actual.Fee!=='string'||!/^\d+$/.test(actual.Fee)||BigInt(actual.Fee)>BigInt(max))throw mismatch();
         if(actual.Account!==address||actual.NetworkID!==options.networkId||actual.TransactionType!==tx.TransactionType)throw mismatch();

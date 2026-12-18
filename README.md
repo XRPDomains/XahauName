@@ -28,7 +28,7 @@ The SDK, indexer and domain manager share network configuration. Network transpo
 
 ## Get started
 
-The domain manager uses `/xahauname-mainnet/` for Mainnet and `/xahauname/` for Testnet. To prefill and check a `.xah` name, open `/xahauname-mainnet/#/find?q=satoshi`. A purchase requires separate wallet approval. See the [hosting guide](web-app/DEPLOY.md) and [network configuration](docs/NETWORKS.md).
+Open the domain manager and use the search box to check a name. For hosting your own copy, see the [hosting guide](web-app/DEPLOY.md) and [network configuration](docs/NETWORKS.md).
 
 Use Node.js 20+ and install from the repository root:
 
@@ -38,7 +38,7 @@ npm run sdk:build
 npm run app:dev
 ```
 
-Open the [domain manager](http://127.0.0.1:5173/). During development it imports SDK source directly. [Static hosting](web-app/DEPLOY.md) is a separate build workflow.
+Open the URL printed by Vite to run the domain manager during development. It imports SDK source directly. See the [static hosting guide](web-app/DEPLOY.md) for production builds.
 
 To integrate an application, follow the [SDK quickstart](packages/sdk/README.md#quickstart). To run a data service, follow the [indexer quickstart](packages/indexer/README.md#quickstart). Hook contributors can start with the [build instructions](hook/README.md#build).
 

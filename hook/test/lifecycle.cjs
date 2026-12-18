@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict'),crypto=require('crypto');
-const root=require('node:path').resolve(__dirname,'../build/current'),active=JSON.parse(fs.readFileSync(require('node:path').resolve(__dirname,'../config/handlers.json')));
+const root=process.env.HOOK_TEST_ARTIFACT_DIR || require('node:path').resolve(__dirname,'../build/current'),active=JSON.parse(fs.readFileSync(require('node:path').resolve(__dirname,'../config/handlers.json')));
 const codec=require('xahau'),addr=require('xahau');
 const metadataBase='https://xrpdomains.xyz/api/nftdomains/metadata/',baseKey=sha=>sha('_uri_base_v1').toString('hex');
 const owner=Buffer.alloc(20,0x11),buyer=Buffer.alloc(20,0x22),sha=b=>crypto.createHash('sha512').update(b).digest().subarray(0,32),id=sha(Buffer.concat([Buffer.from([0,85]),owner,Buffer.from(metadataBase+'alice.xah')])),pkey=Buffer.concat([Buffer.from('pending:'),id.subarray(0,24)]).toString('hex'),rootkey=sha('alice.xah:root').toString('hex');
@@ -206,4 +206,132 @@ test('weak owner burn cleanup does not require an already deleted token slot',()
  const s=claimed(),t=setup('burn',{values:s.values,fields:new Map([[327716,id],[524289,buyer]]),txType:46,nativeReadError:-5,result:0});
  assert.equal(t.invoke('hook',1).text,'burned');assert(!s.values.has(rootkey));
 });
+
+test('an offer failure queues only one refund across repeated callback delivery',()=>{
+    const s=start(),mint=cb(s,s.mint),offer=mint.t.emitted[0];
+    const failed=cb(s,offer,{result:101});
+    assert.equal(failed.r.text,'refund queued');
+    assert.equal(failed.t.emitted.length,1);
+    assert.equal(failed.t.emitted[0].json.TransactionType,'Payment');
+    const before=new Map(s.values);
+    const repeat=cb(s,offer,{result:101});
+    assert.equal(repeat.r.text,'refund pending');
+    assert.equal(repeat.t.emitted.length,0);
+    assert.deepEqual(s.values,before);
+    assert.equal(cb(s,failed.t.emitted[0]).r.text,'refunded');
+    const after=cb(s,offer,{result:101});
+    assert.equal(after.t.emitted.length,0);
+    assert(!s.values.has(pkey));
+});
+
+test('an unrelated offer callback cannot change the tracked purchase or emit a payment',()=>{
+    const s=start(),offer=cb(s,s.mint).t.emitted[0];
+    const before=new Map(s.values);
+    const unrelated={...offer,hash:Buffer.alloc(32,0xee)};
+    for(const result of [0,101]){
+        const response=cb(s,unrelated,{result});
+        assert.equal(response.r.text,'uncorrelated callback');
+        assert.equal(response.t.emitted.length,0);
+        assert.deepEqual(s.values,before);
+    }
+});
+
+test('repeated mint and offer callbacks cannot create a second offer or payment',()=>{
+    const s=start(),mint=cb(s,s.mint),offer=mint.t.emitted[0];
+    assert.equal(offer.json.TransactionType,'URITokenCreateSellOffer');
+    assert.equal(mint.t.emitted.length,1);
+    const repeatMint=cb(s,s.mint);
+    assert.equal(repeatMint.r.text,'offer already queued');
+    assert.equal(repeatMint.t.emitted.length,0);
+    const before=new Map(s.values);
+    for(let i=0;i<2;i++){
+        const response=cb(s,offer);
+        assert.equal(response.r.text,'awaiting claim');
+        assert.equal(response.t.emitted.length,0);
+        assert.deepEqual(s.values,before);
+    }
+});
+
+function referralOffer(purchaseByte, walletLock) {
+    const s=start(),offer=cb(s,s.mint).t.emitted[0], purchase=Buffer.alloc(32,purchaseByte);
+    const key=(tag,value)=>Buffer.concat([Buffer.from(tag+':'),value.subarray(0,28)]).toString('hex');
+    const row=Buffer.alloc(71);
+    row[0]=1; Buffer.alloc(20,0x33).copy(row,1); owner.copy(row,21); buyer.copy(row,41);
+    row.writeUInt16BE(500,61);row.writeBigUInt64BE(1000000n,63);
+    const lockKey=Buffer.concat([Buffer.from('rfw:'),buyer,Buffer.alloc(8)]).toString('hex');
+    s.values.set(key('rbl',id),Buffer.concat([purchase,s.mint.hash]));
+    s.values.set(key('ref',purchase),row);
+    const budgetKey=sha("_referral_budget_v1").toString("hex"), budget=Buffer.alloc(8);
+    budget.writeBigUInt64BE(100000n);
+    s.values.set(budgetKey,budget);
+    if(walletLock)s.values.set(lockKey,walletLock);
+    return {s,offer,purchase,lockKey,budgetKey,payoutKey:key('rpy',purchase)};
+}
+test('a correlated offer pays only once even when the callback repeats or a second purchase uses the same wallet',()=>{
+    const first=referralOffer(0xa1),r=cb(first.s,first.offer),[payout]=r.t.emitted;
+    assert.equal(r.t.emitted.length,1);
+    assert.equal(payout.json.InvoiceID,first.purchase.toString('hex').toUpperCase());
+    assert.equal(payout.json.Destination,addr.encodeAccountID(Buffer.alloc(20,0x33)));
+    assert.equal(payout.json.Amount,'50000');
+    assert.deepEqual(first.s.values.get(first.payoutKey),payout.hash);
+    assert.equal(first.s.values.get(first.budgetKey).readBigUInt64BE(),0n);
+    assert.equal(cb(first.s,first.offer).t.emitted.length,0);
+    const second=referralOffer(0xa2,first.s.values.get(first.lockKey));
+    assert.equal(cb(second.s,second.offer).t.emitted.length,0);
+    assert(!second.s.values.has(second.payoutKey));
+});
+test('failed offer with a referral emits a refund and no commission',()=>{
+    const f=referralOffer(0xa3),r=cb(f.s,f.offer,{result:101});
+    assert.equal(r.t.emitted.length,1);
+    assert.equal(r.t.emitted[0].json.InvoiceID,id.toString('hex').toUpperCase());
+    assert(!f.s.values.has(f.lockKey));
+    assert(!f.s.values.has(f.payoutKey));
+});
+test('failed payout emission reserves the wallet for operator handling and never retries automatically',()=>{
+    const f=referralOffer(0xa4);
+    assert.equal(cb(f.s,f.offer,{failEmit:true}).t.emitted.length,0);
+    assert.deepEqual(f.s.values.get(f.lockKey),f.purchase);
+    assert(!f.s.values.has(f.payoutKey));
+    assert.equal(cb(f.s,f.offer).t.emitted.length,0);
+});
+
+test('referral budget must cover principal and fee allowance before a payout attempt',()=>{
+    const f=referralOffer(0xa5);
+    f.s.values.get(f.budgetKey).writeBigUInt64BE(99999n);
+    const outcome=cb(f.s,f.offer);
+    assert.equal(outcome.r.text,'awaiting claim');
+    assert.equal(outcome.t.emitted.length,0);
+    assert.equal(f.s.values.get(f.budgetKey).readBigUInt64BE(),99999n);
+    assert(!f.s.values.has(f.lockKey));
+    assert(!f.s.values.has(f.payoutKey));
+});
+
+test('a high payout emission fee cannot bypass the dedicated fee cap',()=>{
+    const f=referralOffer(0xa6);
+    const result=cb(f.s,f.offer,{emissionFeeDrops:50001});
+    assert.equal(result.r.text,'awaiting claim');
+    assert.equal(result.t.emitted.length,0);
+    assert.equal(f.s.values.get(f.budgetKey).readBigUInt64BE(),0n);
+    assert.deepEqual(f.s.values.get(f.lockKey),f.purchase);
+    assert(!f.s.values.has(f.payoutKey));
+});
+
+test('an offer failure refunds a delegated purchase to its payer and clears the payer record',()=>{
+    const payer=Buffer.alloc(20,0x44),prices=Buffer.alloc(81);
+    prices[0]=1;
+    for(let i=0;i<10;i++)prices.writeBigUInt64BE(1000000n,1+i*8);
+    const values=new Map([[baseKey(sha),Buffer.from(metadataBase)],[sha('_pricing_v1').toString('hex'),prices]]);
+    const s=chain(2,{recipient:buyer.toString('hex')},{values,sender:payer,drops:1000000});
+    ok(s);
+    const payerKey=Buffer.concat([Buffer.from('pyr:'),id.subarray(0,28)]).toString('hex');
+    assert.deepEqual(values.get(payerKey),payer);
+    const mint=s.all[0].t.emitted[0],offer=cb(s,mint).t.emitted[0];
+    const failed=cb(s,offer,{result:101}),[refund]=failed.t.emitted;
+    assert.equal(failed.r.text,'refund queued');
+    assert.equal(refund.json.Destination,addr.encodeAccountID(payer));
+    assert.equal(refund.json.Amount,'1000000');
+    assert.equal(cb(s,refund).r.text,'refunded');
+    assert(!values.has(payerKey));
+});
+
 fs.writeFileSync(root+'/test-results.json',JSON.stringify(results,null,2)+'\n');console.log(JSON.stringify(results,null,2));if(results.some(x=>!x.pass))process.exitCode=1;

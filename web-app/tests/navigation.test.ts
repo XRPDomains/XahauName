@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {connectedWalletView,parseRoute,routeHash,type AppRoute} from '../src/navigation';
 
-test('connecting from the empty discovery screen opens the wallet collection',()=>{
- assert.equal(connectedWalletView('discover',false),'portfolio');
+test('connecting from the empty discovery screen stays on Find',()=>{
+ assert.equal(connectedWalletView('discover',false),'discover');
  assert.equal(connectedWalletView('portfolio',false),'portfolio');
 });
 test('wallet connection preserves a discovery draft, quote or interrupted checkout',()=>{
@@ -28,4 +28,19 @@ test('shareable routes round-trip screens and profile sections under any hosting
  for(const route of routes){const url=new URL(routeHash(route),'https://example.com/xahauname/');assert.equal(url.pathname,'/xahauname/');assert.deepEqual(parseRoute(url.hash),route);}
  for(const hash of ['#/name/%ZZ','#/name/%3Cscript%3E.xah','#/name/alice.xah/unknown','#/name/a/b.xah','#/name/Alice.xah'])assert.equal(parseRoute(hash),null);
  assert.deepEqual(parseRoute(''),{view:'discover'});
+});
+
+test('Find referral and search parameters round-trip independently',()=>{
+ const route=parseRoute('#/find?q=Example&ref=hello.xah');
+ assert.deepEqual(route,{view:'discover',query:'example',referral:'hello.xah'});
+ assert.equal(routeHash(route!),'#/find?q=example&ref=hello.xah');
+ assert.equal(routeHash(parseRoute('#/find?ref=hello.xah')!),'#/find?ref=hello.xah');
+ assert.deepEqual(parseRoute('#/find?q=example&ref=https%3A%2F%2Fexample.com'),{view:'discover',query:'example'});
+});
+
+test('Find retains the case-sensitive wallet referral independently of the search label',()=>{
+ const wallet='rKMpMYo7yo7Xa4Bqmuf4BQRoeaf9TwkmDZ';
+ const route={view:'discover',query:'some-name',referral:wallet} as const;
+ assert.deepEqual(parseRoute(routeHash(route)),route);
+ assert.deepEqual(parseRoute('#/find?ref=wrong&q=some-name'),{view:'discover',query:'some-name'});
 });

@@ -70,4 +70,57 @@ static int64_t do_set_revenue_destination(const uint8_t *sender)
 
 #pragma clang attribute pop
 
-__attribute__((flatten)) int64_t hook(uint32_t ctx){_g(1,1);uint8_t sender[20];int operation=entry_operation(ctx,sender);const uint8_t*m=0;int ml=0;if(operation==18)return do_set_revenue_destination(sender);switch(operation){case 16:return do_set_uri_base(sender);case 10:return do_set_pricing(m,ml,sender);case 11:return do_tld(1,m,ml,sender);case 12:return do_tld(0,m,ml,sender);case 13:return do_pause(1,sender);case 14:return do_pause(0,sender);default:accept(SBUF("next"),0);}}
+#ifdef XAHAUNAME_AUCTION_PROCEEDS_PROBE
+static __attribute__((noinline)) int64_t original_hook(uint32_t ctx)
+{
+#else
+__attribute__((flatten)) int64_t hook(uint32_t ctx)
+{
+    _g(1,1);
+#endif
+    uint8_t sender[20];
+    int operation = entry_operation(ctx, sender);
+    if (operation == 18) return do_set_revenue_destination(sender);
+    switch (operation) {
+        case 16: return do_set_uri_base(sender);
+        case 10: return do_set_pricing(0, 0, sender);
+        case 11: return do_tld(1, 0, 0, sender);
+        case 12: return do_tld(0, 0, 0, sender);
+        case 13: return do_pause(1, sender);
+        case 14: return do_pause(0, sender);
+        default: accept(SBUF("next"), 0);
+    }
+}
+
+#ifdef XAHAUNAME_AUCTION_PROCEEDS_PROBE
+#include "auction-proceeds-hook.h"
+#ifdef XAHAUNAME_AUCTION_RECOVERY_PROBE
+#include "auction-recovery-hook.h"
+#endif
+
+int64_t hook(uint32_t ctx)
+{
+    _g(1,1);
+    uint8_t op[1];
+    if (ctx == 0 && otxn_type() == ttINVOKE &&
+        otxn_param(op, 1, (uint32_t)"xn_auction_proceeds", 19) == 1 && op[0] == 1)
+        return auction_settle_claim();
+#ifdef XAHAUNAME_AUCTION_RECOVERY_PROBE
+    if (ctx == 0 && otxn_type() == ttINVOKE &&
+        otxn_param(op, 1, (uint32_t)"xn_auction_recovery", 19) == 1 && op[0] == 1)
+        return auction_retry_offer();
+#endif
+    return original_hook(ctx);
+}
+
+#ifdef XAHAUNAME_AUCTION_RECOVERY_PROBE
+int64_t cbak(uint32_t reason)
+{
+    _g(2,1);
+    uint8_t hash[32];
+    if (reason <= 1 && otxn_id(hash, 32, 0) == 32)
+        auction_offer_callback(reason, hash);
+    accept(SBUF("untracked auction recovery callback"), RC_OK);
+}
+#endif
+#endif

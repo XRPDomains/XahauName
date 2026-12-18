@@ -1,6 +1,7 @@
 param(
     [ValidateSet('testnet','mainnet')] [string] $Network = 'testnet',
-    [string] $DeploymentFile
+    [string] $DeploymentFile,
+    [string] $AssetRevision
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,11 +20,14 @@ Push-Location -LiteralPath $appRoot
 try {
     $env:VITE_NETWORK = $Network
     if ($Network -eq 'mainnet') {
-        $env:VITE_DEPLOYMENT_JSON = Get-Content -LiteralPath $DeploymentFile -Raw
+        $env:VITE_DEPLOYMENT_JSON = Get-Content -LiteralPath $DeploymentFile -Raw | ConvertFrom-Json | ConvertTo-Json -Depth 10 -Compress
     } else {
-        $env:VITE_DEPLOYMENT_JSON = ''
+        # Override a local .env mainnet deployment even in Windows PowerShell.
+        $env:VITE_DEPLOYMENT_JSON = 'null'
     }
-    node (Join-Path $PSScriptRoot 'build.mjs') --release-network $Network
+    $buildOptions = @('--release-network', $Network)
+    if ($AssetRevision) { $buildOptions += @('--asset-revision', $AssetRevision) }
+    node (Join-Path $PSScriptRoot 'build.mjs') @buildOptions
     if ($LASTEXITCODE -ne 0) { throw 'Production build failed' }
     $output = Join-Path $appRoot "release/$Network"
     if (!(Test-Path -LiteralPath (Join-Path $output 'index.html'))) { throw 'The release entry point was not created' }

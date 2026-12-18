@@ -13,7 +13,7 @@ try {
   });
 } catch (error) {
   const info = explainError(error);
-  console.log(info.stage, info.code, info.txHash, info.recovery);
+  console.log(info.stage, info.code, info.engineResult, info.txHash, info.recovery);
   // Persist any hash. Choose the next action; do not blindly resubmit.
 }
 ```
@@ -32,7 +32,7 @@ try {
 | `burn`, `refund` | Validated native result and remaining cleanup/settlement state |
 | `confirmation`, `unknown` | Receipt and domain status before any new write |
 
-Recovery values are `reconnect`, `correct-input`, `check-status`, `operator` or `none`. Keep the original error/receipt for diagnostics.
+Recovery values are `reconnect`, `correct-input`, `check-status`, `operator` or `none`. Keep the original error and receipt for diagnostics. Since SDK 0.4.4, `code` can identify the wallet or SDK failure while `engineResult` carries a separate Xahau result, such as `tecUNFUNDED_PAYMENT`.
 
 ## Common SDK codes
 
@@ -43,6 +43,8 @@ Recovery values are `reconnect`, `correct-input`, `check-status`, `operator` or 
 | `INVALID_ARGUMENT`, `BAD_ADDRESS` | Correct the supplied input |
 | `WRONG_NETWORK`, `NO_SIGNER` | Select the intended network/account and recreate the signer |
 | `PRICE_CHANGED` | The approved quote differs from the current price; show a fresh quote and request consent again |
+| `NOT_CLAIMABLE` | Check the current offer status before requesting a signature |
+| `NOT_RECIPIENT` | Connect the designated recipient wallet and refresh the name status |
 | `SIGN_FAILED` | Inspect wallet/request status; do not automatically sign another payment |
 | `OWNERSHIP_MISMATCH`, `CLAIM_NOT_FINALIZED` | Stop ordinary writes and investigate ledger/root consistency |
 | `HOOK_NOT_EXECUTED`, `WRONG_HOOK`, `BAD_STATE` | Expected execution/state could not be verified; inspect configuration and receipt |
@@ -52,7 +54,7 @@ Insufficient balance/reserve and `tecHOOK_REJECTED` are ledger outcomes, not gen
 
 ## Pending, refund and recovery
 
-Use `client.read.getDomain({name})`. `awaitingClaim` means the intended recipient can claim; `pending` means mint/offer processing has not finalized.
+Use `client.read.getDomain({name})`. `awaitingClaim` means the intended recipient can claim; `pending` means mint/offer processing has not finalized. An offer wait timeout calls for checking the name again. A transaction confirmation timeout calls for checking its receipt.
 
 `refundPending` is unresolved tracking, not proof a refund is still running. `registrar.getRefundStatus(name)` reports `notTracked`, `unknown`, `unvalidated`, `failed` or `paid`. Even `paid` does not prove callback cleanup completed. There is no public refund retry operation in this release.
 

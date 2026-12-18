@@ -1,9 +1,10 @@
+import {AuctionModule} from './auction';
 import { decodeAccountID, encodeAccountID } from 'xahau';
-import { pricingKey, pausedKey, revenueDestinationKey, decodePricing, priceForLength, splitDomain, joinDomain, computeUritokenIdFromURI, rootKey, pendingKey, asyncKey, decodeRoot, uriBaseKey, recoveryKey } from './util';
+import { sha512Half, pricingKey, pausedKey, revenueDestinationKey, decodePricing, priceForLength, splitDomain, joinDomain, computeUritokenIdFromURI, rootKey, pendingKey, asyncKey, decodeRoot, uriBaseKey, recoveryKey } from './util';
 import { parameters, domainFields, recipientAddress, recipientBytes, priceBytes, invalid, rejectCustomURI, uriBaseBytes } from './protocol';
 import { domainIdentity, tokenMatchesDomain, domainOfToken } from './identity';
 import type { ClientContext } from './context';
-import type { BuyArgs, RegisterArgs, PriceTable, ReadOptions, WaitOptions, RegistrationStatus } from './types';
+import type { BuyArgs, RegisterArgs, PriceTable, ReadOptions, WaitOptions, RegistrationStatus, SignAndSubmitResult, TxResult } from './types';
 import { fetchMetadata, metadataURL } from './metadata';
 import { XahauNameError, isTransientRpcError } from './errors';
 import {beforeDeadline,positiveMilliseconds} from './deadline';
@@ -69,29 +70,116 @@ export class RegistrarModule {
         return address;
     }
     async buy(args: BuyArgs) {
+        if (typeof args.label==="string"&&args.label.includes(".")) invalid("Use mintSubname for a child name");
         rejectCustomURI(args);
         if(args.expectedPriceDrops!==undefined&&(typeof args.expectedPriceDrops!=='bigint'||args.expectedPriceDrops<0n||args.expectedPriceDrops>0xffffffffffffffffn))
             throw new XahauNameError('Expected price must be an unsigned uint64 drop amount', 'INVALID_ARGUMENT');
         const signer = this.signer(), fields = domainFields(args.label, args.tld);
         if (signer === this.ctx.treasury)
             throw new XahauNameError('Treasury must use register, not self Payment', 'INVALID_ARGUMENT');
+        if(this.ctx.auctionSupported && (await new AuctionModule(this.ctx,true).inspect(joinDomain(args.label,args.tld))).reserved)
+            throw new XahauNameError('Name reserved for auction','AUCTION_REQUIRED');
         const price = await this.getPrice(fields.label.length,{bypassCache:true});
         if(args.expectedPriceDrops!==undefined&&price!==args.expectedPriceDrops)
             throw new XahauNameError('The price changed. Review the new quote before paying.', 'PRICE_CHANGED');
         if (price === 0n)
             throw new XahauNameError('Zero-price buy cannot be sent as a native Payment; use treasury register', 'INVALID_ARGUMENT');
-        return this.ctx.submit({ TransactionType: 'Payment', Destination: this.ctx.treasury, Amount: price.toString(), HookParameters: parameters('buy', { ...fields, ...(args.recipient ? { recipient: recipientBytes(args.recipient) } : {}) }) }, { handler: 'issuance', returns: ['minting'], status: 'pending' });
+        return this.ctx.submit({ TransactionType: 'Payment', Destination: this.ctx.treasury, Amount: price.toString(), HookParameters: parameters('buy', { ...fields, ...(args.recipient ? { recipient: recipientBytes(args.recipient) } : {}), ...(args.referrer ? {referrer:Buffer.from(decodeAccountID(args.referrer))} : {}) }) }, { handler: 'issuance', returns: ['minting'], status: 'pending' });
+    }
+    async mintSubname(parent:string, child:string, expectedPriceDrops?:bigint) {
+        const signer=this.signer();
+        if (signer===this.ctx.treasury) invalid('Subname mint requires a non-treasury parent owner');
+        const {label,tld}=splitDomain(parent);
+        if (label.includes('.')||typeof child!=='string'||child.includes('.')) invalid('Subnames support one level');
+        const fields=domainFields(child+'.'+label,tld);
+        const price=await this.getPrice(fields.label.length,{bypassCache:true});
+        if (expectedPriceDrops!==undefined&&price!==expectedPriceDrops)
+            throw new XahauNameError('The price changed. Review the new quote before paying.','PRICE_CHANGED');
+        if (price===0n) invalid('Subname mint requires a positive payment');
+        return this.ctx.submit({TransactionType:'Payment',Destination:this.ctx.treasury,Amount:price.toString(),
+            HookParameters:parameters('mintSubname',fields)}, {handler:'issuance',returns:['minting'],status:'pending'});
     }
     async register(args: RegisterArgs) {
+        if (typeof args.label==="string"&&args.label.includes('.')) invalid('Use mintSubname for a child name');
         rejectCustomURI(args);
         if (this.signer() !== this.ctx.treasury)
             throw new XahauNameError('Treasury owner required', 'NOT_ADMIN');
         if (!args.recipient)
             invalid('register requires an explicit recipient');
+        if(this.ctx.auctionSupported && (await new AuctionModule(this.ctx,true).inspect(joinDomain(args.label,args.tld))).reserved)
+            throw new XahauNameError('Name reserved for auction','AUCTION_REQUIRED');
         const recipient = recipientAddress(args.recipient), destination = recipientAddress(args.paymentDestination ?? recipient);
         if (destination === this.ctx.treasury)
             invalid('register Payment destination must differ from treasury; provide paymentDestination');
         return this.ctx.submit({ TransactionType: 'Payment', Destination: destination, Amount: '12', HookParameters: parameters('register', { ...domainFields(args.label, args.tld), recipient: recipientBytes(recipient) }) }, { handler: 'issuance', returns: ['minting'], status: 'pending' });
+    }
+    /** Quote captured on purchase, independently of claim or payout status. */
+    async getReferralPurchase(purchaseHash: string, options: ReadOptions = {}) {
+        if (!/^[a-f0-9]{64}$/i.test(purchaseHash)) invalid('Invalid purchase hash');
+        const record=await this.ctx.readState(asyncKey('ref', purchaseHash),options);
+        if (!record) return null;
+        if (record.length!==71 || record[0]!==1) throw new XahauNameError('Invalid referral record', 'BAD_STATE');
+        const basisPoints=record.readUInt16BE(61), priceDrops=record.readBigUInt64BE(63);
+        if (basisPoints<1 || basisPoints>10000 || priceDrops===0n) throw new XahauNameError('Invalid referral quote', 'BAD_STATE');
+        return {purchaseHash:purchaseHash.toUpperCase(),referrer:encodeAccountID(record.subarray(1,21)),
+            payer:encodeAccountID(record.subarray(21,41)), recipient:encodeAccountID(record.subarray(41,61)),
+            basisPoints,priceDrops,commissionDrops:priceDrops*BigInt(basisPoints)/10000n};
+    }
+    /** Verifies a manual payout receipt. Eligibility and duplicate reconciliation are separate operator checks. */
+    async verifyReferralPayout(purchaseHash: string, payoutHash: string, payoutAccount: string) {
+        if (!/^[a-f0-9]{64}$/i.test(payoutHash)) invalid('Invalid payout hash');
+        decodeAccountID(payoutAccount);
+        const purchase=await this.getReferralPurchase(purchaseHash,{bypassCache:true});
+        if (!purchase || purchase.commissionDrops===0n || payoutAccount===purchase.referrer)
+            throw new XahauNameError('No payable referral found for this receipt','BAD_REFERRAL_PAYOUT');
+        const hash=payoutHash.toUpperCase();
+        const receipt=await this.ctx.request({command:'tx',transaction:hash,binary:false});
+        if (receipt?.validated!==true)
+            throw new XahauNameError('Referral payout confirmation is unknown','NOT_VALIDATED',{txHash:hash});
+        const tx=receipt.tx_json??receipt, meta=receipt.meta;
+        const flags=tx.Flags??0, amount=purchase.commissionDrops.toString();
+        const delivered=meta?.delivered_amount??meta?.DeliveredAmount;
+        if (String(receipt.hash??tx.hash??'').toUpperCase()!==hash ||
+            tx.TransactionType!=='Payment' || tx.Account!==payoutAccount || tx.Destination!==purchase.referrer ||
+            typeof tx.InvoiceID!=='string' || tx.InvoiceID.toUpperCase()!==purchase.purchaseHash ||
+            (tx.Amount??tx.DeliverMax)!==amount || !Number.isInteger(flags) || flags<0 || flags>0xffffffff ||
+            (flags&0x00020000)!==0 || tx.SendMax!==undefined || tx.DeliverMin!==undefined || tx.Paths!==undefined ||
+            (delivered!==undefined && delivered!==amount) ||
+            meta?.TransactionResult!=='tesSUCCESS' || !Number.isSafeInteger(receipt.ledger_index) || receipt.ledger_index<1)
+            throw new XahauNameError('Referral payout does not match the validated payment','BAD_REFERRAL_PAYOUT',{txHash:hash});
+        return {...purchase,payoutHash:hash,payoutAccount,payoutLedgerIndex:receipt.ledger_index};
+    }
+    async getReferralRate(options: ReadOptions = {}) {
+        const rate=await this.ctx.readState(sha512Half('_referral_rate_v1').toString('hex').toUpperCase(),options);
+        if (!rate) return 0;
+        if (rate.length!==2 || rate.readUInt16BE() > 10000)
+            throw new XahauNameError('Invalid referral rate', 'BAD_STATE');
+        return rate.readUInt16BE();
+    }
+    async getReferralBudget(options: ReadOptions = {}) {
+        const budget=await this.ctx.readState(sha512Half('_referral_budget_v1').toString('hex').toUpperCase(),options);
+        if (!budget) return 0n;
+        if (budget.length!==8 || budget.readBigUInt64BE()>0x3fffffffffffffffn)
+            throw new XahauNameError('Invalid referral budget','BAD_STATE');
+        return budget.readBigUInt64BE();
+    }
+    async setReferralRate(basisPoints: number, budgetDrops?: bigint) {
+        if (this.signer() !== this.ctx.treasury)
+            throw new XahauNameError('Treasury owner required', 'NOT_ADMIN');
+        if (!Number.isInteger(basisPoints) || basisPoints < 0 || basisPoints > 10000)
+            invalid('Referral rate must be 0–10000 basis points');
+        const rate=Buffer.alloc(2);
+        rate.writeUInt16BE(basisPoints);
+        const fields: Record<string,Buffer>={ref_bps:rate};
+        if (budgetDrops!==undefined) {
+            if (typeof budgetDrops!=='bigint'||budgetDrops<0n||budgetDrops>0x3fffffffffffffffn)
+                invalid('Invalid referral budget in drops');
+            const budget=Buffer.alloc(8);
+            budget.writeBigUInt64BE(budgetDrops);
+            fields.ref_budget=budget;
+        }
+        return this.ctx.submit({TransactionType:'Invoke',HookParameters:parameters('setReferralRate',fields)},
+            {handler:'authorization',returns:['referral rate set']});
     }
     async setPricing(prices: bigint[]) {
         if (this.signer() !== this.ctx.treasury)
@@ -213,7 +301,27 @@ export class RegistrarModule {
             id=journal.subarray(2,34).toString('hex').toUpperCase();
             if(identity.mapped&&id!==identity.id)throw new XahauNameError('Recovery identity changed','BAD_STATE');
         }
-        return this.ctx.submit({TransactionType:'Invoke',...(signer===this.ctx.treasury?{}:{Destination:this.ctx.treasury}),HookParameters:parameters('reconcile',{...fields,token:Buffer.from(id,'hex')})},{handler:'claim',returns:['reconciled']});
+        return this.submitReconciliation(signer, fields, id);
+    }
+    private submitReconciliation(signer: string, fields: ReturnType<typeof domainFields>, tokenId: string) {
+        return this.ctx.submit({TransactionType:'Invoke',...(signer===this.ctx.treasury?{}:{Destination:this.ctx.treasury}),HookParameters:parameters('reconcile',{...fields,token:Buffer.from(tokenId,'hex')})},{handler:'claim',returns:['reconciled']});
+    }
+    /** Explicit, permissionless synchronization for a verified native transfer. */
+    async syncNativeOwner(domain: string) {
+        const before = await this.getRegistrationStatus(domain);
+        if (before.stage === 'claimed')
+            return { state: before, reconciliation: null };
+        if (before.stage !== 'recoveryRequired' || !before.owner || !before.tokenOwner ||
+            before.owner === before.tokenOwner || before.tokenOwner === this.ctx.treasury ||
+            before.recipient || before.refundTxHash)
+            throw new XahauNameError('No verified native ownership change to synchronize', 'OWNERSHIP_MISMATCH', before);
+
+        const { label, tld } = splitDomain(before.domain);
+        const reconciliation = await this.submitReconciliation(this.signer(), domainFields(label, tld), before.uritokenId);
+        const state = await this.getRegistrationStatus(before.domain);
+        if (state.stage !== 'claimed' || state.uritokenId !== before.uritokenId)
+            throw new XahauNameError('Native ownership still requires reconciliation', 'OWNERSHIP_MISMATCH', { reconciliation, state });
+        return { state, reconciliation };
     }
     private async wait(domain: string, stage: 'awaitingClaim' | 'claimed', options: WaitOptions): Promise<RegistrationStatus> {
         const timeout = options.timeoutMs ?? 60000, interval = options.pollIntervalMs ?? 1000;
@@ -239,7 +347,7 @@ export class RegistrarModule {
             if (state?.stage === 'recoveryRequired' || state?.stage === 'refundPending')
                 throw new XahauNameError('Registration requires recovery or refund', 'REGISTRATION_FAILED', state);
             if (Date.now() >= deadline)
-                throw new XahauNameError('Timed out waiting for ' + stage, 'TIMEOUT', state);
+                throw new XahauNameError('Timed out waiting for ' + stage, 'TIMEOUT', {...state, expectedStage:stage});
             await new Promise<void>((resolve, reject) => {
                 const signal = options.signal;
                 const abort = () => {
@@ -268,7 +376,7 @@ export class RegistrarModule {
         if (state.stage !== 'awaitingClaim')
             throw new XahauNameError('No claimable zero-price offer', 'NOT_CLAIMABLE', state);
         if (state.recipient !== signer)
-            throw new XahauNameError('Only the designated recipient can claim', 'NOT_RECIPIENT');
+            throw new XahauNameError('Only the designated recipient can claim', 'NOT_RECIPIENT', state);
         const tx = await this.ctx.submit({ TransactionType: 'URITokenBuy', URITokenID: state.uritokenId, Amount: '0' }, { handler: 'claim', returns: ['claimed', 'transferred'] });
         const final = await this.getRegistrationStatus(domain);
         if (final.stage !== 'claimed' || final.owner !== signer)
@@ -362,13 +470,38 @@ export class RegistrarModule {
         if (!this.ctx.submitNative) throw new XahauNameError('Native submission unavailable', 'UNSUPPORTED');
         return this.ctx.submitNative({TransactionType:'URITokenCancelSellOffer', URITokenID:id});
     }
-    async acceptTransfer(domain: string) {
+    async acceptTransfer(domain: string): Promise<TxResult & { reconciliation?: TxResult }> {
         const signer = this.signer(), status = await this.getRegistrationStatus(domain);
         if (status.stage !== 'claimed') throw new XahauNameError('Domain is not transferable', 'NOT_CLAIMABLE');
         const token = await this.ctx.ledgerObject(status.uritokenId, {ledgerHash:status.ledgerHash, bypassCache:true});
         if (token?.Destination !== signer || token.Amount !== '0' || token.Owner === signer)
             throw new XahauNameError('No free transfer offer for this wallet', 'NOT_RECIPIENT');
-        const tx = await this.ctx.submit({TransactionType:'URITokenBuy', URITokenID:status.uritokenId, Amount:'0'}, {handler:'claim',returns:['transferred']});
+        let tx: TxResult;
+        try {
+            tx = await this.ctx.submit({TransactionType:'URITokenBuy', URITokenID:status.uritokenId, Amount:'0'}, {handler:'claim',returns:['transferred']});
+        } catch (error) {
+            if (!(error instanceof XahauNameError) || error.code !== 'HOOK_NOT_EXECUTED')
+                throw error;
+            const receipt = error.details as (SignAndSubmitResult & Pick<TxResult, 'hookExecutions'>) | undefined;
+            if (receipt?.validated !== true || receipt.engineResult !== 'tesSUCCESS' || !/^[0-9a-f]{64}$/i.test(receipt.txHash))
+                throw error;
+            const current = await this.getRegistrationStatus(domain);
+            if (current.uritokenId !== status.uritokenId || current.tokenOwner !== signer)
+                throw error;
+            let reconciliation: TxResult | null = null;
+            if (current.stage !== 'claimed' || current.owner !== signer) {
+                try {
+                    const synced = await this.syncNativeOwner(domain);
+                    if (synced.state.owner !== signer || synced.state.uritokenId !== status.uritokenId)
+                        throw new XahauNameError('Transfer ownership changed during synchronization', 'OWNERSHIP_MISMATCH', synced.state);
+                    reconciliation = synced.reconciliation;
+                } catch (cause) {
+                    throw new XahauNameError('Transfer is validated but ownership still needs synchronization', 'CLAIM_NOT_FINALIZED', {txHash:receipt.txHash,state:current,cause});
+                }
+            }
+            return {txHash:receipt.txHash,engineResult:receipt.engineResult,hookReturnCode:0,hookReturnString:'',status:'applied',hookExecutions:receipt.hookExecutions,rawMeta:receipt.meta,
+                ...(reconciliation ? {reconciliation} : {})};
+        }
         const final = await this.getRegistrationStatus(domain);
         if (final.stage !== 'claimed' || final.owner !== signer)
             throw new XahauNameError('Transfer ownership not finalized', 'CLAIM_NOT_FINALIZED', {tx,state:final});

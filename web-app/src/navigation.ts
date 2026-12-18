@@ -3,24 +3,39 @@
  *  Only an implicit landing with no view context falls through to the portfolio. */
 export function connectedWalletView(currentView:string,_hasDiscoveryContext:boolean){
  if(currentView==='profile-section')return currentView;
- if(currentView==='discover')return currentView;
+ if(currentView==='discover'||currentView==='auction'||currentView==='admin')return currentView;
  return 'portfolio';
 }
 
 export const profileSections={addresses:'wallet-records',profile:'profile-links',social:'social-records',other:'other-records',records:'custom-records',settings:'advanced'} as const;
 export type ProfileSection=keyof typeof profileSections;
-export type AppRoute={view:'discover';section?:'lookup';query?:string}|{view:'portfolio';section?:'claims'}|{view:'profile-section';name:string;section?:ProfileSection};
+export type AppRoute={view:'admin'}|{view:'auction'}|{view:'discover';section?:'lookup';query?:string;referral?:string}|{view:'portfolio';section?:'claims'}|{view:'profile-section';name:string;section?:ProfileSection};
 export function routeHash(route:AppRoute){
+ if(route.view==='admin')return '#/admin';
+ if(route.view==='auction')return '#/auction';
  if(route.view==='portfolio')return '#/my-names'+(route.section?'/'+route.section:'');
- if(route.view==='discover')return '#/find'+(route.section?'/'+route.section:route.query?'?'+new URLSearchParams({q:route.query}):'');
+ if(route.view==='discover'){
+  if(route.section)return '#/find/'+route.section;
+  const params=new URLSearchParams();
+  if(route.query)params.set('q',route.query);
+  if(route.referral)params.set('ref',route.referral);
+  return '#/find'+(params.size?'?'+params:'');
+ }
  return '#/name/'+encodeURIComponent(route.name)+(route.section?'/'+route.section:'');
 }
 export function parseRoute(hash:string):AppRoute|null{
  if(!hash||hash==='#'||hash==='#/find')return{view:'discover'};
  if(hash.startsWith('#/find?')){
-  const query=new URLSearchParams(hash.slice('#/find?'.length)).get('q')?.trim().toLowerCase();
-  return query&&/^[a-z0-9](?:[a-z0-9-]{0,55}[a-z0-9])?(?:\.xah)?$/.test(query)?{view:'discover',query}:{view:'discover'};
+  const params=new URLSearchParams(hash.slice('#/find?'.length));
+  const query=params.get('q')?.trim().toLowerCase();
+  const referral=params.get('ref')?.trim();
+  return {view:'discover',
+   ...(query&&/^[a-z0-9](?:[a-z0-9-]{0,55}[a-z0-9])?(?:\.xah)?$/.test(query)?{query}:{}),
+   ...(referral&&(/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(referral)||/^[a-z0-9](?:[a-z0-9-]{0,55}[a-z0-9])?\.xah$/.test(referral))?{referral}:{})};
+
  }
+ if(hash==='#/admin')return{view:'admin'};
+ if(hash==='#/auction')return{view:'auction'};
  if(hash==='#/find/lookup')return{view:'discover',section:'lookup'};
  if(hash==='#/my-names')return{view:'portfolio'};
  if(hash==='#/my-names/claims')return{view:'portfolio',section:'claims'};

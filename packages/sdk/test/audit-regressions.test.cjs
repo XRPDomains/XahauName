@@ -1,5 +1,21 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {XahauNameClient,TESTNET,util,waitValidated,encodeAddress}=require('../dist');
+
+test('queued confirmation distinguishes proven expiry from missing ledger history', async () => {
+ const hash='A'.repeat(64);
+ const range={min:100,max:120};
+ for(const searchedAll of [true,false]){
+  let calls=0;
+  const rpc={async request(req){
+   if(req.command==='server_info')return {result:{info:{validated_ledger:{seq:120}}}};
+   assert.equal(req.min_ledger,100);assert.equal(req.max_ledger,120);
+   if(++calls===1)return {result:{validated:false}};
+   throw Object.assign(new Error('Not found'),{data:{error:'txnNotFound',searched_all:searchedAll}});
+  }};
+  await assert.rejects(waitValidated(rpc,hash,{ledgerRange:range,intervalMs:2,timeoutMs:80}),
+    error=>error.txHash===hash&&error.code===(searchedAll?'REQUEST_EXPIRED':'TIMEOUT'));
+ }
+});
 const {beforeDeadline}=require('../dist/deadline');
 const {ReadScheduler}=require('../dist/read-scheduler');
 const {snapshotContext}=require('../dist/read-snapshot');

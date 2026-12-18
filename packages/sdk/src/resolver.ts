@@ -1,5 +1,5 @@
 import {STANDARD_TEXT_KEYS} from "./protocol.generated";
-import { rootKey, addrKey, textKey, primaryOfKey, decodeRoot, splitDomain, joinDomain, recoveryKey, recordsKey, textSlotKey } from './util';
+import { sha512Half, rootKey, addrKey, textKey, primaryOfKey, decodeRoot, splitDomain, joinDomain, recoveryKey, recordsKey, textSlotKey } from './util';
 import { parameters, domainFields, coinBytes, boolBytes, addressBytes, textKeyBytes, textValueBytes, HANDLERS, profilePatchFields, PROFILE_TEXT_KEYS } from './protocol';
 import type { Operation } from './protocol';
 import type { ClientContext } from './context';
@@ -8,7 +8,7 @@ import { XahauNameError } from './errors';
 import { encodeAddress,decodeAddress } from './addresses';
 import {validateProfileValue} from './text-records';
 import {normalizeContentURI,encodeContentHash} from './content';
-import { decodeAccountID } from 'xahau';
+import { decodeAccountID, encodeAccountID } from 'xahau';
 import { domainIdentity, tokenMatchesDomain, domainOfToken } from './identity';
 import {snapshotContext,mapReads} from './read-snapshot';
 import type {OwnedDomainSummary,PortfolioSnapshot} from './types';
@@ -262,6 +262,33 @@ export class ResolverModule {
         if (!signer)
             throw new XahauNameError('Signer required', 'NO_SIGNER');
         return this.ctx.submit({ TransactionType: 'Invoke', ...(signer === this.ctx.treasury ? {} : { Destination: this.ctx.treasury }), HookParameters: parameters(op, fields) }, { handler, returns: [ack] });
+    }
+    /** A parent owner can manage up to four direct subnames, each with a native receiving address. */
+    setSubname(parent: string, child: string, address: string | null) {
+        const {label, tld} = splitDomain(parent);
+        if (!/^[a-z0-9](?:[a-z0-9-]{0,8}[a-z0-9])?$/.test(child))
+            throw new XahauNameError('Subname must contain 1–10 lowercase ASCII letters, digits or internal hyphens', 'INVALID_ARGUMENT');
+        return this.write('setSubname', {...domainFields(label,tld), child:Buffer.from(child),
+            flag:boolBytes(address!==null), ...(address===null?{}:{addr:Buffer.from(decodeAccountID(address))})}, 'subname updated');
+    }
+    async listSubnames(parent: string, options: ReadOptions = {}) {
+        const {label,tld} = splitDomain(parent);
+        const opts = {...options, ledgerHash:options.ledgerHash ?? await this.ctx.ledgerHash()};
+        if (!await this.getOwner(parent, opts)) return [];
+        const key = sha512Half(Buffer.concat([Buffer.from('sub:'),Buffer.from(rootKey(label,tld),'hex')])).toString('hex').toUpperCase();
+        const data = await this.ctx.readState(key, opts);
+        if (!data) return [];
+        if (data[0]!==1 || data.length<32 || data.length>125 || (data.length-1)%31)
+            throw new XahauNameError('Invalid subname state', 'BAD_STATE');
+        const records: {name:string;address:string}[] = [];
+        for (let offset=1; offset<data.length; offset+=31) {
+            const size=data[offset];
+            const child=data.subarray(offset+1,offset+1+size).toString('ascii');
+            if (size<1 || size>10 || !/^[a-z0-9](?:[a-z0-9-]{0,8}[a-z0-9])?$/.test(child))
+                throw new XahauNameError('Invalid subname record', 'BAD_STATE');
+            records.push({name:child+'.'+joinDomain(label,tld),address:encodeAccountID(data.subarray(offset+11,offset+31))});
+        }
+        return records;
     }
     setPrimary(a: SetPrimaryArgs) {
         return this.write('setPrimary', { ...domainFields(a.label, a.tld), flag: boolBytes(a.flag) }, 'primary');

@@ -1,5 +1,5 @@
 import type { Wallet } from 'xahau';
-export type HookHandler = 'authorization' | 'issuance' | 'set-address' | 'clear-address' | 'set-text' | 'clear-text' | 'control' | 'admin' | 'claim' | 'burn' | 'profile';
+export type HookHandler = 'auction' | 'authorization' | 'issuance' | 'set-address' | 'clear-address' | 'set-text' | 'clear-text' | 'control' | 'admin' | 'claim' | 'burn' | 'profile';
 export interface XahauNameConfig {
     wss: string;
     treasury: string;
@@ -63,6 +63,7 @@ export interface PortfolioSnapshot {
     primary:string|null;
 }
 export interface DomainQuote {
+    auctionReserved?:boolean;
     status:RegistrationStatus;
     priceDrops:bigint;
     tldEnabled:boolean;
@@ -161,6 +162,7 @@ export interface LabelTldArgs {
     tld: string;
 }
 export interface BuyArgs extends LabelTldArgs {
+    referrer?: string;
     recipient?: string;
     /** Refuse to prepare a Payment if its price differs from the user's approved quote. */
     expectedPriceDrops?: bigint;

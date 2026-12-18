@@ -1,10 +1,12 @@
 # SDK quickstart
 
-Install the published SDK for an application integration. Use the repository workspace to run the name manager or work with changes newer than the published package.
+Integrate XahauName on Mainnet with `@xahauname/sdk`. Version `0.4.3` and later bundle the verified Mainnet deployment, so selecting `mainnet` is enough to start reading `.xah` names.
 
 ## Find a name in the domain manager
 
-Use `/xahauname-mainnet/` for Mainnet or `/xahauname/` for Testnet. Check the network label before connecting your wallet. A link such as `/xahauname-mainnet/#/find?q=satoshi` fills in `satoshi.xah` and checks availability. Pass a URL-encoded label or full `.xah` name. Buying a name requires your approval in the wallet.
+For wallet approvals and name management, see [Get your first .xah name](getting-started.md).
+
+Open XahauName, check the network label, and use the search box to find a name.
 
 ## Set up
 
@@ -27,7 +29,7 @@ npm run app:dev
 ```ts
 import {XahauNameClient, resolveNetworkConfig} from '@xahauname/sdk';
 
-const config = resolveNetworkConfig({network: 'testnet'});
+const config = resolveNetworkConfig({network: 'mainnet'});
 const client = new XahauNameClient(config);
 try {
   const owner = await client.read.getOwner({name: 'alice.xah'});
@@ -39,6 +41,22 @@ try {
 
 Reads connect on demand. Missing records return `null`; network failures and invalid ownership reject the promise.
 
+## Use a classic browser script
+
+Serve `dist/browser.iife.js` from the npm package alongside your site and load it with a normal `<script>` tag. Then use the read-only resolver:
+
+```js
+const names = XahauNameSDK.createResolver({network: 'mainnet'});
+names.resolve('alice').then(console.log).catch(console.error);
+names.getProfile('alice').then(console.log).catch(console.error);
+```
+
+A profile includes the owner, primary status, decoded address records, text records, avatar, `tokenId`, and `uri`. Call `names.disconnect()` when your integration is done reading.
+
+## Override a deployment after a Hook upgrade
+
+Load the verified public `clientDeployment` JSON only if you need to replace the bundled configuration. Pass the parsed object as `deployment` to `resolveNetworkConfig({network: 'mainnet', deployment})` or `XahauNameSDK.createResolver({network: 'mainnet', deployment})`. The override replaces the complete preset. See [Network & deployment](deployment.md) to verify the installed Hooks.
+
 ## Add a wallet signer
 
 After Wallet Kit connects a wallet to the selected network:
@@ -46,12 +64,13 @@ After Wallet Kit connects a wallet to the selected network:
 ```ts
 import {createWalletKitSigner, XAHAU_NETWORKS} from '@xahauname/sdk';
 
-const network = XAHAU_NETWORKS.testnet;
+const network = XAHAU_NETWORKS.mainnet;
 await client.connect(); // reconnect if the read-only example has disconnected
 const signer = createWalletKitSigner(manager, client.rawClient, {
   network: network.walletKitId,
   networkId: network.networkId,
   maxFeeDrops: '1000000',
+  feePreparation: 'wallet-kit',
 });
 const writer = new XahauNameClient({...config, signer});
 await writer.connect();

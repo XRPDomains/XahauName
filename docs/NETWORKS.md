@@ -8,8 +8,7 @@ All reusable client packages share the SDK's `XAHAU_NETWORKS` and `resolveNetwor
 | NetworkID | 21338 | 21337 |
 | Public WebSocket | `wss://xahau-test.net` | `wss://xahau.network` |
 | Wallet Kit ID | `xahau-testnet` | `xahau-mainnet` |
-| Bundled name-service deployment | Reviewed testnet deployment | Explicit `clientDeployment` required |
-| Domain manager path | `/xahauname/` | `/xahauname-mainnet/` |
+| Bundled name-service deployment | Verified XahauName Testnet | Verified XahauName Mainnet |
 
 Transport values follow the [official Xahau node configuration](https://xahau.network/docs/infrastructure/installing-xahaud/). SLIP-0044 XAH coin type stays **21337 on both networks**; it is not the testnet NetworkID.
 
@@ -23,7 +22,7 @@ The same `config` is accepted by `createIndexer({network: config, storage})`. To
 
 ## Mainnet switch
 
-XahauName is deployed on Xahau Mainnet. Use the public `clientDeployment` verified from the installation receipt to connect the SDK, indexer or domain manager to that deployment. The SDK currently bundles the testnet deployment.
+`resolveNetworkConfig({network: 'mainnet'})` selects the bundled XahauName Mainnet deployment. After a Hook upgrade, use the public `clientDeployment` from the verified installation report as an override until the preset is updated.
 
 ```ts
 const config = resolveNetworkConfig({network: 'mainnet', deployment: {
@@ -34,7 +33,7 @@ const config = resolveNetworkConfig({network: 'mainnet', deployment: {
 }});
 ```
 
-Mainnet without this deployment fails clearly. A testnet manifest with NetworkID 21338 is rejected. The resolver never silently substitutes testnet treasury/namespace/hashes. The published testnet profile remains backward compatible; new code should use the resolver rather than importing `TESTNET_V2`.
+The override replaces the complete deployment. A testnet manifest with NetworkID 21338 is rejected when Mainnet is selected. The Testnet preset remains available through `resolveNetworkConfig({network: 'testnet'})`.
 
 For the local example indexer server:
 

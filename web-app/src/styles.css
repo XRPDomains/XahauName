@@ -799,3 +799,166 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 .identity-actions{margin-top:14px}
 .share-profile{display:inline-flex;align-items:center;gap:6px}
 @media (max-width:640px){.readonly-row{grid-template-columns:1fr;gap:4px;padding:12px 0}.readonly-key{padding-top:0}}
+
+/* ================= Auctions ================= */
+#auction,#admin{--warning:#e8b45a;--warning-bg:rgba(232,180,90,.12)}
+#auction.view{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:20px;align-items:start;padding:0 0 32px}
+.auction-lookup{padding:36px 40px}
+.auction-lookup form{margin-top:22px}
+.auction-lookup form>label{margin-bottom:0}
+.auction-side{display:grid;gap:20px;min-width:0}
+.auction-side .workspace{padding:24px}
+.auction-side .section-heading{margin-bottom:16px;align-items:flex-start}
+.auction-side .section-heading h2{font-size:17px}
+.auction-card:not(:empty){margin-top:28px}
+.auction-card[aria-busy="true"]{pointer-events:none}
+.auction-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.auction-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.auction-name{font-size:clamp(1.7rem,3.2vw,2.3rem);font-weight:700;letter-spacing:-.03em;line-height:1;overflow-wrap:anywhere}
+.auction-name span{color:var(--muted);font-weight:500}
+.auction-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.4;border:1px solid var(--glass-border);background:rgba(255,255,255,.04);color:var(--muted);white-space:nowrap}
+.auction-badge[data-tone="live"]{color:var(--accent-soft);background:var(--tint);border-color:rgba(37,170,225,.3)}
+.auction-badge[data-tone="live"]::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:auction-pulse 1.8s var(--ease) infinite}
+.auction-badge[data-tone="ending"],.auction-badge[data-tone="warning"]{color:var(--warning);background:var(--warning-bg);border-color:rgba(232,180,90,.35)}
+.auction-badge[data-tone="won"]{color:var(--success);background:var(--success-bg);border-color:rgba(95,227,168,.3)}
+.auction-badge[data-tone="upcoming"]{color:var(--ink-soft)}
+@keyframes auction-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.auction-clock{display:grid;justify-items:end;gap:2px}
+.auction-clock span{font-size:12px;color:var(--muted);font-weight:600}
+.auction-clock strong{font-family:var(--font-mono);font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.auction-head.is-ending .auction-clock strong{color:var(--warning)}
+.auction-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:22px 0 0}
+.auction-stats>div{padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--glass-border);min-width:0}
+.auction-stats dt{font-size:12px;color:var(--muted);font-weight:600}
+.auction-stats dd{margin:4px 0 0;font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.auction-stats dd .mono{font-size:.9rem;font-weight:500}
+.you-tag{display:inline-flex;padding:2px 10px;border-radius:999px;background:var(--success-bg);color:var(--success);font-size:.85rem}
+.auction-lead{margin-top:18px;color:var(--ink-soft);max-width:60ch;text-wrap:pretty}
+.auction-status-line{margin-top:14px;font-size:14px;font-weight:600}
+.auction-status-line.is-good{color:var(--success)}
+.auction-note{margin-top:14px;font-size:13px;color:var(--muted)}
+.auction-card .button-row{margin:20px 0 0}
+.auction-bid{margin-top:24px;padding-top:22px;border-top:1px solid var(--glass-border)}
+.amount-row{display:flex;gap:12px;align-items:stretch;margin-top:8px}
+.amount-row .primary{flex-shrink:0}
+.amount-shell{position:relative;display:block;flex:1;min-width:0}
+.amount-shell input{padding-right:58px;font-variant-numeric:tabular-nums}
+.amount-row .amount-shell input{margin:0;font-size:1.15rem;padding-top:13px;padding-bottom:13px}
+.amount-shell>span{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;color:var(--muted);pointer-events:none}
+label .amount-shell{margin-top:8px}
+label .amount-shell input{margin:0}
+.amount-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(255,255,255,.04);border:1px solid var(--glass-border);color:var(--ink-soft);min-height:36px}
+.chip:hover{border-color:var(--glass-border-hi);color:var(--ink)}
+.auction-bid .hint{margin-top:12px;font-size:13px}
+.auction-bid .field-error{margin-top:10px}
+.auction-chain{margin-top:20px;font-size:13px}
+.auction-chain summary{color:var(--muted);cursor:pointer;width:max-content}
+.auction-chain dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin-top:10px}
+.auction-chain dt{color:var(--muted)}
+.auction-chain dd{margin:0;overflow-wrap:anywhere}
+.terms-table{width:100%;border-collapse:collapse;font-size:14px}
+.terms-table th,.terms-table td{text-align:left;padding:10px 0;border-bottom:1px solid var(--glass-border)}
+.terms-table thead th{font-size:12px;color:var(--muted);font-weight:600;padding-top:0}
+.terms-table td{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.terms-table thead th:last-child{text-align:right}
+.terms-table tbody th{font-weight:500;color:var(--ink-soft)}
+.terms-table tr.is-current th,.terms-table tr.is-current td{color:var(--accent-soft)}
+.terms-rules{margin:16px 0 0;padding-left:18px;display:grid;gap:8px;font-size:13px;color:var(--muted)}
+.refund-row{display:grid;gap:14px}
+.refund-balance{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.refund-balance.is-muted{font-size:1rem;font-weight:600;color:var(--muted)}
+.auction-refund .button-row{margin:0}
+
+/* ================= Admin ================= */
+#admin.view{display:grid;gap:20px;padding:0 0 40px}
+.admin-banner{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 24px;border-radius:var(--radius-lg);border:1px solid rgba(232,180,90,.3);background:var(--warning-bg)}
+.admin-banner strong{color:var(--warning)}
+.admin-banner p{margin-top:4px;font-size:14px}
+.admin-overview{padding:28px}
+.admin-overview .section-heading{margin-bottom:20px}
+#registry-account{overflow-wrap:anywhere}
+.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.status-tile{display:grid;gap:4px;align-content:start;padding:16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--glass-border);min-width:0}
+.status-tile>span{font-size:12px;font-weight:600;color:var(--muted)}
+.status-tile strong{font-size:1.1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.status-tile small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.status-tile[data-tone="live"] strong{color:var(--accent-soft)}
+.status-tile[data-tone="warning"] strong{color:var(--warning)}
+.status-tile[data-tone="upcoming"] strong{color:var(--ink-soft)}
+.raw-state{margin-top:18px;font-size:13px}
+.raw-state summary{color:var(--muted);cursor:pointer;width:max-content}
+.raw-state pre{margin-top:10px}
+.admin-panel{display:grid;gap:20px}
+.admin-nav{border:1px solid var(--rule);border-radius:var(--radius-lg);background:var(--surface);position:sticky;top:76px;z-index:5;padding:8px 12px}
+.admin-section{padding:28px;scroll-margin-top:150px}
+.admin-section form+form{margin-top:24px;padding-top:24px;border-top:1px solid var(--glass-border)}
+.admin-section .button-row{margin:20px 0 0}
+.admin-grid{display:grid;gap:16px;margin-top:16px}
+.admin-grid:first-child{margin-top:0}
+.admin-grid.two{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.admin-grid.three{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.admin-grid.four,.admin-grid.price-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.admin-grid label small,.admin-tool small,.length-picker small{display:block;margin-top:6px;font-size:12px;font-weight:500;color:var(--muted)}
+.admin-section form>label{display:block}
+.admin-toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.admin-state{display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-size:15px}
+.length-picker{border:0;padding:0;margin:0}
+.length-picker legend{font-size:.82rem;font-weight:600;color:var(--ink-soft);margin-bottom:10px}
+.length-picker small{width:100%}
+.check-chip{display:inline-flex;margin:0 8px 8px 0;cursor:pointer}
+.check-chip input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.check-chip span{padding:9px 16px;border-radius:999px;border:1px solid var(--rule);background:rgba(255,255,255,.03);font-weight:600;font-size:14px;transition:border-color .15s var(--ease),background .15s var(--ease),color .15s var(--ease)}
+.check-chip input:checked+span{border-color:rgba(37,170,225,.45);background:var(--tint);color:var(--accent-soft)}
+.check-chip input:focus-visible+span{outline:2px solid color-mix(in srgb,var(--accent) 60%,white);outline-offset:2px}
+.policy-preview{margin-top:20px;padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--glass-border);font-size:14px;color:var(--ink-soft);line-height:1.6}
+.policy-preview:empty{display:none}
+.policy-preview.is-error{color:var(--error);border-color:rgba(217,107,107,.35)}
+.tld-list{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.tld-chip{display:inline-flex;align-items:baseline;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--glass-border);background:var(--surface-2);font-weight:700}
+.tld-chip small{font-size:12px;font-weight:600;color:var(--success)}
+.tld-chip[data-enabled="false"]{opacity:.65}
+.tld-chip[data-enabled="false"] small{color:var(--muted)}
+.inline-form{display:grid;grid-template-columns:minmax(0,320px) auto;gap:16px;align-items:end}
+.inline-form .button-row{margin:0}
+.admin-tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.admin-tool{display:grid;gap:14px;align-content:start;padding:20px;border-radius:var(--radius);border:1px solid var(--glass-border);background:rgba(255,255,255,.015)}
+.admin-tool h3{font-size:15px;font-weight:600}
+.admin-tool>button{justify-self:start}
+.admin-tool output:not(:empty){display:grid;gap:4px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.admin-tool output strong{color:var(--ink);font-size:14px}
+.review-dialog{width:min(640px,calc(100vw - 32px));padding:28px;border:1px solid var(--rule);border-radius:var(--radius-lg)}
+.review-dialog #admin-review-account{margin-top:6px;font-size:12px;overflow-wrap:anywhere}
+.review-scroll{margin-top:18px;max-height:50vh;overflow:auto}
+.review-table{width:100%;border-collapse:collapse;font-size:14px}
+.review-table th,.review-table td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--glass-border);vertical-align:top;overflow-wrap:anywhere}
+.review-table thead th{font-size:12px;color:var(--muted);font-weight:600}
+.review-table tbody th{font-weight:500;color:var(--ink-soft)}
+.review-table td{color:var(--muted)}
+.review-table tr.is-changed td:last-child{color:var(--accent-soft);font-weight:700}
+.review-table tr.is-changed td:nth-child(2){text-decoration:line-through;text-decoration-color:rgba(255,255,255,.25)}
+.review-dialog .hint{margin-top:16px;font-size:13px}
+.review-dialog .button-row{margin:20px 0 0;justify-content:flex-end}
+
+@media (max-width:960px){
+ #auction.view{grid-template-columns:minmax(0,1fr)}
+ .auction-side{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+}
+@media (max-width:640px){
+ .auction-lookup{padding:24px 20px}
+ .auction-side .workspace,.admin-overview,.admin-section{padding:20px}
+ .auction-head{align-items:flex-start}
+ .auction-clock{justify-items:start}
+ .amount-row{flex-direction:column}
+ .amount-row .primary{width:100%}
+ .auction-stats{grid-template-columns:1fr 1fr}
+ .auction-stats>div:last-child:nth-child(odd){grid-column:1/-1}
+ .admin-banner{flex-direction:column;align-items:stretch}
+ .admin-nav{top:64px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ .admin-nav a{white-space:nowrap}
+ .inline-form{grid-template-columns:1fr}
+ .status-grid{grid-template-columns:1fr 1fr}
+ .review-dialog{padding:22px 18px}
+ .review-dialog .button-row button{flex:1}
+}
+@media (prefers-reduced-motion:reduce){.auction-badge[data-tone="live"]::before{animation:none}}

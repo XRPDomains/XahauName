@@ -1,21 +1,24 @@
 import {resolveNetworkConfig, XAHAU_NETWORKS, type NetworkName, type NetworkOptions} from '../../packages/sdk/src/networks';
+import {AUCTION_TESTNET} from '../../packages/sdk/src/auction-testnet';
 import {TESTNET} from '../../packages/sdk/src/deployments';
 import type {HookHandler} from '../../packages/sdk/src/types';
-import handlers from '../../hook/config/handlers.json';
+import {physicalOrder} from '../../packages/sdk/src/auction';
 
 export function resolveAppDeployment(options:NetworkOptions){
     const config=resolveNetworkConfig(options);
     if(options.network!=='mainnet')return config;
     const hashes=config.hookHashes;
-    if(options.deployment?.expectedNetworkId!==XAHAU_NETWORKS.mainnet.networkId||config.treasury===TESTNET.treasury||
-        !hashes||Object.keys(hashes).length!==handlers.length||handlers.some(handler=>!Object.hasOwn(hashes,handler))||
+    let handlers;
+    try {handlers=physicalOrder(hashes);} catch {throw new Error('Mainnet DApp requires a verified deployment with all ten distinct Hook hashes');}
+    if(options.deployment?.expectedNetworkId!==XAHAU_NETWORKS.mainnet.networkId||[TESTNET.treasury,AUCTION_TESTNET.treasury].includes(config.treasury)||
+        !handlers||!hashes||Object.keys(hashes).length!==handlers.length||handlers.some(handler=>!Object.hasOwn(hashes,handler))||
         new Set(Object.values(hashes)).size!==handlers.length)
         throw new Error('Mainnet DApp requires a verified deployment with all ten distinct Hook hashes');
     return {...config,expectedHookOrder:handlers as HookHandler[]};
 }
 
 const network = (import.meta.env?.VITE_NETWORK ?? 'testnet') as NetworkName;
-const deployment = import.meta.env?.VITE_DEPLOYMENT_JSON
+const deployment = import.meta.env?.VITE_AUCTION_TESTNET==='1' ? AUCTION_TESTNET : import.meta.env?.VITE_DEPLOYMENT_JSON
     ? JSON.parse(import.meta.env.VITE_DEPLOYMENT_JSON) as NetworkOptions['deployment'] : undefined;
 export const DEPLOYMENT = resolveAppDeployment({network, deployment, wss: import.meta.env?.VITE_WSS || undefined});
 export const CHAIN = XAHAU_NETWORKS[network];

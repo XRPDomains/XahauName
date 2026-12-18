@@ -62,7 +62,8 @@ test('static packaging hook emits every Docs file without an application build',
 test('SPEC, raw operation tables and result types come from canonical source files',()=>{
  const spec=readFileSync(new URL('../../docs/SPEC.md',import.meta.url),'utf8');
  const protocol=files.get('protocol/index.html')!,raw=files.get('hook/index.html')!,types=files.get('functions/index.html')!;
- assert(protocol.includes('Version 0.3.0'));assert(protocol.includes('Domain authorization checks both root owner and native URIToken owner'));
+ assert(protocol.includes('native wire marker 2'));assert(protocol.includes('Xahau Mainnet uses NetworkID 21337'));
+ assert(protocol.includes('Domain authorization checks both root owner and native URIToken owner'));
  assert(protocol.includes('/blob/main/docs/SPEC.md'));assert(!protocol.includes('/site/../'));
  assert(protocol.includes('https://github.com/XRPDomains/XahauName/blob/main/docs/review/'));
  assert(spec.includes('## 9. Return codes'));assert(raw.includes('id="operation-table"'));assert(raw.includes('reconcile'));

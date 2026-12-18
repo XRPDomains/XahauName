@@ -1,4 +1,4 @@
-export type NotificationTone='waiting'|'success'|'warning'|'error';
+export type NotificationTone='info'|'waiting'|'success'|'warning'|'error';
 export type NotificationAction={label:string;run:()=>void};
 /** One application notification, updated in place with gentle phase transitions. */
 export function createNotifications(){
@@ -27,12 +27,12 @@ export function createNotifications(){
    const apply=()=>{
    fadeTimer=undefined;root.dataset.tone=next;
    card.setAttribute('role',next==='error'?'alert':'status');card.setAttribute('aria-live',next==='error'?'assertive':'polite');card.setAttribute('aria-atomic','true');
-   title.textContent={waiting:'In progress',success:'Completed',warning:'Needs attention',error:'Action not completed'}[next];message.textContent=text;
+   title.textContent={info:'Information',waiting:'In progress',success:'Completed',warning:'Needs attention',error:'Action not completed'}[next];message.textContent=text;
    const actionButton=root.querySelector<HTMLButtonElement>('.app-toast-action')!;actionButton.hidden=!action;actionButton.disabled=false;actionButton.textContent=action?.label??'';actionButton.onclick=action?()=>{actionButton.disabled=true;action.run();}:null;
-   icon.innerHTML=next==='waiting'?'<span class="app-toast-spinner"></span>':`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${next==='success'?'<path d="m5 12 4 4L19 6"/>':next==='error'?'<path d="m6 6 12 12M18 6 6 18"/>':'<path d="M12 5v8m0 4h.01"/>'}</svg>`;
+   icon.innerHTML=next==='waiting'?'<span class="app-toast-spinner"></span>':`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${next==='success'?'<path d="m5 12 4 4L19 6"/>':next==='error'?'<path d="m6 6 12 12M18 6 6 18"/>':next==='info'?'<path d="M12 6h.01M12 11v7"/>':'<path d="M12 5v8m0 4h.01"/>'}</svg>`;
    root.hidden=false;root.classList.remove('is-leaving');content.tabIndex=content.scrollHeight>content.clientHeight?0:-1;schedule();
    };
-   if(!root.hidden&&!reducedMotion()){root.classList.add('is-leaving');fadeTimer=setTimeout(apply,180);}else apply();
+   apply();
   },
   clearWaiting(){if(tone==='waiting')dismiss();},
   dismiss,

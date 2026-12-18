@@ -16,9 +16,14 @@ export function explainError(error: unknown): ErrorExplanation {
     const e = (error && typeof error === 'object' ? error : {message: String(error)}) as any;
     const details = e.details ?? e.data ?? {};
     const failure = details.failure ?? {};
-    const engine = details.engineResult ?? details.tx?.engineResult ?? details.engine_result ?? e.data?.engine_result;
-    const code = e.code ?? engine ?? details.error;
-    const txHash = e.txHash ?? details.txHash ?? details.tx?.txHash ?? details.hash ?? details.providerHash;
+    const sources = [details, e.data, e, e.cause?.details, e.cause?.data, e.cause];
+    const engine = sources.flatMap(source => [source?.engineResult, source?.tx?.engineResult,
+        source?.engine_result, source?.code, source?.status])
+        .find(value => typeof value === 'string' && /^(?:tes|tec|tef|tel|tem|ter)[A-Z0-9_]+$/.test(value));
+    const code = e.code ?? engine ?? details.error ?? e.cause?.code;
+    const ledgerCode = engine && engine !== 'tesSUCCESS' ? engine : code;
+    const txHash = sources.flatMap(source => [source?.txHash, source?.tx?.txHash, source?.hash, source?.providerHash])
+        .find(value => typeof value === 'string' && /^[a-f0-9]{64}$/i.test(value));
     const text = String(failure.returnString ?? e.message ?? '');
     const result: ErrorExplanation = {
         title: 'Action not completed',
@@ -41,9 +46,13 @@ export function explainError(error: unknown): ErrorExplanation {
             return set('Connection lost — check transaction status', 'The ledger connection is unavailable. Reconnect, then check this transaction before trying the action again. Do not send another purchase payment.', 'confirmation', 'check-status');
         return set('Unable to connect to Xahau', 'Could not load on-chain data. Please try again.', 'connection', 'reconnect');
     }
+    if (code === 'TIMEOUT' && details.expectedStage === 'awaitingClaim')
+        return set('Claim offer still pending', 'The ledger has not shown a claimable offer yet. Check the name status again before accepting. Do not send another payment.', 'offer', 'check-status');
+    if (code === 'REQUEST_EXPIRED' && txHash)
+        return set('Transaction expired', 'This transaction did not validate before its ledger deadline. Refresh the name status before starting a new request.', 'confirmation', 'check-status');
     if (['NOT_VALIDATED', 'TIMEOUT', 'ABORTED'].includes(String(code)) || /confirmation.*(unknown|still)|check the hash/i.test(text))
         return set('Confirmation pending', 'Confirmation is still unknown. Refresh the transaction or domain status; do not send another purchase payment.', 'confirmation', 'check-status');
-    if (code === 'SIGN_FAILED') {
+    if (code === 'SIGN_FAILED' && (!engine || engine === 'tesSUCCESS')) {
         if(txHash || details.outcomeUnknown === true || details.providerRequestId)
             return set('Wallet result needs checking', 'The wallet result could not be verified. Check the transaction or wallet request status before trying again. Do not send another purchase payment.', 'wallet', 'check-status');
         if(/Xahau verification failed: Signed fields changed: LastLedgerSequence$/.test(text))
@@ -53,14 +62,24 @@ export function explainError(error: unknown): ErrorExplanation {
     if (String(code) === '4001' || ['ACTION_REJECTED','SIGN_REJECTED','CONNECTION_REJECTED'].includes(String(code)) || /user (rejected|declined|cancelled)|request (rejected|declined) by/i.test(text))
         return set('Wallet request declined', 'The wallet request was declined. If purchase was already confirmed, use Claim domain later; do not buy again.', 'wallet', 'none');
     if (code === 'PRICE_CHANGED') return set('Price changed', 'Review the updated price before approving a payment.', 'validation', 'correct-input');
-    if (code === 'telINSUF_FEE_P')
+    if (ledgerCode === 'telINSUF_FEE_P')
         return set('Network fee is too low', 'Refresh the network fee before approving this action. If it was already submitted, check its transaction status first.', 'ledger', 'correct-input');
-    if (['tecUNFUNDED_PAYMENT', 'tecUNFUNDED', 'tecINSUFFICIENT_FUNDS', 'terINSUF_FEE_B', 'tecINSUFF_FEE', 'tecINSUFFICIENT_RESERVE', 'tecINSUF_RESERVE_OFFER', 'tecINSUF_RESERVE'].includes(String(code)))
+    if (['tecUNFUNDED_PAYMENT', 'tecUNFUNDED', 'tecINSUFFICIENT_FUNDS', 'terINSUF_FEE_B', 'tecINSUFF_FEE', 'tecINSUFFICIENT_RESERVE', 'tecINSUF_RESERVE_OFFER', 'tecINSUF_RESERVE'].includes(String(ledgerCode)))
         return set('Not enough available XAH', 'Your wallet needs enough XAH for this action, network fees and the ledger reserve. Add XAH on the selected network, then refresh the action status before trying again.', 'ledger', 'correct-input');
+    if (['tecNO_OFFER', 'tecNO_TARGET'].includes(String(ledgerCode)))
+        return set('Offer or recipient unavailable', 'Refresh the name and its incoming offers. Check that the recipient wallet is active on this network.', 'ledger', 'check-status');
+    if (['tefPAST_SEQ', 'terPRE_SEQ', 'tefMAX_LEDGER'].includes(String(ledgerCode)))
+        return set('Wallet transaction expired or out of sequence', 'Check whether the transaction was confirmed, then refresh the name and wallet before requesting another signature.', 'ledger', 'check-status');
+    if (code === 'PRICING_NOT_SET')
+        return set('Pricing is not configured', 'Registration pricing must be configured by the name service operator.', 'validation', 'operator');
+    if (code === 'HISTORY_LIMIT')
+        return set('Incoming offer history incomplete', 'This RPC could not provide the full offer history. Check the name directly or use an archival RPC.', 'connection', 'check-status');
     if (code === 'actNotFound')
         return set('Wallet is not funded', 'Fund this wallet on the selected Xahau network, then refresh its balance.', 'ledger', 'correct-input');
     if (['NO_SIGNER', 'NOT_CONNECTED', 'WRONG_NETWORK', 'NETWORK_MISMATCH', 'NETWORK_NOT_SUPPORTED'].includes(String(code)) || /switch your wallet|incorrect NetworkID|account has changed|incorrect signing account/i.test(text))
         return set('Check your wallet', 'Connect the intended wallet on the configured Xahau network before continuing.', 'wallet', 'correct-input');
+    if (code === 'INVALID_REQUEST' && /^Prepared fee is invalid, below estimate, or exceeds maxFeeDrops$/i.test(text))
+        return set('Transaction fee could not be approved', 'The fee estimate may have changed or exceeded the app’s fee limit. Refresh and try again when fees are lower.', 'wallet', 'check-status');
     if (/fee exceeds|fee.*configured limit/i.test(text))
         return set('Network fee exceeds limit', 'The requested network fee exceeds the configured safety limit. Refresh the fee estimate before signing.', 'wallet', 'correct-input');
     if (typeof code === 'number') {
@@ -101,11 +120,17 @@ export function explainError(error: unknown): ErrorExplanation {
         return set('Domain needs recovery', 'Native token ownership and domain state could not be reconciled. Do not pay again; contact the operator with the transaction hash.', 'claim', 'operator');
     if (['HOOK_NOT_EXECUTED', 'BAD_METADATA', 'BAD_STATE', 'WRONG_HOOK'].includes(String(code)))
         return set('Domain state could not be verified', 'The application could not verify the expected domain state or hook result. Refresh status and contact the operator if it persists.', 'confirmation', 'check-status');
-    if (['INVALID_ARGUMENT', 'INVALID_CONTENT_URI', 'INVALID_CONTENT_HASH', 'BAD_ADDRESS', 'NOT_RECIPIENT', 'NOT_CLAIMABLE', 'UNSUPPORTED_OPERATION'].includes(String(code)) || /^(Invalid |Enter |Use |The confirmation |Only |Signer required|No profile)/.test(text))
+    if (code === 'NOT_CLAIMABLE')
+        return set('Claim offer unavailable', 'No active claim offer was verified on the ledger. Check the name status before signing. Do not send another payment.', 'offer', 'check-status');
+    if (code === 'NOT_RECIPIENT')
+        return set('Connect the recipient wallet', 'Only the designated recipient can accept this offer. Switch wallets and refresh the name status.', 'claim', 'correct-input');
+    if (['INVALID_ARGUMENT', 'INVALID_CONTENT_URI', 'INVALID_CONTENT_HASH', 'BAD_ADDRESS', 'UNSUPPORTED_OPERATION'].includes(String(code)) || /^(Invalid |Enter |Use |The confirmation |Only |Signer required|No profile)/.test(text))
         return set('Check the form', text, 'validation', 'correct-input');
-    if (['tecNO_ENTRY', 'tecEXPIRED', 'tecNO_PERMISSION'].includes(String(code)))
+    if (['tecNO_ENTRY', 'tecEXPIRED', 'tecNO_PERMISSION'].includes(String(ledgerCode)))
         return set('Offer is no longer available', 'The offer or permission may have changed. Refresh the domain and incoming offers before continuing.', 'ledger', 'check-status');
     if (code === 'tecHOOK_REJECTED' || engine === 'tecHOOK_REJECTED')
         return set('Name service rejected the transaction', 'Check the name status before trying again. If the reason still is not shown, contact support with the transaction hash from Activity.', 'ledger', 'check-status');
+    if (engine && engine !== 'tesSUCCESS')
+        return set('Ledger did not accept the transaction', 'Check the name and transaction status before trying again. Activity shows the ledger result.', 'ledger', 'check-status');
     return result;
 }

@@ -129,6 +129,14 @@ static int hex_nibble(uint8_t c)
     return -1;
 }
 
+static int make_subnames_key(uint8_t *out, const uint8_t *root)
+{
+    uint8_t payload[36];
+    payload[0] = 's'; payload[1] = 'u'; payload[2] = 'b'; payload[3] = ':';
+    for (int i = 0; GUARD(33), i < 32; i++) payload[4+i] = root[i];
+    return util_sha512h(out, 32, payload, sizeof(payload)) == 32;
+}
+
 int make_root_key(uint8_t *out32,
                   const uint8_t *label, int llen,
                   const uint8_t *tld,   int tlen)
@@ -830,7 +838,7 @@ static int bytes_equal(const uint8_t *a, const uint8_t *b, int len)
 
 static int emit_stage(int kind, const uint8_t *uri, int uri_len,
                       const uint8_t *id, const uint8_t *destination,
-                      uint64_t drops, uint8_t *hash)
+                      uint64_t drops, uint8_t *hash, uint64_t max_fee)
 {
     if (uri_len < 0 || uri_len > TOKEN_URI_MAX || drops > 0x3FFFFFFFFFFFFFFFULL) return RC_EMIT_FAIL;
     uint8_t tx[512], account[20];
@@ -842,7 +850,11 @@ static int emit_stage(int kind, const uint8_t *uri, int uri_len,
     tx[p++] = 0x22; tx[p++] = 0; tx[p++] = 0; tx[p++] = 0;
     // Burnable keeps the issuer strong for Remit/Buy validation; burn.c
     // denies issuer-originated burn unless it is also the native Owner.
+#ifdef XAHAUNAME_NATIVE_OWNER_BURN_PROBE
+    tx[p++] = 0;
+#else
     tx[p++] = kind == ttURITOKEN_MINT ? 1 : 0;
+#endif
     tx[p++] = 0x24; tx[p++] = 0; tx[p++] = 0; tx[p++] = 0; tx[p++] = 0;
     tx[p++] = 0x20; tx[p++] = 26;
     uint32_t fls = (uint32_t)seq + 1, lls = (uint32_t)seq + 5;
@@ -883,7 +895,7 @@ static int emit_stage(int kind, const uint8_t *uri, int uri_len,
     if (dl <= 0 || dl > (int)sizeof(tx) - p) return RC_EMIT_FAIL;
     p += dl;
     int64_t fee = etxn_fee_base(tx, p);
-    if (fee < 0 || (uint64_t)fee > 0x3FFFFFFFFFFFFFFFULL) return RC_EMIT_FAIL;
+    if (fee < 0 || (uint64_t)fee > max_fee) return RC_EMIT_FAIL;
     uint64_t encoded_fee = 0x4000000000000000ULL | (uint64_t)fee;
 #pragma clang loop unroll(full)
     for (int i = 0; i < 8; i++) tx[fee_off + i] = encoded_fee >> (56 - 8 * i);
@@ -895,7 +907,7 @@ static int emit_correlated(int kind, const uint8_t *uri, int uri_len,
                            const char *tag)
 {
     uint8_t hash[32], key[32];
-    if (emit_stage(kind, uri, uri_len, id, dest, drops, hash) != RC_OK) return RC_EMIT_FAIL;
+    if (emit_stage(kind, uri, uri_len, id, dest, drops, hash, 0x3FFFFFFFFFFFFFFFULL) != RC_OK) return RC_EMIT_FAIL;
     async_key(key, tag, id);
     return state_set(hash, 32, key, 32) == 32 ? RC_OK : RC_EMIT_FAIL;
 }
@@ -1037,7 +1049,7 @@ static int lifecycle_update(const uint8_t *id, const uint8_t *owner, int repair)
         if(state_set(zero,0,ik,32)<0)rollback(SBUF("index clear"),RC_STATE_ERR);
     }
     make_label_of_key(lk,id);
-    if(!had_root&&(!clear_pending(id)||!erase_async("mnt",id)||!erase_async("ofr",id)))rollback(SBUF("pending clear"),RC_STATE_ERR);
+    if(!had_root&&(!clear_pending(id)||!erase_async("mnt",id)||!erase_async("ofr",id)||!erase_async("pyr",id)))rollback(SBUF("pending clear"),RC_STATE_ERR);
     if(owner) {
         RECOVERY_COPY(root,owner,20); root[20]=0;
         if(!had_root) {
@@ -1051,6 +1063,9 @@ static int lifecycle_update(const uint8_t *id, const uint8_t *owner, int repair)
         make_uri_key(lk,id);
         if(state_set(name,n,lk,32)!=n)rollback(SBUF("reverse write"),RC_STATE_ERR);
     } else {
+        uint8_t subnames[32];
+        if (!make_subnames_key(subnames, rk) || state_set(zero, 0, subnames, 32) < 0)
+            rollback(SBUF("subnames clear"), RC_STATE_ERR);
         if(state_set(zero,0,rk,32)<0||state_set(zero,0,lk,32)<0)rollback(SBUF("root clear"),RC_STATE_ERR);
         make_uri_key(lk,id);
         if(state_set(zero,0,lk,32)<0||state_set(zero,0,tk,32)<0)rollback(SBUF("identity clear"),RC_STATE_ERR);
@@ -1134,10 +1149,13 @@ static int64_t lifecycle_dispatch(uint32_t ctx){
     uint8_t id[32], owner[20]; int repair=0, live=1;
     if(tt==95)return reject_domain_remit();
     if(tt==ttINVOKE&&ctx==0){
-        uint8_t v[1],op[1],keylet[34]={0,85},issuer[20],account[20];
+        uint8_t v[1],op[1],keylet[34],issuer[20],account[20];
         if(otxn_param(v,1,(uint32_t)"xn_v",4)!=1||v[0]!=2||otxn_param(op,1,(uint32_t)"op",2)!=1||op[0]!=17)accept(SBUF("next"),0);
         if(otxn_param(id,32,(uint32_t)"token",5)!=32)rollback(SBUF("recovery token"),RC_BAD_MEMO);
-        COPY_TX_FIXED(keylet+2,id,32);
+        keylet[0]=0; keylet[1]=85;
+#pragma clang loop unroll(full)
+        for (int i = 0; i < 8; ++i)
+            ((xn_word *)(keylet + 2))[i].value = ((const xn_word *)id)[i].value;
         int64_t slot=slot_set(keylet,34,20);
         if(slot==DOESNT_EXIST)live=0;
         else {
@@ -1157,12 +1175,23 @@ static int64_t lifecycle_dispatch(uint32_t ctx){
     if(repair)accept(SBUF("reconciled"),0);
     if(result==3)accept(SBUF("burned"),0);
     if(result==2)accept(SBUF("transferred"),0);
-    if(result==1)accept(SBUF("claimed"),0);
+    if(result==1){
+#ifdef XAHAUNAME_AUCTION_CLAIM_WITNESS
+        uint8_t key[32], witness[33];
+        async_key(key, "acw", id);
+        if (state(witness, sizeof(witness), key, 32) == sizeof(witness) && witness[0] == 0) {
+            witness[0] = 1;
+            if (state_set(witness, sizeof(witness), key, 32) != sizeof(witness))
+                rollback(SBUF("auction claim witness write"), RC_STATE_ERR);
+        }
+#endif
+        accept(SBUF("claimed"),0);
+    }
     accept(SBUF("not ours"),0);
     return 0;
 }
 
 // Shared entry policy for record, profile, control and admin handlers.
 static int entry_operation(uint32_t ctx,uint8_t *sender) {
-    int64_t tt=otxn_type();if(tt!=ttPAYMENT&&tt!=ttINVOKE)accept(SBUF("ignored"),0);if(ctx!=0)accept(SBUF("weak ignored"),0);uint8_t marker[1];if(otxn_param(marker,1,(uint32_t)"xn_v",4)!=1||marker[0]!=2)accept(SBUF("not v2"),0);if(otxn_field(sender,20,sfAccount)!=20)rollback(SBUF("sender"),RC_BAD_MEMO);uint8_t op[1];if(otxn_param(op,1,(uint32_t)"op",2)!=1||(op[0]>18||op[0]==15||op[0]==8))rollback(SBUF("unknown op"),RC_UNKNOWN_OP);return op[0];
+    int64_t tt=otxn_type();if(tt!=ttPAYMENT&&tt!=ttINVOKE)accept(SBUF("ignored"),0);if(ctx!=0)accept(SBUF("weak ignored"),0);uint8_t marker[1];if(otxn_param(marker,1,(uint32_t)"xn_v",4)!=1||marker[0]!=2)accept(SBUF("not v2"),0);if(otxn_field(sender,20,sfAccount)!=20)rollback(SBUF("sender"),RC_BAD_MEMO);uint8_t op[1];if(otxn_param(op,1,(uint32_t)"op",2)!=1||(op[0]>21||op[0]==15||op[0]==8))rollback(SBUF("unknown op"),RC_UNKNOWN_OP);return op[0];
 }

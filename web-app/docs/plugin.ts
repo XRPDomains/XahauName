@@ -1,3 +1,4 @@
+import {AUCTION_TESTNET} from '../../packages/sdk/src/auction-testnet';
 import type {Plugin,ResolvedConfig} from 'vite';
 import {createDocsFiles,docsContentDirectory,docsReferenceFiles,type DocsOptions} from './site';
 
@@ -6,7 +7,7 @@ export function docsPlugin():Plugin{
  const files=()=>cache??=createDocsFiles(options);
  return{
   name:'xahauname-static-docs',
-  configResolved(config:ResolvedConfig){options={network:config.env.VITE_NETWORK??'testnet',wss:config.env.VITE_WSS||undefined,deployment:config.env.VITE_DEPLOYMENT_JSON?JSON.parse(config.env.VITE_DEPLOYMENT_JSON):undefined};},
+  configResolved(config:ResolvedConfig){options={network:config.env.VITE_NETWORK??'testnet',wss:config.env.VITE_WSS||undefined,deployment:config.env.VITE_AUCTION_TESTNET==='1'?AUCTION_TESTNET:config.env.VITE_DEPLOYMENT_JSON?JSON.parse(config.env.VITE_DEPLOYMENT_JSON):undefined};},
   configureServer(server){
    server.watcher.add([docsContentDirectory,...docsReferenceFiles]);
    const normalize=(path:string)=>path.replace(/\\/g,'/');

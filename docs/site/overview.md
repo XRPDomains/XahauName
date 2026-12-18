@@ -13,6 +13,8 @@ The SDK reads the ledger and prepares wallet-signed transactions. A website, met
 
 Start with the [SDK quickstart](quickstart.md), then choose [reads](read.md) or [writes](write.md).
 
+Using the domain manager? Start with [Get your first .xah name](getting-started.md).
+
 ## Why this design
 
 | Strength | Practical trade-off |
@@ -24,6 +26,6 @@ Start with the [SDK quickstart](quickstart.md), then choose [reads](read.md) or 
 
 ## Scope of this release
 
-This is a developer-facing testnet release. Use test XAH and the configured testnet deployment. Mainnet requires a separate deployment and configuration.
+XahauName runs on Xahau Mainnet. Integrations can select Mainnet in the SDK to use its bundled deployment. For development and wallet testing, use Testnet with test XAH. See [network and deployment](deployment.md).
 
 The system is on-chain, but **not every dependency is immutable**: treasury controls upgrades and administrative settings; HTTPS metadata can change. Read the [on-chain model](on-chain.md) before integrating.

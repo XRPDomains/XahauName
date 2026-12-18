@@ -23,7 +23,7 @@ test('SDK recovers concurrent disconnected reads once and preserves the pinned l
  rpc.isConnected=()=>connected;rpc.connect=async()=>{connects++;await new Promise(resolve=>setTimeout(resolve,5));connected=true;rpc.networkID=TESTNET.expectedNetworkId;};
  rpc.request=(async(request:any)=>{
   if(!connected)throw disconnected();
-  if(request.command==='account_objects'){verifications++;return{result:{account_objects:[{Hooks:Object.values(TESTNET.hookHashes!).map(HookHash=>({Hook:{HookHash}}))}]}};}
+  if(request.command==='account_objects'){verifications++;return{result:{validated:true,account:TESTNET.treasury,account_objects:[{Hooks:Object.values(TESTNET.hookHashes!).map(HookHash=>({Hook:{HookHash}}))}]}};}
   reads++;assert.equal(request.ledger_hash,'AB'.repeat(32));return{result:{node:{HookStateData:'1234'}}};
  }) as any;
  const values=await Promise.all([client.readState('CD'.repeat(32),{ledgerHash:'AB'.repeat(32)}),client.readState('EF'.repeat(32),{ledgerHash:'AB'.repeat(32)})]);
@@ -45,7 +45,7 @@ test('a disconnected write reconnects before signing but never repeats an uncert
  const client=new XahauNameClient({...TESTNET}),rpc=client.rawClient;let connected=false,connects=0,signatures=0;
  const hash='CD'.repeat(32);
  rpc.isConnected=()=>connected;rpc.connect=async()=>{connected=true;connects++;rpc.networkID=TESTNET.expectedNetworkId;};
- rpc.request=(async()=>({result:{account_objects:[{Hooks:Object.values(TESTNET.hookHashes!).map(HookHash=>({Hook:{HookHash}}))}]}})) as any;
+ rpc.request=(async()=>({result:{validated:true,account:TESTNET.treasury,account_objects:[{Hooks:Object.values(TESTNET.hookHashes!).map(HookHash=>({Hook:{HookHash}}))}]}})) as any;
  client.setSigner({address:Wallet.generate().classicAddress,signAndSubmit:async()=>{signatures++;throw Object.assign(disconnected(),{txHash:hash});}});
  await assert.rejects(client.submit({TransactionType:'Invoke'},{handler:'profile',returns:[0]} as any),(error:any)=>error.txHash===hash);
  assert.equal(connects,1);assert.equal(signatures,1);

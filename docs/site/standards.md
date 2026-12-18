@@ -1,6 +1,6 @@
 # Standards & limits
 
-XNIPs define XahauName's naming, records and identity conventions. They are **project specifications in Draft status**, not official Xahau network standards or a claim of full ENS compatibility.
+XNIPs are XahauName project specifications in **Draft status**. They define names, records and wallet identity.
 
 ## Current conventions
 

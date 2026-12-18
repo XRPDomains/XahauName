@@ -1,0 +1,140 @@
+import type {AuctionPolicy,PriceTable} from '@xahauname/sdk';
+import {XAHAU_EPOCH,xah,parseXah,formatDuration,ledgerDate} from './auction';
+import {escapeHTML as esc} from './views';
+
+const PRICE_TIERS=['1','2','3','4','5','6','7','8','9','10+'] as const;
+const xahField=(name:string,label:string,hint='')=>`<label>${label}<span class="amount-shell"><input name="${name}" inputmode="decimal" autocomplete="off" required><span aria-hidden="true">XAH</span></span>${hint?`<small>${hint}</small>`:''}</label>`;
+const minutesField=(name:string,label:string)=>`<label>${label}<span class="amount-shell"><input name="${name}" inputmode="decimal" autocomplete="off" required><span aria-hidden="true">min</span></span></label>`;
+const section=(id:string,title:string,intro:string,body:string)=>`<section id="${id}" class="workspace admin-section" aria-labelledby="${id}-heading"><div class="section-heading"><div><h2 id="${id}-heading">${title}</h2><p class="muted">${intro}</p></div></div>${body}</section>`;
+
+export const policyFields=`<fieldset class="length-picker"><legend>Lengths open for new rounds</legend>${[1,2,3,4].map(n=>`<label class="check-chip"><input type="checkbox" name="length" value="${n}"><span>${n} char${n>1?'s':''}</span></label>`).join('')}<small>Clear all to stop new rounds. Running rounds keep their terms.</small></fieldset>
+<div class="admin-grid two"><label>Campaign opens<input name="opensAt" type="datetime-local" required></label><label>Campaign closes<input name="closesAt" type="datetime-local" required></label></div>
+<div class="admin-grid four">${[1,2,3,4].map(n=>xahField('opening'+n,`Opening · ${n} char${n>1?'s':''}`)).join('')}</div>
+<div class="admin-grid two">${xahField('increment','Minimum raise')}<label>Or percentage raise<span class="amount-shell"><input name="incrementPct" inputmode="decimal" autocomplete="off" required><span aria-hidden="true">%</span></span><small>Whichever is larger applies.</small></label></div>
+<div class="admin-grid three">${minutesField('duration','Round length')}${minutesField('extensionWindow','Extension window')}${minutesField('maxExtension','Maximum extension')}</div>
+<p id="auction-policy-preview" class="policy-preview" aria-live="polite"></p>`;
+
+export const adminMarkup=`
+<section id="admin" class="view" hidden aria-label="Registry administration">
+ <div id="admin-readonly" class="admin-banner" hidden><div><strong>Read-only view</strong><p class="muted">Connect the registry wallet to change settings.</p></div><button id="admin-connect" type="button" class="primary">Connect wallet</button></div>
+ <section class="workspace admin-overview" aria-labelledby="admin-overview-heading">
+  <div class="section-heading"><div><h2 id="admin-overview-heading">Registry</h2><p id="registry-account" class="muted mono"></p></div><div class="collection-tools"><span id="admin-ledger" class="hint" role="status"></span><button id="read-settings" type="button" class="subtle icon-btn" aria-label="Refresh settings"><span aria-hidden="true">↻</span></button></div></div>
+  <div id="admin-status" class="status-grid">${Array.from({length:6},()=>'<div class="status-tile"><span class="skeleton skel-line" style="width:60%"></span><span class="skeleton skel-line" style="width:80%;height:18px"></span></div>').join('')}</div>
+  <details class="raw-state"><summary>Raw state</summary><pre id="registry-settings" aria-live="polite"></pre></details>
+ </section>
+ <div id="admin-panel" class="admin-panel" hidden>
+  <nav class="record-nav admin-nav" aria-label="Admin sections"><a href="#admin-registration">Registration</a><a href="#admin-pricing-section">Pricing</a><a href="#admin-revenue-section">Revenue</a><a href="#admin-tld-section">TLDs</a><a href="#admin-auction-section">Auctions</a><a href="#admin-tools">Tools</a></nav>
+  ${section('admin-registration','Registration','Pause stops new registrations. Existing names are unaffected.',`<div class="admin-toggle"><p id="admin-registration-state" class="admin-state">—</p><button id="admin-pause" type="button" class="subtle">Pause registration</button></div>`)}
+  ${section('admin-pricing-section','Pricing','Price per name, by label length.',`<form id="admin-pricing"><div class="admin-grid price-grid">${PRICE_TIERS.map((tier,i)=>xahField('p'+i,`${tier} char${tier==='1'?'':'s'}`)).join('')}</div><div class="button-row"><button class="primary">Review pricing</button></div></form>`)}
+  ${section('admin-revenue-section','Revenue & referrals','Where payments go, and what referrers earn.',`<form id="admin-revenue"><label>Revenue destination<input name="destination" placeholder="r… (leave empty to keep revenue in the treasury)" autocomplete="off" spellcheck="false"></label><div class="button-row"><button class="primary">Review destination</button></div></form>
+   <form id="admin-referral" class="admin-subform"><div class="admin-grid two"><label>Referral rate<span class="amount-shell"><input name="rate" inputmode="decimal" autocomplete="off" required><span aria-hidden="true">%</span></span><small>Share of each registration price paid to the referrer.</small></label>${xahField('budget','Referral budget','Total available for referral payouts.')}</div><div class="button-row"><button class="primary">Review referrals</button></div></form>`)}
+  ${section('admin-tld-section','Name endings','Endings people can register under.',`<div id="admin-tld-list" class="tld-list"></div><form id="admin-tld" class="inline-form"><label>Ending<input name="tld" placeholder="xah" required pattern="[a-z0-9-]{1,16}" autocomplete="off" spellcheck="false"></label><div class="button-row"><button name="add" class="primary">Add ending</button><button name="remove" class="subtle danger">Remove ending</button></div></form>`)}
+  ${section('admin-auction-section','Auction policy','Campaign window, opening prices and bidding rules for short names.',`<form id="auction-settings">${policyFields}<div class="button-row"><button class="primary">Review auction policy</button></div></form>`)}
+  <section id="admin-tools" class="workspace admin-section" aria-labelledby="admin-tools-heading"><div class="section-heading"><div><h2 id="admin-tools-heading">Tools</h2><p class="muted">One-off registry actions.</p></div></div>
+   <div class="admin-tools-grid">
+    <form id="admin-preview" class="admin-tool"><h3>Inspect a name</h3><label>Name<input name="name" required placeholder="abc.xah" autocomplete="off" spellcheck="false"></label><button class="subtle">Check name</button><output aria-live="polite"></output></form>
+    <form id="register-form" class="admin-tool"><h3>Register for a wallet</h3><label>Name<input name="domain" required placeholder="example.xah" autocomplete="off" spellcheck="false"></label><label>Recipient wallet<input name="recipient" required placeholder="r…" autocomplete="off" spellcheck="false"></label><button class="primary">Register for recipient</button></form>
+    <form id="admin-reset" class="admin-tool"><h3>Reset a profile</h3><label>Name<input name="name" required placeholder="example.xah" autocomplete="off" spellcheck="false"></label><small>Clears every record on the name.</small><button class="subtle danger">Reset profile</button></form>
+    <form id="uribase-form" class="admin-tool"><h3>Metadata URI base</h3><label>Base for future mints<input name="base" value="https://xrpdomains.xyz/api/nftdomains/metadata/" required type="url"></label><button class="subtle">Update URI base</button></form>
+   </div>
+  </section>
+ </div>
+ <dialog id="admin-review" class="review-dialog" aria-labelledby="admin-review-title"><div class="dialog-heading"><h2 id="admin-review-title">Review change</h2></div><p id="admin-review-account" class="muted mono"></p><div class="review-scroll"><table class="review-table"><thead><tr><th scope="col">Setting</th><th scope="col">Current</th><th scope="col">New</th></tr></thead><tbody id="admin-review-rows"></tbody></table></div><p class="hint">Your wallet will ask you to sign one transaction.</p><div class="button-row"><button type="button" class="subtle" id="admin-review-cancel">Cancel</button><button type="button" class="primary" id="admin-review-confirm">Sign and submit</button></div></dialog>
+</section>`;
+
+/* ---------- unit conversions ---------- */
+const pad=(n:number)=>String(n).padStart(2,'0');
+export function toLocalInput(ledgerSeconds:string|bigint){const d=ledgerDate(ledgerSeconds);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+export function fromLocalInput(value:string,label:string){const ms=new Date(value).getTime();if(!value||!Number.isFinite(ms))throw new Error(`Choose a date and time for ${label}.`);return String(Math.floor(ms/1000)-XAHAU_EPOCH);}
+export function requireXah(raw:string,label:string,allowZero=false){const v=raw.trim();if(allowZero&&/^0+(\.0+)?$/.test(v))return 0n;const drops=parseXah(v);if(drops===null)throw new Error(`Enter ${label} in XAH (up to 6 decimals).`);return drops;}
+function requireNumber(raw:string,label:string,max=Infinity){const n=Number(raw.trim());if(!raw.trim()||!Number.isFinite(n)||n<0||n>max)throw new Error(`Enter a valid ${label}.`);return n;}
+const minutes=(seconds:number)=>String(+(seconds/60).toFixed(2));
+
+/* ---------- auction policy ---------- */
+export function readDraft(data:FormData):AuctionPolicy{
+  const v=(name:string)=>String(data.get(name)??'');
+  return {
+    lengthMask:data.getAll('length').reduce<number>((mask,n)=>mask|(1<<(Number(n)-1)),0),
+    opensAt:fromLocalInput(v('opensAt'),'campaign opens'),closesAt:fromLocalInput(v('closesAt'),'campaign closes'),
+    openingDrops:[1,2,3,4].map(n=>String(requireXah(v('opening'+n),`the ${n}-character opening price`))),
+    incrementDrops:String(requireXah(v('increment'),'the minimum raise')),
+    incrementBps:Math.round(requireNumber(v('incrementPct'),'percentage raise (0–100)',100)*100),
+    duration:Math.round(requireNumber(v('duration'),'round length')*60),
+    extensionWindow:Math.round(requireNumber(v('extensionWindow'),'extension window')*60),
+    maxExtension:Math.round(requireNumber(v('maxExtension'),'maximum extension')*60),
+  };
+}
+export function fillDraft(form:HTMLFormElement,p:AuctionPolicy){
+  const set=(name:string,value:string)=>{const input=form.querySelector<HTMLInputElement>(`[name="${name}"]`);if(input)input.value=value;};
+  form.querySelectorAll<HTMLInputElement>('input[name="length"]').forEach(input=>{input.checked=!!(p.lengthMask&(1<<(Number(input.value)-1)));});
+  set('opensAt',toLocalInput(p.opensAt));set('closesAt',toLocalInput(p.closesAt));
+  p.openingDrops.forEach((d,i)=>set('opening'+(i+1),xah(d,false)));
+  set('increment',xah(p.incrementDrops,false));set('incrementPct',String(p.incrementBps/100));
+  set('duration',minutes(p.duration));set('extensionWindow',minutes(p.extensionWindow));set('maxExtension',minutes(p.maxExtension));
+}
+export function policyPreview(p:AuctionPolicy){
+  const lengths=[1,2,3,4].filter(n=>p.lengthMask&(1<<(n-1)));
+  if(!lengths.length)return 'No lengths selected: new rounds stop. Running rounds keep their terms.';
+  const opening=lengths.map(n=>`${n}-char ${xah(p.openingDrops[n-1])}`).join(', ');
+  return `Opens ${ledgerDate(p.opensAt).toLocaleString()} · closes ${ledgerDate(p.closesAt).toLocaleString()}. Opening prices: ${opening}. Rounds last ${formatDuration(p.duration)}; each bid beats the leader by ${xah(p.incrementDrops)} or ${p.incrementBps/100}%, whichever is more; a bid in the final ${formatDuration(p.extensionWindow)} extends the round, up to ${formatDuration(p.maxExtension)}.`;
+}
+/** Readable lines for the review dialog. */
+export function policyRows(p:AuctionPolicy|null):[string,string][]{
+  if(!p)return [['Policy','Not configured']];
+  return [
+    ['Lengths',[1,2,3,4].filter(n=>p.lengthMask&(1<<(n-1))).map(n=>n+' char').join(', ')||'None'],
+    ['Opens',ledgerDate(p.opensAt).toLocaleString()],['Closes',ledgerDate(p.closesAt).toLocaleString()],
+    ...[1,2,3,4].map(n=>[`Opening · ${n} char`,xah(p.openingDrops[n-1])] as [string,string]),
+    ['Minimum raise',xah(p.incrementDrops)],['Percentage raise',p.incrementBps/100+'%'],
+    ['Round length',formatDuration(p.duration)],['Extension window',formatDuration(p.extensionWindow)],['Maximum extension',formatDuration(p.maxExtension)],
+  ];
+}
+
+/* ---------- pricing ---------- */
+export function pricingList(table:PriceTable|null){return PRICE_TIERS.map(t=>table?.prices[t]??null);}
+export function fillPricing(form:HTMLFormElement,table:PriceTable|null){pricingList(table).forEach((d,i)=>{const input=form.querySelector<HTMLInputElement>(`[name="p${i}"]`);if(input)input.value=d===null?'':xah(d,false);});}
+export function readPricing(data:FormData){return PRICE_TIERS.map((t,i)=>requireXah(String(data.get('p'+i)??''),`the ${t}-character price`,true));}
+export const priceTierLabels=PRICE_TIERS.map(t=>t+' char'+(t==='1'?'':'s'));
+
+/* ---------- overview ---------- */
+export interface RegistrySettings{
+  ledger:string;now:bigint|null;paused:boolean;pricing:PriceTable|null;revenue:string|null;uriBase:string|null;
+  referralBps:number;referralBudget:bigint;auction:AuctionPolicy|null|'Unsupported';tlds:{tld:string;enabled:boolean}[];
+}
+const tile=(label:string,value:string,detail='',tone='')=>`<div class="status-tile"${tone?` data-tone="${tone}"`:''}><span>${label}</span><strong>${value}</strong>${detail?`<small>${detail}</small>`:''}</div>`;
+const shortAddr=(s:string)=>s.length>16?s.slice(0,6)+'…'+s.slice(-6):s;
+export function statusTiles(s:RegistrySettings,treasury:string){
+  const prices=pricingList(s.pricing).filter((d):d is bigint=>d!==null);
+  const lo=prices.length?prices.reduce((a,b)=>a<b?a:b):null,hi=prices.length?prices.reduce((a,b)=>a>b?a:b):null;
+  const a=s.auction;
+  const auctionState=a==='Unsupported'?['Not deployed','','neutral']:!a?['Not configured','','neutral']:!a.lengthMask?['Stopped','No lengths open','neutral']:
+    s.now!==null&&s.now<BigInt(a.opensAt)?['Upcoming','Opens '+ledgerDate(a.opensAt).toLocaleDateString(),'upcoming']:
+    s.now!==null&&s.now>=BigInt(a.closesAt)?['Closed','Closed '+ledgerDate(a.closesAt).toLocaleDateString(),'neutral']:
+    ['Open','Until '+ledgerDate(a.closesAt).toLocaleDateString(),'live'];
+  let uriHost='Not set';try{if(s.uriBase)uriHost=new URL(s.uriBase).host;}catch{uriHost=s.uriBase??'Not set';}
+  return [
+    tile('Registration',s.paused?'Paused':'Live','',s.paused?'warning':'live'),
+    tile('Pricing',lo===null?'Not set':lo===hi?xah(lo):`${xah(lo!,false)} – ${xah(hi!)}`,s.pricing?'10 length tiers':''),
+    tile('Revenue to',esc(s.revenue&&s.revenue!==treasury?shortAddr(s.revenue):'Treasury')),
+    tile('Referrals',s.referralBps?`${(s.referralBps/100).toLocaleString('en-US',{maximumFractionDigits:2})}%`:'Off',s.referralBps||s.referralBudget?'Budget '+xah(s.referralBudget):''),
+    tile('Auctions',auctionState[0],esc(auctionState[1]),auctionState[2]),
+    tile('Endings',esc(s.tlds.filter(t=>t.enabled).map(t=>'.'+t.tld).join(' ')||'None'),'Metadata · '+esc(uriHost)),
+  ].join('');
+}
+export function tldChips(tlds:{tld:string;enabled:boolean}[]){
+  return tlds.map(t=>`<span class="tld-chip" data-enabled="${t.enabled}">.${esc(t.tld)}<small>${t.enabled?'Enabled':'Disabled'}</small></span>`).join('')||'<p class="muted">No endings found.</p>';
+}
+
+/* ---------- review dialog ---------- */
+export function reviewChange(title:string,account:string,rows:[string,string,string][]):Promise<boolean>{
+  const dialog=document.querySelector<HTMLDialogElement>('#admin-review')!;
+  dialog.querySelector('#admin-review-title')!.textContent=title;
+  dialog.querySelector('#admin-review-account')!.textContent=account;
+  dialog.querySelector('#admin-review-rows')!.innerHTML=rows.map(([k,a,b])=>`<tr${a!==b?' class="is-changed"':''}><th scope="row">${esc(k)}</th><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
+  return new Promise(resolve=>{
+    const confirm=dialog.querySelector<HTMLButtonElement>('#admin-review-confirm')!,cancel=dialog.querySelector<HTMLButtonElement>('#admin-review-cancel')!;
+    const done=(ok:boolean)=>{confirm.onclick=null;cancel.onclick=null;dialog.onclose=null;if(dialog.open)dialog.close();resolve(ok);};
+    confirm.onclick=()=>done(true);cancel.onclick=()=>done(false);dialog.onclose=()=>done(false);
+    dialog.showModal();confirm.focus();
+  });
+}

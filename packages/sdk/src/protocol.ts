@@ -5,7 +5,7 @@ export {OPERATIONS,LEGACY_PROFILE_TEXT_KEYS,PROFILE_TEXT_KEYS} from "./protocol.
 import {OPERATIONS,LEGACY_PROFILE_TEXT_KEYS,PROFILE_TEXT_KEYS} from "./protocol.generated";
 export type Operation = keyof typeof OPERATIONS;
 export const HANDLERS: Record<Operation, HookHandler> = {
-    noop: 'control', register: 'issuance', buy: 'issuance', setPrimary: 'control', setAddr: 'set-address', clearAddr: 'set-address', setText: 'set-text', clearText: 'clear-text', lock: 'control', reset: 'control', setPricing: 'admin', addTld: 'admin', removeTld: 'admin', pause: 'admin', unpause: 'admin', setURIBase: 'admin', reconcile: 'claim', setRevenueDestination: 'admin'
+    noop: 'control', register: 'issuance', buy: 'issuance', setPrimary: 'control', setAddr: 'set-address', clearAddr: 'set-address', setText: 'set-text', clearText: 'clear-text', lock: 'control', reset: 'control', setPricing: 'admin', addTld: 'admin', removeTld: 'admin', pause: 'admin', unpause: 'admin', setURIBase: 'admin', reconcile: 'claim', setRevenueDestination: 'admin', setSubname: 'set-address', setReferralRate: 'authorization', mintSubname: 'issuance'
 };
 
 export function uriBaseBytes(value: string): Buffer {
@@ -38,9 +38,11 @@ export function domainFields(label: string, tld: string) {
         invalid('label/tld must be strings');
     label = label.toLowerCase();
     tld = tld.toLowerCase();
-    if (!/^[a-z0-9](?:[a-z0-9-]{0,55}[a-z0-9])?$/.test(label))
-        invalid('label must contain 1..57 ASCII letters, digits or internal hyphens');
-    if (['xahau', 'treasury', 'admin', 'root', 'www'].includes(label))
+    const labels=label.split('.');
+    if (labels.length>2 || label.length>57 ||
+        labels.some(part=>!/^[a-z0-9](?:[a-z0-9-]{0,55}[a-z0-9])?$/.test(part)))
+        invalid('Use one or two valid ASCII labels, up to 57 characters in total');
+    if (labels.some(part=>['xahau', 'treasury', 'admin', 'root', 'www'].includes(part)))
         invalid('This label is reserved by the protocol');
     if (!/^[a-z0-9]{2,8}$/.test(tld))
         invalid('tld must contain 2..8 ASCII letters or digits');

@@ -1,6 +1,8 @@
 import type {ClientContext} from './context';
 import type {RefundStatus, RegistrationStatus} from './types';
 import {XahauNameError} from './errors';
+import {encodeAccountID} from 'xahau';
+import {asyncKey} from './util';
 
 /** Explicit diagnostic read; never authorizes another payment or changes registration state. */
 export async function readRefundStatus(ctx:ClientContext,status:RegistrationStatus):Promise<RefundStatus> {
@@ -10,6 +12,9 @@ export async function readRefundStatus(ctx:ClientContext,status:RegistrationStat
     Object.assign(result,{transactionHash:status.refundTxHash,recipient:status.recipient,amountDrops:status.amountDrops,
         state:'unknown',recovery:'operator'});
     if(!status.recipient||status.amountDrops===undefined)return {...result,reason:'missingPending'};
+    const payer=await ctx.readState(asyncKey('pyr',status.uritokenId),{ledgerHash:status.ledgerHash,bypassCache:true});
+    if (payer && payer.length!==20) throw new XahauNameError('Invalid refund payer record','BAD_STATE');
+    if (payer) result.recipient=encodeAccountID(payer);
     let receipt;
     try {receipt=await ctx.request({command:'tx',transaction:status.refundTxHash,binary:false});}
     catch(error:any){
@@ -22,7 +27,7 @@ export async function readRefundStatus(ctx:ClientContext,status:RegistrationStat
     const tx=receipt.tx_json??receipt,meta=receipt.meta;
     const invalid=()=>new XahauNameError('Refund receipt does not match tracked payment','BAD_RPC_RESPONSE');
     if(String(receipt.hash??tx.hash??'').toUpperCase()!==status.refundTxHash || tx.TransactionType!=='Payment' ||
-        tx.Account!==ctx.treasury || tx.Destination!==status.recipient || tx.InvoiceID!==status.uritokenId ||
+        tx.Account!==ctx.treasury || tx.Destination!==result.recipient || tx.InvoiceID!==status.uritokenId ||
         tx.Amount!==status.amountDrops.toString() || tx.Sequence!==0 || (tx.Flags!==undefined&&tx.Flags!==0) || !tx.EmitDetails ||
         typeof tx.EmitDetails!=='object' || Array.isArray(tx.EmitDetails) ||
         !Number.isSafeInteger(receipt.ledger_index) || receipt.ledger_index<1 ||

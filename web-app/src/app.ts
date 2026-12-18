@@ -1,10 +1,12 @@
+import {auctionDomain,auctionState,renderAuctionCard,renderAuctionSkeleton,renderAuctionTerms,startCountdowns,parseXah,xah,labelLength,XAHAU_EPOCH,type AuctionFacts,type AuctionState} from './auction';
 import {createRecentNames,defaultNameFilters,nameLengthRange,isNewName,selectOwnedNames,type NameFilters} from './names-collection';
 import {connectedWalletView,parseRoute,routeHash,profileSections,type AppRoute,type ProfileSection} from './navigation';
 import {nameCopy} from './ui-text';
 import {appMarkup} from './app-markup';
 import {createAiRecommend} from './ai-recommend';
 import {ActivityHistory} from './activity';
-import {XahauNameClient, createWalletKitRpcTransport, util, explainError as explainSdkError, normalizeDomainInput, type PortfolioSnapshot, type ProfileTextKey, type FullProfile, type RefundStatus, type RegistrationStatus, type TxResult} from '@xahauname/sdk';
+import {readDraft,fillDraft,policyPreview,policyRows,fillPricing,readPricing,pricingList,priceTierLabels,statusTiles,tldChips,reviewChange,requireXah,type RegistrySettings} from './admin-policy';
+import {encodeAuctionPolicy,XahauNameClient, createWalletKitRpcTransport, util, explainError as explainSdkError, normalizeDomainInput, type PortfolioSnapshot, type ProfileTextKey, type FullProfile, type RefundStatus, type RegistrationStatus, type TxResult} from '@xahauname/sdk';
 import {evaluateProfileEdit} from './profile-editor';
 import {resolveTransferRecipient,createTransferRecipientPreview,type TransferRecipient} from './transfer-recipient';
 import {assertNetwork,createWalletSigner,MAX_FEE} from './wallet-signer';
@@ -13,6 +15,7 @@ import {XAMAN_CLIENT_ID,DEPLOYMENT,CHAIN} from './config';
 import {NETWORKS,PROFILE_FIELDS,networkName,encodeAddress,decodeAddress,SOCIAL_KEYS,PROMOTED_TEXT_KEYS,CONTENTHASH_KEY,normalizeSocial,socialNetwork,validateContenthash,contenthashGateway} from './records';
 import {fetchMetadata,metadataURL,mediaURL} from './metadata';
 import {purchaseThenClaim} from './purchase';
+import {decodeAccountID} from 'xahau';
 import {applyRegistrationPrimary,type PrimaryOutcome} from './registration-primary';
 import {connectThenPurchase} from './purchase-connection';
 import {checkoutFromLedger,checkoutActions,canRetryDeclinedPayment,isUnstartedPurchase,isConfirmedFailure,definitiveWalletDecline,createPurchaseJournal,readRegistrationRefund,registrationFailureMessage,type CheckoutState,type PurchaseHint} from './registration-progress';
@@ -147,8 +150,9 @@ function registrationSubmitted(hash:string){
 function notice(message:string,tone:NotificationTone='success',action?:NotificationAction){notifications.show(message,tone,action);}
 let actionDomain='';
 let currentView="discover",lastRouteURL='',queuedRoute:AppRoute|null=null,profileRequest=0,disposed=false;
+let registrationReferral: string | undefined;
 function writeRoute(route:AppRoute,mode:'push'|'replace'='push'){
- const url=new URL(location.href);url.hash=routeHash(route);url.searchParams.delete('domain');
+ const url=new URL(location.href);url.hash=routeHash(route.view==='discover'&&!route.section&&registrationReferral?{...route,referral:registrationReferral}:route);url.searchParams.delete('domain');
  if(url.href!==location.href)history[mode==='push'?'pushState':'replaceState'](null,'',url);
  lastRouteURL=location.href;
 }
@@ -175,12 +179,13 @@ async function applyRoute(route:AppRoute){
   if(currentView==='profile-section'&&selected===route.name&&profile){scrollRoute(route);return;}
   await run('Load profile',()=>loadProfile(route.name,'none',route.section));return;
  }
+ if(route.view==='discover')registrationReferral=route.referral;
  view(route.view,true,true,'none');scrollRoute(route);
  if(route.view==='discover'&&route.query){resetDiscovery(false);prefillRegistration(route.query);}
 }
 function followLocation(){if(lastRouteURL===location.href)return;lastRouteURL=location.href;const route=parseRoute(location.hash);if(!route){writeRoute({view:'discover'},'replace');void applyRoute({view:'discover'});return;}void applyRoute(route);}
 window.addEventListener('popstate',followLocation);window.addEventListener('hashchange',followLocation);
-function view(name:string,focus=true,refresh=true,historyMode:'push'|'replace'|'none'='push'){currentView=name;el('main-content').dataset.view=name;el('page-eyebrow').hidden=false;for(const v of ['portfolio','discover','profile-section'])el(v).hidden=v!==name;document.querySelectorAll<HTMLElement>('.nav').forEach(n=>{const active=n.dataset.view===(name==='profile-section'?'portfolio':name);n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');});el('page-eyebrow').textContent=name==='profile-section'?'NAME PROFILE':'NAME MANAGER';el('page-heading').textContent=name==='discover'?'Find a name':name==='profile-section'?selected:'My names';el('page-description').textContent=name==='discover'?'One name for your wallet, profile, and links.':name==='profile-section'?'Addresses, profile, and settings.':'Manage your on-chain identity.';el('find-domain').hidden=name!=='portfolio';el('close-profile').hidden=name!=='profile-section';const route:AppRoute=name==='profile-section'?{view:'profile-section',name:selected}:name==='portfolio'?{view:'portfolio'}:{view:'discover'};if(historyMode!=='none')writeRoute(route,historyMode);if(name==='profile-section')scrollRoute(route);if(focus)el('page-heading').focus({preventScroll:true});if(name==='portfolio'){if(writer){if(!ownedPortfolio)showPortfolioLoading();if(refresh)requestPortfolioRefresh();}else listenPortfolio();}}
+function view(name:string,focus=true,refresh=true,historyMode:'push'|'replace'|'none'='push'){currentView=name;el('main-content').dataset.view=name;el('page-eyebrow').hidden=false;for(const v of ['portfolio','discover','profile-section','auction','admin'])el(v).hidden=v!==name;document.querySelectorAll<HTMLElement>('.nav').forEach(n=>{const active=n.dataset.view===(name==='profile-section'?'portfolio':name);n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');});el('page-eyebrow').textContent=name==='profile-section'?'NAME PROFILE':'NAME MANAGER';el('page-heading').textContent=name==='discover'?'Find a name':name==='admin'?'Registry administration':name==='auction'?'Auctions':name==='profile-section'?selected:'My names';el('page-description').textContent=name==='discover'?'One name for your wallet, profile, and links.':name==='admin'?'Review registration settings and auction policy.':name==='auction'?'Look up a round or place a bid.':name==='profile-section'?'Addresses, profile, and settings.':'Manage your on-chain identity.';el('find-domain').hidden=name!=='portfolio';el('close-profile').hidden=name!=='profile-section';const route:AppRoute=name==='profile-section'?{view:'profile-section',name:selected}:name==='admin'?{view:'admin'}:name==='auction'?{view:'auction'}:name==='portfolio'?{view:'portfolio'}:{view:'discover'};if(historyMode!=='none')writeRoute(route,historyMode);if(name==='profile-section')scrollRoute(route);if(focus)el('page-heading').focus({preventScroll:true});if(name==='portfolio'){if(writer){if(!ownedPortfolio)showPortfolioLoading();if(refresh)requestPortfolioRefresh();}else listenPortfolio();}onViewShown(name);}
 document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach(n=>n.addEventListener('click',()=>{const target=n.getAttribute('data-view')!;view(target);}));
 function canonical(input:string){return normalizeDomainInput(input);}
 el('search-name').addEventListener('input',()=>{checked=null;checkout=null;completedRegistration=null;registrationSetPrimary=false;el('search-result').replaceChildren();notifications.dismiss();});
@@ -242,7 +247,7 @@ document.addEventListener('click',event=>{const b=(event.target as HTMLElement)?
 function progress(message:string){notice(message,'waiting');}
 // Navigation / background-read operations: no 'working…' or 'done' toast (only real errors
 // surface). Transactions and form submits keep their progress + success/failure toasts.
-const QUIET_RUN=new Set(['Load names','Load profile','Refresh names','Reconnect to ledger','Check refund','Check registration status']);
+const QUIET_RUN=new Set(['Load names','Load profile','Refresh names','Reconnect to ledger','Check refund','Check registration status','Check auction','Check name','Check refund credit','Read registry settings']);
 async function run(label:string,fn:()=>Promise<unknown>,errorTarget?:HTMLElement,inline=false){
  if(busy)return;busy=true;currentAction=label;currentInline=inline;const actionBtn=(Date.now()-lastActionAt<1200)?lastActionButton:null;lastActionButton=null;if(actionBtn){actionBtn.classList.add('is-loading');actionBtn.disabled=true;}updateActions();el('notice').hidden=true;el('notice').setAttribute('aria-busy','true');if(!QUIET_RUN.has(label))progress(label+'…');
  try{const r:any=await fn();if(r?.txHash)log(label,r.engineResult,r.txHash,r.hookExecutions??r.rawMeta);if(!inline&&!QUIET_RUN.has(label))notice(r?.message??label+' completed.',r?.warning?'warning':'success');return r;}
@@ -264,7 +269,7 @@ async function connectWriter(){
  reader.setSigner(signer);writer=reader;
  const destination=connectedWalletView(currentView,!!(checked||checkout||completedRegistration||el<HTMLInputElement>('search-name').value.trim()));
  if(destination!==currentView)view(destination,false,false);
- if(currentView==='portfolio'){portfolioRefreshPending=false;await refreshDomains();}void kit.refreshBalance();if(selected&&currentView==='profile-section'){const route=parseRoute(location.hash);await loadProfile(selected,'none',route?.view==='profile-section'&&route.name===selected?route.section:undefined);}if(currentView==='discover')renderRegistration();
+ if(currentView==='portfolio'){portfolioRefreshPending=false;await refreshDomains();}void kit.refreshBalance();if(selected&&currentView==='profile-section'){const route=parseRoute(location.hash);await loadProfile(selected,'none',route?.view==='profile-section'&&route.name===selected?route.section:undefined);}if(currentView==='discover')renderRegistration();onWalletChangeForPages();
 }
 let walletSyncTimer:ReturnType<typeof setTimeout>|undefined;
 function syncWallet(){if(walletSyncTimer!==undefined)return;const attempt=()=>{walletSyncTimer=undefined;if(!kit.manager.getAccount())return;if(busy){walletSyncTimer=setTimeout(attempt,200);return;}void run('Connect wallet',connectWriter,undefined,currentView==='discover');};attempt();}
@@ -274,7 +279,7 @@ kit.manager.on('accountChanged',syncWallet);
 kit.manager.on('disconnected',()=>{if(walletSyncTimer!==undefined){clearTimeout(walletSyncTimer);walletSyncTimer=undefined;}el('incoming-section').hidden=true;el('incoming-list').replaceChildren();el('outgoing-section').hidden=true;el('outgoing-list').replaceChildren();epoch++;incomingController?.abort();writer=null;ownedPortfolio=null;el('names-toolbar').hidden=true;reader.setSigner(null);el('domain-count').textContent='—';el('wallet-caption').textContent='Connect your wallet to view your names.';el('domain-list').innerHTML='<div class="empty"><h3>Wallet disconnected.</h3><p>Reconnect to manage your names.</p></div>';if(currentView==='portfolio')view('discover',false);updateActions();});
 kit.manager.on('networkChanged',()=>{try{assertNetwork(kit.manager);}catch(e:any){el('incoming-section').hidden=true;el('incoming-list').replaceChildren();el('outgoing-section').hidden=true;el('outgoing-list').replaceChildren();writer=null;ownedPortfolio=null;el('names-toolbar').hidden=true;reader.setSigner(null);epoch++;incomingController?.abort();notice(e.message,'error');updateActions();}});
 kit.manager.on('error',({error}:any)=>{const info=explainError(error);if(info.stage==='connection'){connectionUnavailable();return;}notice(info.message,'error');});
-kit.manager.on('disconnected',()=>renderRegistration());
+kit.manager.on('disconnected',()=>{renderRegistration();onWalletChangeForPages();});
 kit.manager.on('networkChanged',()=>renderRegistration());
 }
 if(hasRememberedWallet())void ensureWallet().catch(()=>{});
@@ -301,7 +306,7 @@ function skelProfileRows(n:number){let o='';for(let i=0;i<n;i++)o+='<div class="
 // (owned/claimed) name, never on a same-name refresh (would flash on every save).
 function showProfileSkeleton(name:string){
  currentView='profile-section';el('main-content').dataset.view='profile-section';
- for(const v of ['portfolio','discover','profile-section'])el(v).hidden=v!=='profile-section';
+ for(const v of ['portfolio','discover','profile-section','auction','admin'])el(v).hidden=v!=='profile-section';
  el('page-eyebrow').hidden=false;el('page-eyebrow').textContent='NAME PROFILE';
  el('page-heading').textContent=name;el('page-description').textContent='Addresses, profile, and settings.';
  el('close-profile').hidden=false;el('find-domain').hidden=true;
@@ -313,7 +318,20 @@ function showProfileSkeleton(name:string){
  try{window.scrollTo({top:0});}catch{}
 }
 async function loadProfile(name:string,historyMode:'push'|'none'='push',section?:ProfileSection){
- const request=++profileRequest,generation=epoch;if(selected!==name&&(currentView==='portfolio'||currentView==='profile-section'))showProfileSkeleton(name);await ready();const snapshot=await reader.read.getProfile({name}),p=snapshot?.profile??null;if(generation!==epoch||request!==profileRequest||queuedRoute)return;selected=name;profile=p;
+ const request=++profileRequest,generation=epoch;if(selected!==name&&(currentView==='portfolio'||currentView==='profile-section'))showProfileSkeleton(name);await ready();
+ let snapshot;
+ try {
+  snapshot=await reader.read.getProfile({name});
+ } catch(error) {
+  if(generation!==epoch||request!==profileRequest||queuedRoute)return;
+  if((error as {code?:string})?.code==='OWNERSHIP_MISMATCH'){
+   profile=null;
+   selected='';
+   el('profile-section').hidden=true;
+  }
+  throw error;
+ }
+ const p=snapshot?.profile??null;if(generation!==epoch||request!==profileRequest||queuedRoute)return;selected=name;profile=p;
  if(!p){el('profile-section').hidden=true;throw new Error('This name has not been claimed yet. Use “Check availability” to inspect its pending status or offer.');}
  view('profile-section',false,false,historyMode);if(section&&historyMode==='push')writeRoute({view:'profile-section',name,section});el('profile-name').textContent=name;el('identity-name').textContent=name;el('domain-monogram').textContent=name[0];el('identity-status').textContent=p.owner===writer?.signerAddress?'Your name':'Public profile';el('profile-owner').textContent=short(p.owner);el('profile-owner').title=p.owner;el('profile-owner-full').textContent=p.owner;el('copy-owner').textContent='Copy';el('profile-primary').textContent=p.primary?'Primary':'Not set';el('profile-lock').textContent=p.locked?'Legacy locked profile':'Editable';
  const {tokenId,uri,transferOffer,ledgerHash}=snapshot!;el('profile-token').textContent=tokenId;el('transfer-claim').hidden=!(writer&&transferOffer?.destination===writer.signerAddress&&transferOffer?.amountDrops==='0'&&p.owner!==writer.signerAddress);
@@ -338,6 +356,10 @@ async function checkName(name:string,feedback=false){
  // Keep the current result visible until the refreshed quote is ready.
  await ready();const quote=await reader.read.getQuote({name,bypassCache:true});
  try{if(registrationInput.name()!==name)return;}catch{return;}
+ if(quote.status.stage==='available'&&quote.auctionReserved){
+  if(registrationInput.name()!==name)return;
+  checked=null;checkout=null;renderRegistration();openAuction(name);return;
+ }
  const hint=hintFor(name);
  let previous:PurchaseHint|null=null;
  if(quote.status.stage==='available'&&hint&&!hint.paid&&!hint.claimStarted&&!hint.claimHash){
@@ -467,9 +489,22 @@ async function startPurchase(name:string){
   });
  },undefined,true);
 }
+async function resolveRegistrationReferrer(account:string) {
+ const reference=registrationReferral;
+ if(!reference||!await reader.registrar.getReferralRate({bypassCache:true}))return undefined;
+ if(reference.endsWith('.xah')){
+  const owner=await reader.read.getOwner({name:reference,bypassCache:true});
+  if(!owner)return undefined;
+  const primary=await reader.read.getName({address:owner,bypassCache:true});
+  return primary===reference&&owner!==account&&owner!==DEPLOYMENT.treasury?owner:undefined;
+ }
+ try{decodeAccountID(reference);}catch{return undefined;}
+ return reference!==account&&reference!==DEPLOYMENT.treasury?reference:undefined;
+}
 async function buyCheckedName(name:string,setPrimary=false){
  const c=writeClient(),account=c.signerAddress!;if(checked?.name!==name||!checkoutActions(checked.status,checkout,hintFor(name),account,checked.enabled&&!checked.paused).buy)throw new Error('Check the previous purchase status before paying again.');
  const quote=await reader.read.getQuote({name,bypassCache:true});ensureRegistrationWallet(c,account);
+ if(quote.status.stage==='available'&&quote.auctionReserved){await checkName(name);return;}
  if(quote.status.stage!=='available'||!quote.tldEnabled||quote.issuancePaused||quote.priceDrops!==checked?.price){
   checked={name,status:quote.status,price:quote.priceDrops,enabled:quote.tldEnabled,paused:quote.issuancePaused};
   checkout=checkoutFromLedger(quote.status,hintFor(name));renderRegistration();
@@ -483,10 +518,12 @@ async function buyCheckedName(name:string,setPrimary=false){
    return;
   }
  }catch{/* if the balance can't be read, let the ledger decide */}
+ const referrer=await resolveRegistrationReferrer(account);
+ ensureRegistrationWallet(c,account);
  rememberPurchase({name,account,paid:false,paymentStarted:false,setPrimary});
  setCheckout({phase:'payment-approval',completed:0,step:0,message:'Approve the payment in your wallet.'});
  try{
-  const result=await purchaseThenClaim(c.registrar,{...util.splitDomain(name),expectedPriceDrops:quote.priceDrops},{
+  const result=await purchaseThenClaim(c.registrar,{...util.splitDomain(name),expectedPriceDrops:quote.priceDrops,...(referrer?{referrer}:{})},{
    purchased:r=>{observePurchase({...hintFor(name)!,paid:true,paymentHash:r.txHash});if(checked?.name===name)checked.status={...checked.status,stage:'pending',recipient:account};log('Payment confirmed',r.engineResult,r.txHash,r.hookExecutions);notifyMint(name,account,quote.priceDrops,r.txHash);setCheckout({phase:'minting',completed:1,step:1,message:'Payment confirmed. Creating your name and claim offer…',paymentHash:r.txHash});},
    claiming:status=>beginRegistrationClaim(c,account,name,status),
   });
@@ -638,12 +675,270 @@ form('burn-form',async data=>{const domain=actionDomain;if(String(data.get('conf
 form('register-form',async data=>{const name=canonical(String(data.get('domain'))),r=await writeClient().registrar.register({...util.splitDomain(name),recipient:String(data.get('recipient')).trim()});log('Treasury register',r.engineResult,r.txHash,r.hookExecutions);view('discover');el<HTMLInputElement>('search-name').value=name;await checkName(name);});
 form('uribase-form',async data=>{const r=await writeClient().registrar.setURIBase(String(data.get('base')).trim());log('Update URI base',r.engineResult,r.txHash,r.hookExecutions);});
 form('receipt-form',async data=>{await ready();const hash=String(data.get('hash')),r=await reader.waitForTransaction(hash,{timeoutMs:10000});log('Check transaction',r.meta.TransactionResult,hash,r.meta.HookExecutions);if(r.meta.TransactionResult!=='tesSUCCESS')throw new Error(r.meta.TransactionResult);});
+/* ---------------- Auctions ---------------- */
+const auctionField=enhanceRegistrationInput(el<HTMLInputElement>('auction-name'));
+const auctionCard=el('auction-card'),auctionTermsBox=el('auction-terms'),auctionRefundBox=el('auction-refund');
+type AuctionSnapshot={domain:string;facts:AuctionFacts;state:AuctionState;deadlineMs:number|null};
+let auctionView:AuctionSnapshot|null=null,auctionRequest=0,stopCountdown:(()=>void)|null=null,auctionPoll:number|undefined,bidDraft='',bidDraftFor='',auctionTermsLoaded=0;
+auctionTermsBox.hidden=!reader.auction.supported;auctionRefundBox.hidden=!reader.auction.supported;
+function connectWalletFlow(){void ensureWallet().then(()=>{if(kit.manager.getAccount()){if(!writer)void run('Connect wallet',connectWriter,undefined,true);}else kit.openModal();}).catch(error=>notice(error.message,'error'));}
+function auctionError(message:string){const node=el('auction-input-error');node.textContent=message;node.hidden=!message;}
+el('auction-name').addEventListener('input',()=>auctionError(''));
+async function readAuction(domain:string):Promise<AuctionSnapshot>{
+ await ready();
+ const record=await reader.registrar.getRegistrationStatus(domain);
+ const [snapshot,now]=await Promise.all([reader.auction.inspect(domain,{ledgerHash:record.ledgerHash}),reader.auction.ledgerTime(record.ledgerHash)]);
+ const skewMs=Date.now()-(Number(now)+XAHAU_EPOCH)*1000;
+ const facts:AuctionFacts={domain,stage:record.stage,owner:record.owner??null,reserved:snapshot.reserved,policy:snapshot.policy,round:snapshot.round,now,account:writer?.signerAddress??null};
+ const state=auctionState(facts);
+ const deadline=state.kind==='live'?BigInt(state.round.endsAt):state.kind==='upcoming'?state.opensAt:null;
+ return {domain,facts,state,deadlineMs:deadline===null?null:(Number(deadline)+XAHAU_EPOCH)*1000+skewMs};
+}
+function paintTerms(policy:AuctionFacts['policy'],now:bigint|null,highlight?:number){if(!reader.auction.supported)return;auctionTermsBox.innerHTML=renderAuctionTerms(policy,now,highlight);auctionTermsBox.hidden=false;}
+function paintAuction(v:AuctionSnapshot){
+ stopCountdown?.();stopCountdown=null;
+ auctionCard.removeAttribute('aria-busy');auctionCard.hidden=false;
+ auctionCard.innerHTML=renderAuctionCard(v.domain,v.state,v.facts,v.deadlineMs,bidDraftFor===v.domain?bidDraft:'');
+ if(v.deadlineMs)stopCountdown=startCountdowns(auctionCard,()=>{window.clearTimeout(auctionPoll);auctionPoll=window.setTimeout(()=>void refreshAuction(),4000);});
+ if(v.facts.reserved||v.facts.policy)paintTerms(v.facts.policy,v.facts.now,labelLength(v.domain));
+ scheduleAuctionPoll();
+}
+async function lookupAuction(domain:string){
+ const request=++auctionRequest;stopCountdown?.();stopCountdown=null;window.clearTimeout(auctionPoll);
+ auctionCard.hidden=false;auctionCard.setAttribute('aria-busy','true');auctionCard.innerHTML=renderAuctionSkeleton(domain);
+ try{const v=await readAuction(domain);if(request!==auctionRequest)return;auctionView=v;paintAuction(v);}
+ catch(error){if(request!==auctionRequest)return;auctionView=null;auctionCard.removeAttribute('aria-busy');auctionCard.innerHTML='<p class="auction-lead">We couldn’t read this name from the ledger. Try again in a moment.</p>';throw error;}
+}
+function scheduleAuctionPoll(){
+ window.clearTimeout(auctionPoll);const kind=auctionView?.state.kind;
+ if(!kind||!['live','open','ended','won','upcoming'].includes(kind))return;
+ auctionPoll=window.setTimeout(()=>void refreshAuction(),kind==='live'?15000:45000);
+}
+async function refreshAuction(){
+ const current=auctionView;if(!current)return;
+ if(currentView!=='auction'||busy||document.hidden){scheduleAuctionPoll();return;}
+ const request=++auctionRequest;
+ try{
+  const next=await readAuction(current.domain);if(request!==auctionRequest||auctionView?.domain!==current.domain)return;
+  const me=writer?.signerAddress,was=current.facts.round,now=next.facts.round;
+  if(me&&was?.leader===me&&now&&now.id===was.id&&now.leader!==me){
+   if(next.state.kind==='live')notice(`You’ve been outbid on ${current.domain}. Next minimum ${xah(now.minimumDrops??now.leadingDrops)}.`,'warning');
+   void refreshRefund(true);
+  }
+  auctionView=next;paintAuction(next);
+ }catch{if(request===auctionRequest)scheduleAuctionPoll();}
+}
+function openAuction(name:string){view('auction');auctionField.setDomain(name);auctionError('');void lookupAuction(name).catch(()=>{});}
+el<HTMLFormElement>('auction-lookup').addEventListener('submit',event=>{
+ event.preventDefault();if(busy)return;
+ let domain:string|null=null;try{domain=auctionDomain(auctionField.name());}catch{domain=null;}
+ if(!domain){auctionError('Enter a name such as abc.');return;}
+ auctionError('');if(auctionView?.domain!==domain){bidDraft='';bidDraftFor='';}
+ const target=domain;void run('Check auction',()=>lookupAuction(target));
+});
+function bidMinimum(v:AuctionSnapshot){return v.state.kind==='live'?v.state.round.minimumDrops:v.state.kind==='open'?v.state.opening:null;}
+auctionCard.addEventListener('input',event=>{const t=event.target as HTMLInputElement;if(t.id!=='auction-amount'||!auctionView)return;bidDraft=t.value;bidDraftFor=auctionView.domain;const e=auctionCard.querySelector<HTMLElement>('#auction-amount-error');if(e)e.hidden=true;});
+auctionCard.addEventListener('click',event=>{
+ const v=auctionView;if(!v)return;
+ const preset=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-bid-preset]');
+ if(preset){
+  const min=bidMinimum(v);if(!min)return;let drops=BigInt(min);
+  if(preset.dataset.bidPreset!=='min'&&v.state.kind==='live'){const lead=BigInt(v.state.round.leadingDrops),pct=BigInt(preset.dataset.bidPreset!);const raised=lead+(lead*pct+99n)/100n,rounded=(raised+999999n)/1000000n*1000000n;if(rounded>drops)drops=rounded;}
+  const input=auctionCard.querySelector<HTMLInputElement>('#auction-amount');if(input){input.value=xah(drops,false).replace(/,/g,'');bidDraft=input.value;bidDraftFor=v.domain;input.focus();}
+  return;
+ }
+ const action=(event.target as HTMLElement).closest<HTMLButtonElement>('button[type="button"][data-auction-action]')?.dataset.auctionAction;
+ if(!action)return;
+ if(action==='connect'||!writer){connectWalletFlow();return;}
+ const round=v.facts.round;if(!round)return;
+ if(action==='close')void run('Close round',async()=>{
+  const c=writeClient(),latest=await c.auction.inspect(v.domain);
+  if(latest.round?.id!==round.id||latest.round.phase!==0)throw new Error('This round changed. Check the name again.');
+  const r=await c.auction.close(v.domain,round.id);log('Close round',r.hookReturnString,r.txHash,r.hookExecutions);
+  await lookupAuction(v.domain);return {message:'Round closed. The winner can now request the mint.'};
+ });
+ if(action==='mint')void run('Request mint',async()=>{
+  const c=writeClient(),latest=await c.auction.inspect(v.domain);
+  if(latest.round?.id!==round.id||latest.round.phase!==1)throw new Error('This round changed. Check the name again.');
+  if(latest.round.leader!==c.signerAddress)throw new Error('Only the winning wallet can request the mint.');
+  const r=await c.auction.mint(v.domain,round.id);log('Request mint',r.hookReturnString,r.txHash,r.hookExecutions);
+  await lookupAuction(v.domain);return {message:`${v.domain} is minted for you. Accept it in My names.`};
+ });
+});
+auctionCard.addEventListener('submit',event=>{
+ const formNode=event.target as HTMLFormElement;if(formNode.id!=='auction-bid')return;
+ event.preventDefault();const v=auctionView;if(!v||busy)return;
+ if(!writer){connectWalletFlow();return;}
+ const error=formNode.querySelector<HTMLElement>('#auction-amount-error')!,input=formNode.querySelector<HTMLInputElement>('#auction-amount')!;
+ const fail=(message:string)=>{error.textContent=message;error.hidden=false;input.setAttribute('aria-invalid','true');input.focus();};
+ const drops=parseXah(input.value),minimum=bidMinimum(v);
+ if(drops===null)return fail('Enter an amount in XAH, with up to 6 decimals.');
+ if(minimum&&drops<BigInt(minimum))return fail(`The minimum bid is ${xah(minimum)}.`);
+ error.hidden=true;input.removeAttribute('aria-invalid');
+ void run('Place bid',async()=>{
+  const c=writeClient(),ledgerHash=await c.getLedgerHash();
+  const [fresh,time]=await Promise.all([c.auction.inspect(v.domain,{ledgerHash}),c.auction.ledgerTime(ledgerHash)]);
+  const policy=fresh.policy,active=fresh.round,min=active?active.minimumDrops:policy?.openingDrops[labelLength(v.domain)-1];
+  if(!fresh.reserved||v.facts.round?.id!==active?.id||!min||drops<BigInt(min)||(active?active.phase!==0||time>=BigInt(active.endsAt):!policy||time<BigInt(policy.opensAt)||time>=BigInt(policy.closesAt))){void lookupAuction(v.domain).catch(()=>{});throw new Error('The bid terms just changed. Review the updated round and try again.');}
+  const r=await c.auction.bid(v.domain,drops,v.facts.round?.id);log('Place bid',r.hookReturnString,r.txHash,r.hookExecutions);
+  bidDraft='';bidDraftFor='';await lookupAuction(v.domain);void refreshRefund(true);
+  return {message:`Bid placed. You’re leading ${v.domain} at ${xah(drops)}.`};
+ });
+});
+async function refreshRefund(silent:boolean){
+ if(!reader.auction.supported)return;
+ const balance=el('auction-refund-balance'),withdraw=el<HTMLButtonElement>('auction-refund-withdraw'),check=el<HTMLButtonElement>('auction-refund-check');
+ const account=writer?.signerAddress;
+ if(!account){balance.textContent='Connect a wallet to see it';balance.classList.add('is-muted');withdraw.disabled=true;check.textContent='Connect wallet';return;}
+ check.textContent='Check balance';
+ try{await ready();const drops=await reader.auction.refundDrops(account,{bypassCache:true});if(writer?.signerAddress!==account)return;balance.textContent=xah(drops);balance.classList.toggle('is-muted',drops===0n);withdraw.disabled=drops===0n;}
+ catch(error){if(!silent)throw error;}
+}
+el('auction-refund-check').addEventListener('click',()=>{if(!writer){connectWalletFlow();return;}void run('Check refund credit',()=>refreshRefund(false));});
+el('auction-refund-withdraw').addEventListener('click',()=>{if(!writer){connectWalletFlow();return;}void run('Withdraw refund',async()=>{
+ const c=writeClient(),drops=await c.auction.refundDrops(c.signerAddress!,{bypassCache:true});
+ if(drops===0n)throw new Error('There’s no refund credit on this wallet.');
+ const r=await c.auction.withdrawRefund();log('Withdraw refund',r.hookReturnString,r.txHash,r.hookExecutions);
+ await refreshRefund(true);return {message:`${xah(drops)} withdrawn to your wallet.`};
+});});
+async function loadAuctionTerms(){
+ if(!reader.auction.supported||Date.now()-auctionTermsLoaded<60000)return;
+ try{await ready();const ledgerHash=await reader.getLedgerHash();const [policy,now]=await Promise.all([reader.auction.policy({ledgerHash}),reader.auction.ledgerTime(ledgerHash)]);auctionTermsLoaded=Date.now();if(!auctionView)paintTerms(policy,now);}catch{/* Terms appear after the next successful read. */}
+}
+
+/* ---------------- Admin ---------------- */
+const registryLabel=CHAIN.label+' · '+DEPLOYMENT.treasury;
+el('registry-account').textContent=registryLabel;
+const policyForm=el<HTMLFormElement>('auction-settings'),pricingForm=el<HTMLFormElement>('admin-pricing'),revenueForm=el<HTMLFormElement>('admin-revenue'),referralForm=el<HTMLFormElement>('admin-referral');
+el('admin-auction-section').hidden=!reader.auction.supported;
+document.querySelector<HTMLElement>('.admin-nav a[href="#admin-auction-section"]')!.hidden=!reader.auction.supported;
+let adminSettings:RegistrySettings|null=null,adminLoadedAt=0;
+const edited={policy:false,pricing:false,revenue:false,referral:false};
+policyForm.addEventListener('input',()=>{edited.policy=true;updatePolicyPreview();});
+pricingForm.addEventListener('input',()=>{edited.pricing=true;});
+revenueForm.addEventListener('input',()=>{edited.revenue=true;});
+referralForm.addEventListener('input',()=>{edited.referral=true;});
+function updatePolicyPreview(){const out=el('auction-policy-preview');try{out.textContent=policyPreview(readDraft(new FormData(policyForm)));out.classList.remove('is-error');}catch(error){out.textContent=(error as Error).message;out.classList.add('is-error');}}
+const formatSettings=(value:unknown)=>JSON.stringify(value,(_,v)=>typeof v==='bigint'?String(v):v,2);
+async function readSettings():Promise<RegistrySettings>{
+ await ready();const ledgerHash=await reader.getLedgerHash(),o={ledgerHash},tldNames=reader.controller.listTlds();
+ const [paused,pricing,revenue,uriBase,referralBps,referralBudget,auction,now,tldStates]=await Promise.all([
+  reader.registrar.isPaused(o),reader.registrar.getPricing(o),reader.registrar.getRevenueDestination(o),reader.registrar.getURIBase(o),
+  reader.registrar.getReferralRate(o),reader.registrar.getReferralBudget(o),
+  reader.auction.supported?reader.auction.policy(o):Promise.resolve('Unsupported' as const),
+  reader.auction.supported?reader.auction.ledgerTime(ledgerHash):Promise.resolve(null),
+  Promise.all(tldNames.map(tld=>reader.controller.isTldEnabled(tld,o)))]);
+ const s:RegistrySettings={ledger:ledgerHash,now,paused,pricing,revenue,uriBase,referralBps,referralBudget,auction,tlds:tldNames.map((tld,i)=>({tld,enabled:tldStates[i]}))};
+ adminSettings=s;adminLoadedAt=Date.now();paintAdmin(s);return s;
+}
+function paintAdmin(s:RegistrySettings){
+ el('registry-settings').textContent=formatSettings(s);
+ el('admin-status').innerHTML=statusTiles(s,DEPLOYMENT.treasury);
+ el('admin-ledger').textContent='Read '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ el('admin-registration-state').innerHTML=s.paused?'<span class="auction-badge" data-tone="warning">Paused</span> New registrations are stopped.':'<span class="auction-badge" data-tone="live">Live</span> New registrations are open.';
+ const pause=el<HTMLButtonElement>('admin-pause');pause.textContent=s.paused?'Resume registration':'Pause registration';pause.className=s.paused?'primary':'subtle danger';
+ el('admin-tld-list').innerHTML=tldChips(s.tlds);
+ if(!edited.pricing)fillPricing(pricingForm,s.pricing);
+ if(!edited.revenue)(revenueForm.elements.namedItem('destination') as HTMLInputElement).value=s.revenue&&s.revenue!==DEPLOYMENT.treasury?s.revenue:'';
+ if(!edited.referral){(referralForm.elements.namedItem('rate') as HTMLInputElement).value=String(s.referralBps/100);(referralForm.elements.namedItem('budget') as HTMLInputElement).value=xah(s.referralBudget,false).replace(/,/g,'');}
+ if(!edited.policy&&s.auction&&typeof s.auction==='object'){fillDraft(policyForm,s.auction);updatePolicyPreview();}
+}
+async function loadAdmin(force:boolean){if(!force&&Date.now()-adminLoadedAt<30000)return;try{await readSettings();}catch{el('admin-ledger').textContent='Couldn’t read settings. Use ↻ to retry.';}}
+el('read-settings').addEventListener('click',()=>void run('Read registry settings',async()=>{await readSettings();}));
+el('admin-connect').addEventListener('click',connectWalletFlow);
+function adminClient(){const c=writeClient();if(c.signerAddress!==DEPLOYMENT.treasury)throw new Error('Connect the registry wallet to change settings.');return c;}
+const NOTHING={message:'Nothing was submitted.'};
+el('admin-pause').addEventListener('click',()=>void run(adminSettings?.paused?'Resume registration':'Pause registration',async()=>{
+ const c=adminClient(),before=await readSettings(),pause=!before.paused;
+ if(!await reviewChange(pause?'Pause registration':'Resume registration',registryLabel,[['Registration',before.paused?'Paused':'Live',pause?'Paused':'Live']]))return NOTHING;
+ const r=pause?await c.controller.pause():await c.controller.unpause();log(pause?'Pause registration':'Resume registration',r.hookReturnString,r.txHash,r.hookExecutions);
+ await readSettings();return {message:pause?'Registration paused.':'Registration resumed.'};
+}));
+form('admin-pricing',async data=>{
+ const c=adminClient(),next=readPricing(data),before=await readSettings(),current=pricingList(before.pricing);
+ const rows=priceTierLabels.map((label,i)=>[label,current[i]===null?'—':xah(current[i]!),xah(next[i])] as [string,string,string]);
+ if(rows.every(([,a,b])=>a===b))return {message:'Pricing already matches the ledger.'};
+ if(!await reviewChange('Update pricing',registryLabel,rows))return NOTHING;
+ const r=await c.registrar.setPricing(next);log('Update pricing',r.hookReturnString,r.txHash,r.hookExecutions);edited.pricing=false;await readSettings();return {message:'Pricing updated.'};
+});
+form('admin-revenue',async data=>{
+ const c=adminClient(),destination=String(data.get('destination')??'').trim();
+ if(destination&&!/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(destination))throw new Error('Enter a Xahau address starting with r, or leave it empty.');
+ const before=await readSettings(),show=(v:string|null)=>v&&v!==DEPLOYMENT.treasury?v:'Treasury';
+ if(show(before.revenue)===show(destination||null))return {message:'Revenue destination already matches.'};
+ if(!await reviewChange('Change revenue destination',registryLabel,[['Revenue to',show(before.revenue),show(destination||null)]]))return NOTHING;
+ const r=await c.registrar.setRevenueDestination(destination||null);log('Set revenue destination',r.hookReturnString,r.txHash,r.hookExecutions);edited.revenue=false;await readSettings();return {message:'Revenue destination updated.'};
+});
+form('admin-referral',async data=>{
+ const c=adminClient(),rate=Number(String(data.get('rate')??'').trim()),budget=requireXah(String(data.get('budget')??''),'the referral budget',true);
+ if(!Number.isFinite(rate)||rate<0||rate>100)throw new Error('Enter a referral rate between 0 and 100%.');
+ const bps=Math.round(rate*100),before=await readSettings();
+ const rows:[string,string,string][]=[['Referral rate',before.referralBps/100+'%',bps/100+'%'],['Referral budget',xah(before.referralBudget),xah(budget)]];
+ if(rows.every(([,a,b])=>a===b))return {message:'Referral settings already match.'};
+ if(!await reviewChange('Update referrals',registryLabel,rows))return NOTHING;
+ const r=await c.registrar.setReferralRate(bps,budget);log('Set referral rate and budget',r.hookReturnString,r.txHash,r.hookExecutions);edited.referral=false;await readSettings();return {message:'Referral settings updated.'};
+});
+el<HTMLFormElement>('admin-tld').addEventListener('submit',event=>event.preventDefault(),true);
+el('admin-tld').addEventListener('click',event=>{
+ const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[name]');if(!button)return;event.preventDefault();
+ const input=el<HTMLFormElement>('admin-tld').elements.namedItem('tld') as HTMLInputElement,tld=input.value.trim().toLowerCase().replace(/^\./,''),add=button.name==='add';
+ if(!/^[a-z0-9-]{1,16}$/.test(tld)){input.setAttribute('aria-invalid','true');input.focus();notice('Enter an ending such as xah (letters, digits or hyphens).','error');return;}
+ input.removeAttribute('aria-invalid');
+ void run(add?'Add ending':'Remove ending',async()=>{
+  const c=adminClient(),before=await readSettings(),was=before.tlds.find(t=>t.tld===tld)?.enabled??false;
+  if(was===add)return {message:`.${tld} is already ${add?'enabled':'disabled'}.`};
+  if(!await reviewChange(add?'Add name ending':'Remove name ending',registryLabel,[['.'+tld,was?'Enabled':'Disabled',add?'Enabled':'Disabled']]))return NOTHING;
+  const r=add?await c.controller.addTld(tld):await c.controller.removeTld(tld);log(add?'Add TLD':'Remove TLD',r.hookReturnString,r.txHash,r.hookExecutions);
+  input.value='';await readSettings();return {message:`.${tld} ${add?'enabled':'disabled'}.`};
+ });
+});
+form('admin-reset',async data=>{
+ const c=adminClient(),name=canonical(String(data.get('name')??''));
+ if(!await reviewChange('Reset name profile',registryLabel,[['Name',name,name],['Records','Current records','All cleared']]))return NOTHING;
+ const r=await c.resolver.reset(util.splitDomain(name));log('Reset name profile',r.hookReturnString,r.txHash,r.hookExecutions);return {message:`${name} profile reset.`};
+});
+form('auction-settings',async data=>{
+ const c=adminClient(),draft=readDraft(data);
+ if(BigInt(draft.closesAt)<=BigInt(draft.opensAt))throw new Error('The campaign must close after it opens.');
+ let expected:ReturnType<typeof encodeAuctionPolicy>;
+ try{expected=encodeAuctionPolicy(draft);}catch{throw new Error('Check the timing: the extension window can’t be longer than the round or the maximum extension.');}
+ const before=await readSettings(),current=before.auction&&typeof before.auction==='object'?policyRows(before.auction):null,next=policyRows(draft);
+ const rows=next.map(([label,value],i)=>[label,current?current[i][1]:'—',value] as [string,string,string]);
+ if(current&&rows.every(([,a,b])=>a===b))return {message:'The auction policy already matches.'};
+ if(!await reviewChange('Update auction policy',registryLabel,rows))return NOTHING;
+ const r=await c.auction.configure(draft);log('Update auction policy',r.hookReturnString,r.txHash,r.hookExecutions);edited.policy=false;
+ const after=await readSettings();
+ if(!after.auction||typeof after.auction==='string'||!encodeAuctionPolicy(after.auction).equals(expected))throw new Error('Transaction validated, but the stored policy differs from the reviewed draft.');
+ auctionTermsLoaded=0;return {message:'Auction policy updated.'};
+});
+form('admin-preview',async data=>{
+ await ready();const name=canonical(String(data.get('name'))),record=await reader.registrar.getRegistrationStatus(name),o={ledgerHash:record.ledgerHash};
+ const [auction,paused,tldEnabled]=await Promise.all([reader.auction.inspect(name,o),reader.registrar.isPaused(o),reader.controller.isTldEnabled(util.splitDomain(name).tld,o)]);
+ el('admin-preview').querySelector('output')!.innerHTML=`<strong>${esc(name)}</strong><span>${esc(record.stage)}${record.owner?' · '+esc(record.owner):''}</span><span>${auction.reserved?'Reserved for auction':'Outside auction policy'} · ${paused?'Registration paused':tldEnabled?'Ending enabled':'Ending disabled'}</span>`;
+ 
+});
+// `var` so early view()/wallet calls during boot see `undefined` instead of hitting the TDZ.
+// eslint-disable-next-line no-var
+var pagesReady:boolean|undefined;
+function onWalletChangeForPages(){
+ if(!pagesReady)return;
+ const treasury=!!writer&&writer.signerAddress===DEPLOYMENT.treasury;
+ const adminNav=document.querySelector<HTMLElement>('.nav[data-view="admin"]');if(adminNav)adminNav.hidden=!treasury;
+ el('admin-readonly').hidden=treasury;
+ if(currentView==='auction'){if(auctionView)void lookupAuction(auctionView.domain).catch(()=>{});void refreshRefund(true);}
+}
+function onViewShown(name:string){
+ if(!pagesReady)return;
+ if(name==='auction'){void loadAuctionTerms();void refreshRefund(true);scheduleAuctionPoll();}
+ if(name==='admin')void loadAdmin(false);
+}
+pagesReady=true;onWalletChangeForPages();
 const initialRoute=parseRoute(location.hash),initialDomain=new URLSearchParams(location.search).get('domain');
 // Show the view that matches the initial route up front, so a profile/My-names
 // deep link doesn't flash the Find screen before applyRoute swaps it in.
-const initialView=initialRoute?(initialRoute.view==='profile-section'?'profile-section':initialRoute.view==='portfolio'?'portfolio':'discover'):'discover';
+const initialView=initialRoute?.view??'discover';
 view(initialView,false,false,'none');
-if(initialRoute&&(initialRoute.view!=='discover'||initialRoute.section==='lookup'||initialRoute.query)){lastRouteURL=location.href;void applyRoute(initialRoute);}
+if(initialRoute&&(initialRoute.view!=='discover'||initialRoute.section==='lookup'||initialRoute.query||initialRoute.referral)){lastRouteURL=location.href;void applyRoute(initialRoute);}
 else{
  writeRoute({view:'discover'},'replace');
  if(initialDomain)prefillRegistration(initialDomain);

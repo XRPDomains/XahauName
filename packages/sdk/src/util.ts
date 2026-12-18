@@ -263,7 +263,7 @@ export function pendingKey(id: string): string {
     return Buffer.concat([Buffer.from('pending:'), Buffer.from(id, 'hex').subarray(0, 24)]).toString('hex').toUpperCase();
 }
 
-export function asyncKey(kind: 'mnt' | 'ofr' | 'rfd', id: string): string {
+export function asyncKey(kind: 'mnt' | 'ofr' | 'rfd' | 'ref' | 'pyr', id: string): string {
     if (!/^[a-f0-9]{64}$/i.test(id)) throw new Error('Invalid URITokenID');
     return Buffer.concat([Buffer.from(kind + ':'), Buffer.from(id, 'hex').subarray(0, 28)]).toString('hex').toUpperCase();
 }

@@ -1,8 +1,8 @@
 const fs = require('node:fs');
 const crypto = require('node:crypto');
-const moduleBytes = fs.readFileSync(`${__dirname}/probe.wasm`);
-const moduleObject = new WebAssembly.Module(moduleBytes);
+let defaultModule;
 function setup(options = {}) {
+  const moduleObject = options.module ?? (defaultModule ??= new WebAssembly.Module(fs.readFileSync(__dirname + "/probe.wasm")));
   let instance, offset = 131072, reserved = false, writes = 0;
   const guards = new Map(), calls = [], values = options.values || new Map(), slots = new Map();
   const codec=require('xahau');
@@ -16,7 +16,7 @@ function setup(options = {}) {
     util_sha512h(out,len,input,n) { calls.push({ api: 'hash', outputLength: len }); if (len < 32) return -4n; bytes().set(crypto.createHash('sha512').update(bytes().slice(input,input+n)).digest().subarray(0,32),out); return 32n; },
     state(out,len,key,n) { calls.push({api:'state',keyLength:n}); const value=values.get(keyOf(key,n)); if(!value)return -5n; bytes().set(value.subarray(0,len),out); return BigInt(value.length); },
     state_set(input,len,key,n) { calls.push({api:'state_set',keyLength:n,length:len}); writes++; if(options.failStateWrite || writes===options.failWriteAt || options.failWritePredicate?.(len,keyOf(key,n)))return -3n; if(len)values.set(keyOf(key,n),Buffer.from(bytes().slice(input,input+len))); else values.delete(keyOf(key,n)); return BigInt(len); },
-    hook_account(out,len) { bytes().fill(0x11,out,out+Math.min(len,20)); return 20n; },
+    hook_account(out,len) { bytes().set((options.hookAccount??Buffer.alloc(20,0x11)).subarray(0,Math.min(len,20)),out); return 20n; },
     otxn_field(out,len,field) { const value=options.fields?.get(field); if(!value)return -5n; bytes().set(value.subarray(0,len),out); return BigInt(value.length); },
     rollback(p,n,code) { throw {kind:'rollback',code:Number(code),text:Buffer.from(bytes().slice(p,p+n)).toString().replace(/\0+$/,'')}; },
     accept(p,n,code) { throw {kind:'accept',code:Number(code),text:Buffer.from(bytes().slice(p,p+n)).toString().replace(/\0+$/,'')}; },
@@ -28,17 +28,24 @@ function setup(options = {}) {
       if(options.nativeReadError!==undefined)return BigInt(options.nativeReadError);
       if(n!==34)return -7n;
       const id=Buffer.from(bytes().slice(p+2,p+n)).toString('hex'),name=values.get(Buffer.concat([Buffer.from('lof:'),Buffer.from(id,'hex').subarray(0,28)]).toString('hex'));
+      if(options.pinnedTokens){
+        const keylet=Buffer.from(bytes().slice(p,p+n));
+        const object=options.pinnedTokens.get(id);
+        if(keylet.readUInt16BE()!==85||!object)return -5n;
+        calls.push({api:'native-token-read',id});
+        slots.set(s,new Map([[524290,object.owner],[524292,object.issuer]]));return BigInt(s);
+      }
       let native=options.nativeOwner;
       if(native===undefined&&name){const key=crypto.createHash('sha512').update(name).update(':root').digest().subarray(0,32).toString('hex');native=values.get(key)?.subarray(0,20);}
       if(!native)return -5n;
       slots.set(s,new Map([[524290,Buffer.from(native)],[524292,Buffer.from(options.nativeIssuer??Buffer.alloc(20,0x11))]]));return BigInt(s);
     },
     otxn_type() { return BigInt(options.txType || 0); },
-    ledger_seq(){return 1000n;}, ledger_last_time(){return 123456789n;},
+    ledger_seq(){return 1000n;}, ledger_last_time(){return BigInt(options.ledgerTime ?? 123456789);},
     otxn_id(out,len,flags){const v=options.txid||Buffer.alloc(32,0xaa);bytes().set(v,out);return 32n;},
     etxn_reserve(n){if(reserved||options.failReserve)return -8n;reserved=true;return BigInt(n);},
     etxn_details(out,len){if(options.failDetails)return -3n;const b=Buffer.from(codec.encode({EmitDetails:{EmitGeneration:1,EmitBurden:'0000000000000001',EmitParentTxnID:'AA'.repeat(32),EmitNonce:'BB'.repeat(32),EmitHookHash:'CC'.repeat(32),EmitCallback:account}}),'hex');if(len<b.length)return -4n;bytes().set(b,out);return BigInt(b.length);},
-    etxn_fee_base(p,n){if(options.failFee)return -3n;codec.decode(Buffer.from(bytes().slice(p,p+n)).toString('hex'));return 12n;},
+    etxn_fee_base(p,n){if(options.failFee)return -3n;codec.decode(Buffer.from(bytes().slice(p,p+n)).toString('hex'));return BigInt(options.emissionFeeDrops??12);},
     emit(out,len,p,n){if(options.failEmit)return -3n;const blob=Buffer.from(bytes().slice(p,p+n)),json=codec.decode(blob.toString('hex'));if(codec.encode(json).toLowerCase()!==blob.toString('hex'))throw Error('noncanonical emitted blob');const hash=crypto.createHash('sha512').update(Buffer.from('54584e00','hex')).update(blob).digest().subarray(0,32);bytes().set(hash,out);emitted.push({blob:blob.toString('hex'),json,hash});return 32n;},
     otxn_slot(s){slots.set(s||1,options.fields||new Map());return BigInt(s||1);},
     meta_slot(s){if(options.noMeta)return -9n;slots.set(s||10,new Map([[1048579,Buffer.from([options.result||0])]]));return BigInt(s||10);},

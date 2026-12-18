@@ -4,6 +4,7 @@ import {relative,resolve} from 'node:path';
 import {Marked,Renderer} from 'marked';
 import ts from 'typescript';
 import pages from '../../docs/site/pages.json';
+import handlerOrder from '../../hook/config/handlers.json';
 
 const repository='https://github.com/XRPDomains/XahauName';
 const contentRoot=new URL('../../docs/site/',import.meta.url);
@@ -35,10 +36,16 @@ function deploymentMarkdown(options:DocsOptions){
  if(deployment.expectedNetworkId!==undefined&&deployment.expectedNetworkId!==(network==='testnet'?21338:21337))throw new Error('Docs deployment network mismatch');
  // Public config is rendered as text, never as executable markup or Markdown syntax.
  const cell=(value:string)=>escapeHTML(value).replace(/\|/g,'&#124;').replace(/`/g,'&#96;').replace(/[\r\n]/g,' ');
- const explorer=`https://${network==='testnet'?'testnet.':''}xahauwin.com/account/${encodeURIComponent(deployment.treasury)}`;
+ const explorer=`https://${network==='testnet'?'testnet.':''}xahauwin.com`;
+ const hookRows=handlerOrder.flatMap((name,slot)=>{
+  if(!Object.hasOwn(deployment.hookHashes,name))return [];
+  const hash=deployment.hookHashes[name];
+  const value=/^[a-f0-9]{64}$/i.test(hash)?`[${hash}](${explorer}/hook/${hash})`:cell(hash);
+  return [`| ${slot} | ${cell(name)} | ${value} |`];
+ });
  return {network,
-  deployment:`| Setting | Value |\n| --- | --- |\n| Network | Xahau ${network==='testnet'?'Testnet':'Mainnet'} |\n| NetworkID | ${network==='testnet'?21338:21337} |\n| RPC | ${cell(options.wss??(network==='testnet'?'wss://xahau-test.net':'wss://xahau.network'))} |\n| Treasury | ${cell(deployment.treasury)} |\n| Namespace | ${cell(deployment.namespaceId)} |\n\n[View hook account](${explorer})`,
-  hooks:`| Handler | Configured hash |\n| --- | --- |\n${Object.entries(deployment.hookHashes).map(([name,hash])=>`| ${cell(name)} | ${cell(hash)} |`).join('\n')}`};
+  deployment:`| Setting | Value |\n| --- | --- |\n| Network | Xahau ${network==='testnet'?'Testnet':'Mainnet'} |\n| NetworkID | ${network==='testnet'?21338:21337} |\n| RPC | ${cell(options.wss??(network==='testnet'?'wss://xahau-test.net':'wss://xahau.network'))} |\n| Treasury | ${cell(deployment.treasury)} |\n| Namespace | ${cell(deployment.namespaceId)} |\n\n[View treasury on XahauWin](${explorer}/account/${encodeURIComponent(deployment.treasury)}#namespaces)`,
+  hooks:`| Slot | Handler | Configured HookHash |\n| --- | --- | --- |\n${hookRows.join('\n')}`};
 }
 
 /** Generate plain HTML and small static assets. No wallet, RPC or browser Markdown renderer. */

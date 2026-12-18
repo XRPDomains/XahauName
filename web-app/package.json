@@ -1,11 +1,12 @@
 {
   "name": "xahauname-web-app",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "node scripts/build.mjs",
+    "build:auction-testnet": "node scripts/build-auction-testnet.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "tsx --tsconfig tsconfig.test.json --test tests/*.test.ts",
     "test:browser": "node --import tsx tests/browser-smoke.cjs",
@@ -13,8 +14,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@xahauname/sdk": "0.4.2",
-    "@xrpl-wallet-kit/client": "0.3.2",
+    "@xahauname/sdk": "0.4.4",
+    "@xrpl-wallet-kit/client": "0.3.7",
     "buffer": "6.0.3",
     "xahau": "4.2.0"
   },

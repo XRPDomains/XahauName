@@ -1,0 +1,402 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap">
+<title>XahauName — dark theme preview</title><style>
+/* ============================================================
+   XahauName — styles.css
+   Dark glass theme aligned with the XRPName v3 design system
+   (bg #050608, cyan #25aae1, green #5fe3a8, Satoshi + JetBrains Mono).
+   Markup/classes unchanged; this file carries the whole look.
+   ============================================================ */
+
+:root{
+  /* palette */
+  --paper:#050608;            /* page background */
+  --bg-2:#0a0c10;
+  --surface:#0c0f15;          /* solid card */
+  --surface-2:#11151d;
+  --ink:#ffffff;
+  --ink-soft:#e6ebf2;
+  --muted:#a8b3c5;
+  --mute:#6b7689;
+  --rule:#232a38;             /* borders */
+  --rule-2:#2f3849;
+
+  /* accents */
+  --accent:#25aae1;
+  --accent-soft:#5dc8f0;
+  --accent-hover:#5dc8f0;
+  --violet:#b08cff;
+  --tint:rgba(37,170,225,.12);
+  --success:#5fe3a8;
+  --success-bg:rgba(95,227,168,.12);
+  --error:#d96b6b;
+  --error-bg:rgba(217,107,107,.12);
+
+  /* glass */
+  --glass:rgba(12,15,21,.72);
+  --glass-strong:rgba(14,18,28,.9);
+  --glass-border:rgba(255,255,255,.08);
+  --glass-border-hi:rgba(255,255,255,.14);
+
+  /* type + metrics */
+  --font-body:"Satoshi",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-display:var(--font-body);
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --space:8px;
+  --radius:12px;
+  --radius-lg:16px;
+  --ease:cubic-bezier(.4,0,.2,1);
+  --overlay:rgba(2,4,7,.72);
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px rgba(0,0,0,.45),0 24px 56px rgba(0,0,0,.35);
+  --glow:0 0 0 1px rgba(37,170,225,.22),0 0 26px rgba(37,170,225,.18);
+  --gap-field:20px;--gap-actions:12px;--gap-section:32px;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:clip;background:
+  radial-gradient(1100px 560px at 50% -12%,rgba(37,170,225,.08),transparent 62%),
+  radial-gradient(900px 480px at 92% 8%,rgba(176,140,255,.06),transparent 60%),
+  var(--paper);
+  color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a,input,select,textarea,summary{outline-offset:3px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,white);outline-offset:2px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,170,225,.16)}
+button{cursor:pointer;white-space:nowrap;transition:transform .12s var(--ease),opacity .12s var(--ease),background .15s var(--ease),border-color .15s var(--ease);border:0}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+a{color:inherit;text-decoration:none}
+a:hover{color:var(--accent-soft)}
+::selection{background:rgba(37,170,225,.3);color:#fff}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#1a212c;border-radius:20px;border:2px solid var(--paper)}
+::-webkit-scrollbar-thumb:hover{background:#28313f}
+
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--font-display);line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere;min-width:0}
+h1{font-size:clamp(1.9rem,3.6vw,2.8rem);font-weight:600;letter-spacing:-.035em}
+h2{font-size:1.5rem;font-weight:600;letter-spacing:-.02em}
+h3{font-size:1.1rem;font-weight:600}
+p{margin-top:8px}
+code,pre,.mono{font-family:var(--font-mono);font-size:.8rem;overflow-wrap:anywhere;word-break:break-word;color:var(--ink-soft)}
+pre{white-space:pre-wrap;max-height:350px;overflow:auto;background:var(--bg-2);padding:16px;border:1px solid var(--rule);border-radius:10px}
+small,.muted,.hint{color:var(--muted)}
+.hint{font-size:.8rem;margin:8px 0 16px}
+.placeholder{font-size:.9rem;color:var(--muted);padding:16px 0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+.skip-link{position:absolute;top:-80px;left:16px;background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:12px;z-index:100}
+.skip-link:focus{top:8px}
+
+/* ---- testnet bar ---- */
+.testnet-bar{background:linear-gradient(90deg,rgba(37,170,225,.14),rgba(176,140,255,.1));color:var(--ink-soft);
+  padding:7px max(24px,calc((100vw - 1200px)/2));font-size:.72rem;font-family:var(--font-mono);letter-spacing:.04em;
+  display:flex;gap:18px;align-items:center;border-bottom:1px solid var(--glass-border)}
+.testnet-bar span{opacity:.6}
+.testnet-bar a{margin-left:auto;white-space:nowrap;color:var(--accent-soft)}
+
+/* ---- header ---- */
+.site-header{max-width:none;background:rgba(8,10,14,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  padding:16px max(24px,calc((100vw - 1200px)/2));display:flex;align-items:center;gap:40px;
+  border-bottom:1px solid var(--glass-border);position:sticky;top:0;z-index:40}
+.brand{display:flex;gap:2px;align-items:center;font-size:1.2rem;font-weight:700;letter-spacing:-.04em;white-space:nowrap;color:var(--ink)}
+.brand:hover{color:var(--ink)}
+.brand>span:last-child{font-weight:400;color:var(--accent-soft)}
+.brand-icon{width:30px;height:30px;border-radius:9px;margin-right:9px;object-fit:cover;box-shadow:var(--glow)}
+.site-header nav{display:flex;gap:6px;align-items:center}
+.nav{padding:9px 15px;color:var(--muted);background:transparent;font-weight:600;font-size:14px;border-radius:9px}
+.nav:hover{color:var(--ink);background:rgba(255,255,255,.04)}
+.nav.active{color:var(--accent);background:var(--tint)}
+.nav-resources{display:flex;gap:4px;align-items:center;margin-left:4px;padding-left:10px;border-left:1px solid var(--glass-border)}
+.resource-link{padding:9px 12px;color:var(--mute);font-size:13px;font-weight:600;border-radius:8px}
+.resource-link:hover{color:var(--ink-soft);background:rgba(255,255,255,.04)}
+#connect-wallet,.wallet-control{margin-left:auto;max-width:360px;min-width:0}
+
+/* ---- main ---- */
+main{max-width:1248px;margin:auto;padding:44px 24px 0}
+.page-title{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:32px}
+.page-title>.primary{align-self:center}
+.page-title .muted{margin-top:12px;max-width:660px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--accent);margin:0 0 10px;font-family:var(--font-mono)}
+.heading-line{display:flex;align-items:center;gap:12px}
+
+/* ---- buttons ---- */
+.primary,.subtle,.danger{padding:11px 19px;border-radius:10px;font-size:14px;font-weight:600;min-height:44px;white-space:normal;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.1}
+.primary{background:linear-gradient(180deg,var(--accent-soft),var(--accent));color:#021018;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 6px 18px rgba(37,170,225,.25);font-weight:700}
+.primary:hover{filter:brightness(1.06);box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 24px rgba(37,170,225,.35)}
+.primary span{opacity:.8}
+.subtle{background:rgba(255,255,255,.04);border:1px solid var(--rule);color:var(--ink-soft)}
+.subtle:hover{border-color:var(--rule-2);background:rgba(255,255,255,.07);color:var(--ink)}
+.danger{background:var(--error-bg);color:var(--error);border:1px solid rgba(217,107,107,.4)}
+.danger:hover{background:rgba(217,107,107,.2)}
+.burn-link{color:var(--error)}
+.button-row{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
+
+/* ---- notice ---- */
+#notice{padding:14px 18px;border-radius:10px;margin-bottom:18px;overflow-wrap:anywhere;border:1px solid var(--rule)}
+#notice.loading{background:var(--tint);color:var(--ink-soft);border-color:rgba(37,170,225,.3)}
+#notice.error{background:var(--error-bg);color:#f2b3b3;border-color:rgba(217,107,107,.4)}
+#notice.success{background:var(--success-bg);color:#aef3d2;border-color:rgba(95,227,168,.4)}
+
+/* ---- section heading ---- */
+.view{padding:0 0 16px}
+.section-heading{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:24px}
+.section-heading h2{display:flex;gap:10px;align-items:center;font-size:20px}
+.section-heading .muted{margin-top:8px;font-size:14px}
+.count{font-size:.78rem;font-family:var(--font-mono);background:rgba(255,255,255,.06);color:var(--ink-soft);padding:3px 10px;border-radius:20px;line-height:1.3;border:1px solid var(--glass-border)}
+
+/* ---- workspace / glass cards ---- */
+.workspace{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--glass-border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow)}
+.owned-collection{margin-top:24px}
+.collection-heading{margin:0;padding:22px 28px;border-bottom:1px solid var(--glass-border);flex-direction:row;align-items:center}
+.collection-tools{display:flex;gap:12px;align-items:center}
+
+/* names toolbar */
+.names-toolbar{display:flex;flex-wrap:wrap;gap:16px;align-items:end;padding:18px 28px;border-bottom:1px solid var(--glass-border);background:rgba(255,255,255,.015)}
+.names-toolbar label{margin:0;font-size:12px;color:var(--muted);font-weight:600;display:flex;flex-direction:column;gap:6px}
+.names-toolbar select,.names-toolbar input{margin:0;min-width:150px}
+.names-search{flex:1;min-width:200px}
+
+/* ---- domain list ---- */
+.domain-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--glass-border)}
+.domain-row{display:flex;align-items:center;gap:18px;text-align:left;padding:22px 28px;background:var(--surface);color:var(--ink);min-width:0}
+.domain-row:hover{background:var(--surface-2)}
+.domain-open{display:flex;align-items:center;gap:16px;background:transparent;color:var(--ink);width:100%;text-align:left;padding:0;min-width:0;white-space:normal}
+.domain-symbol{width:52px;height:52px;border-radius:12px;background:linear-gradient(145deg,rgba(37,170,225,.18),rgba(176,140,255,.12));color:var(--accent-soft);
+  display:grid;place-items:center;font-size:1.5rem;flex-shrink:0;border:1px solid var(--glass-border);position:relative;overflow:hidden}
+.domain-label{min-width:0;display:flex;flex-direction:column;white-space:normal;overflow-wrap:anywhere}
+.domain-label strong{font-weight:600;font-size:1.05rem}
+.domain-label>span{color:var(--muted);font-size:.78rem;margin-top:3px}
+.row-arrow{margin-left:auto;font-size:1.3rem;color:var(--mute)}
+.primary-tag{font-size:.7rem;font-weight:600;background:var(--success-bg);color:var(--success);padding:4px 9px;border-radius:8px;border:1px solid rgba(95,227,168,.3)}
+
+/* portfolio grid variant */
+#portfolio .domain-list{grid-template-columns:minmax(0,1fr);gap:1px}
+#portfolio .domain-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px}
+#portfolio .row-arrow{font-size:20px;padding:0 8px}
+#portfolio .domain-actions{margin:0;padding:0 0 0 24px;border-top:0;border-left:1px solid var(--glass-border);gap:12px;align-items:center;flex-wrap:wrap;display:flex}
+.domain-actions{display:flex;justify-content:flex-end;gap:12px}
+#incoming-section{margin:0;border-bottom:1px solid var(--glass-border);border-radius:0}
+
+/* ---- empty state ---- */
+.empty{grid-column:1/-1;display:flex;align-items:center;flex-direction:column;text-align:center;background:var(--surface);
+  border:1px dashed var(--rule);border-radius:var(--radius);padding:64px 24px;min-width:0}
+.empty p{color:var(--muted);max-width:420px;margin:12px 0 24px}
+.empty-mark{font-family:var(--font-mono);font-weight:700;font-size:1.3rem;color:var(--accent);background:var(--tint);
+  padding:8px 20px;border-radius:16px;margin-bottom:20px;border:1px solid rgba(37,170,225,.3)}
+
+/* ---- forms ---- */
+form{display:grid;gap:var(--gap-field)}
+form label{margin:0;font-size:14px}
+label{display:block;font-size:.82rem;font-weight:600;color:var(--ink-soft);margin:0}
+input,textarea,select{display:block;width:100%;padding:12px 14px;border:1px solid var(--rule);background:var(--bg-2);color:var(--ink);
+  border-radius:10px;margin-top:8px;min-width:0;transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+input::placeholder,textarea::placeholder{color:var(--mute)}
+input:user-invalid,textarea:user-invalid,textarea[aria-invalid=true]{border-color:var(--error)}
+textarea{min-height:90px;resize:vertical}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:36px}
+form>button{justify-self:start;margin-top:0}
+.field-error{background:var(--error-bg);color:#f2b3b3;font-size:14px;padding:12px;border-radius:8px;margin:0;border:1px solid rgba(217,107,107,.35)}
+.checkbox-label{display:flex;align-items:center;gap:12px;font-weight:400;color:var(--muted);min-height:44px}
+.checkbox-label input{width:20px;height:20px;min-height:20px;margin:0;flex-shrink:0;accent-color:var(--accent)}
+
+/* ---- discovery (search + lookup) ---- */
+.discovery-workspace{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.search-panel{padding:40px;min-width:0}
+.form-intro h2{font-size:26px;font-weight:600}
+.form-intro p{font-size:14px;color:var(--muted);line-height:1.6;margin-top:8px;max-width:440px}
+.search-panel form{margin-top:24px;gap:12px}
+.search-row{display:flex;gap:12px;align-items:stretch}
+.search-row input{margin:0;font-size:1.1rem;padding:14px 16px}
+.search-row .primary{flex-shrink:0}
+.search-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px}
+.search-helper{font-size:13px;margin:0;color:var(--muted)}
+#search-result:empty{display:none}
+#search-result:not(:empty){margin-top:24px;padding-top:24px;border-top:1px solid var(--glass-border)}
+.name-result{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.name-result strong{font-size:1.35rem;font-weight:600;overflow-wrap:anywhere}
+.name-result span{display:block;color:var(--muted);font-size:.85rem}
+.lookup-panel{border-left:1px solid var(--glass-border);background:rgba(255,255,255,.015);padding:40px;min-width:0}
+.lookup-intro p{font-size:14px;color:var(--muted);margin-top:8px}
+.lookup-panel h2 a:hover{color:var(--accent-soft)}
+#lookup-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;margin-top:20px;align-items:end}
+#lookup-form input{margin:0}
+#lookup-form>label{grid-column:1/-1}
+
+/* domain input shell */
+.domain-input-shell{position:relative;min-width:0;flex:1}
+.domain-input-shell input{margin:0;width:100%}
+.domain-input-shell .with-suffix{padding-right:70px}
+.domain-input-suffix{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--mute);pointer-events:none;font-family:var(--font-mono)}
+
+/* ---- profile ---- */
+.profile-layout{display:grid;grid-template-columns:290px minmax(0,1fr);align-items:start}
+.identity-card{padding:28px 24px;border-right:1px solid var(--glass-border);background:rgba(255,255,255,.015);height:auto;min-width:0}
+.domain-art{position:relative;overflow:hidden;aspect-ratio:1.5;display:flex;align-items:center;justify-content:center;border-radius:12px;
+  background:linear-gradient(150deg,rgba(37,170,225,.16),rgba(176,140,255,.12));color:var(--accent-soft);margin-bottom:12px;letter-spacing:-.08em;border:1px solid var(--glass-border)}
+.domain-art span:first-child{font-size:4.6rem;line-height:1;font-weight:600}
+.domain-art span:last-child{font-size:1.4rem;align-self:end;margin-bottom:22px;color:var(--muted)}
+.domain-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.has-artwork>span{visibility:hidden}
+#metadata-caption{font-size:12px;margin:0 0 20px;color:var(--mute);white-space:nowrap}
+.identity-card h3{font-size:18px;overflow-wrap:anywhere}
+.identity-card .muted{font-size:14px}
+.identity-card .primary,.identity-card .owner-action.primary{width:100%;margin-top:14px}
+dl{margin:22px 0}
+dt{font-size:12px;color:var(--mute);margin-top:13px;font-weight:600}
+dd{margin:4px 0 0;overflow-wrap:anywhere;font-size:14px;color:var(--ink-soft)}
+.owner-value{display:flex;align-items:center;gap:8px}
+#profile-owner{font-family:var(--font-mono);font-size:12px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#copy-owner{padding:5px 10px;min-height:0;font-size:12px}
+.identity-card>details{margin-top:22px;padding-top:16px;border-top:1px solid var(--glass-border)}
+
+/* records */
+.profile-records{display:grid;gap:0;min-width:0;align-content:start}
+.record-nav{display:flex;flex-wrap:wrap;gap:12px;padding:12px 28px;border-bottom:1px solid var(--glass-border);background:rgba(255,255,255,.015)}
+.record-nav a{display:flex;align-items:center;min-height:40px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--accent-soft);border-radius:9px}
+.record-nav a:hover{background:var(--tint);color:var(--accent)}
+.record-section{border-bottom:1px solid var(--glass-border);padding:28px;margin:0;scroll-margin-top:80px}
+.record-section>h3+p,.record-section .section-heading{margin-bottom:8px}
+.record-section form{margin-top:24px;padding-top:24px;border-top:1px solid var(--glass-border)}
+.record-limit{font-size:12px;color:var(--mute);white-space:nowrap;align-self:flex-start;padding-top:4px;font-family:var(--font-mono)}
+.record-list{display:grid}
+.record{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--glass-border);min-width:0}
+.record:last-child{border-bottom:0}
+.record>div{min-width:0;overflow-wrap:anywhere}
+.record span{display:block;color:var(--mute);font-size:12px}
+.record p{font-size:14px;white-space:pre-wrap;color:var(--ink-soft)}
+.record .subtle{min-height:40px;font-size:13px;padding:7px 12px}
+.record-actions{display:flex;gap:8px;flex-shrink:0}
+.network-symbol{display:grid;place-items:center;width:40px;height:40px;border-radius:9px;background:var(--bg-2);border:1px solid var(--glass-border);font-size:12px!important;font-weight:700;flex-shrink:0;color:var(--accent-soft)}
+.network-symbol img{display:block;width:24px;height:24px;object-fit:contain}
+.network-symbol>svg{width:24px;height:24px}
+.network-record>div:not(.record-actions){flex:1}
+.network-record strong{display:block;font-size:14px;font-weight:600}
+.network-record code{display:block;margin-top:4px}
+.network-record small{display:block;font-size:12px;color:var(--mute)}
+.profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.profile-field-form{display:grid;margin:0;padding:22px 0;gap:16px;border-bottom:1px solid var(--glass-border)}
+.profile-field-form[data-profile-key="description"]{grid-column:1/-1}
+.profile-field-form input[readonly],.profile-field-form textarea[readonly]{background:var(--surface);color:var(--mute)}
+.field-actions{display:flex;justify-content:flex-end;gap:12px}
+.field-actions button{min-height:44px}
+.profile-save-bar{border-top:1px solid var(--glass-border);padding-top:24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.profile-save-bar .button-row{margin:0;justify-content:flex-end}
+.profile-save-bar .hint{margin:0}
+.custom-records{margin-top:0}
+
+/* advanced / settings */
+.advanced{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);padding:24px}
+.advanced form{margin-top:24px;padding-top:24px;border-top:1px solid var(--glass-border)}
+summary{cursor:pointer;font-weight:600;font-size:.92rem;color:var(--ink-soft)}
+details[open]>summary{margin-bottom:16px}
+details{font-size:.9rem}
+.settings-reset{display:flex;align-items:center;justify-content:space-between;gap:20px}
+#admin-panel{margin-top:32px}
+
+/* ---- dialog ---- */
+dialog{color:var(--ink);background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--glass-border-hi);border-radius:16px;width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 40px);
+  overflow:auto;padding:32px;box-shadow:var(--shadow)}
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{background:var(--overlay);backdrop-filter:blur(3px)}
+.dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.dialog-heading .eyebrow{margin-bottom:8px}
+.dialog-heading .subtle{min-width:44px;font-size:20px;padding:8px}
+.action-domain{font-family:var(--font-mono);font-size:14px;margin-top:16px;overflow-wrap:anywhere;color:var(--accent-soft)}
+dialog form{border-top:1px solid var(--glass-border);padding-top:24px;margin-top:24px}
+dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
+.recipient-preview{background:var(--bg-2);border:1px solid var(--rule);border-radius:9px;padding:12px;font-size:13px}
+.transfer-actions{display:flex;gap:12px;justify-content:flex-end}
+.activity-records article{padding:18px 0;border-bottom:1px solid var(--glass-border)}
+.activity-records article>div{display:flex;justify-content:space-between;gap:16px}
+.activity-records article>div>span{font-size:12px;color:var(--mute)}
+#receipt-form{margin-top:24px;padding-top:24px;border-top:1px solid var(--glass-border)}
+
+/* ---- footer ---- */
+.site-footer{display:flex;gap:24px;justify-content:space-between;align-items:center;max-width:1248px;margin:56px auto 0;
+  padding:24px;font-size:12px;color:var(--mute);border-top:1px solid var(--glass-border)}
+.site-footer a,.site-footer button{white-space:nowrap;color:var(--muted);background:none;font-size:12px}
+.site-footer a:hover,.site-footer button:hover{color:var(--accent-soft)}
+.footer-links{display:flex;gap:20px;align-items:center}
+
+/* ---- responsive ---- */
+@media(max-width:900px){
+  .discovery-workspace{grid-template-columns:minmax(0,1fr)}
+  .lookup-panel{border-left:0;border-top:1px solid var(--glass-border)}
+  #portfolio .domain-row{grid-template-columns:minmax(0,1fr);gap:16px}
+  #portfolio .domain-actions{padding:12px 0 0;border-left:0;border-top:1px solid var(--glass-border);justify-content:flex-start}
+}
+@media(max-width:760px){
+  .site-header{padding:14px 16px;gap:14px;flex-wrap:wrap}
+  .site-header nav{order:3;width:100%;gap:4px;padding-top:10px;border-top:1px solid var(--glass-border);flex-wrap:wrap}
+  .nav-resources{margin-left:auto;border-left:0;padding-left:0}
+  #connect-wallet,.wallet-control{max-width:calc(100% - 150px)}
+  main{padding:28px 16px 0}
+  .page-title{gap:18px;margin-bottom:28px;flex-direction:column;align-items:start}
+  .page-title>.primary{align-self:start}
+  .section-heading{align-items:start;flex-direction:column;gap:12px}
+  .domain-list{grid-template-columns:minmax(0,1fr)}
+  .search-panel,.lookup-panel{padding:24px 20px}
+  .form-intro h2{font-size:20px}
+  .search-row{flex-direction:column}
+  .search-row .primary{align-self:flex-start;min-height:48px}
+  #lookup-form{grid-template-columns:minmax(0,1fr)}
+  #lookup-form>button{justify-self:start}
+  .profile-layout{grid-template-columns:minmax(0,1fr)}
+  .identity-card{border-right:0;border-bottom:1px solid var(--glass-border)}
+  .domain-art{aspect-ratio:2}
+  .profile-fields{grid-template-columns:minmax(0,1fr)}
+  .record-section,.identity-card,.collection-heading,.names-toolbar,.record-nav{padding-left:20px;padding-right:20px}
+  .name-result{align-items:flex-start;flex-direction:column;gap:6px}
+  dialog{padding:24px}
+  .site-footer{flex-wrap:wrap;gap:14px;row-gap:16px}
+  .footer-links{width:100%}
+}
+</style></head><body>
+<div class="testnet-bar">XAHAU MAINNET <span>Real XAH</span><a href="#">Explorer ↗</a></div>
+<header class="site-header"><a class="brand" href="#"><img class="brand-icon" src="https://xrpdomains.xyz/logo/logo.png" width="30" height="30" alt="">Xahau<span>Name</span></a>
+<nav><button class="nav">My names</button><button class="nav active">Find a name</button>
+<span class="nav-resources"><a class="resource-link" href="#">Docs ↗</a><a class="resource-link" href="#">View hook ↗</a><a class="resource-link" href="#">GitHub ↗</a></span></nav>
+<div id="connect-wallet" class="wallet-control"><button class="subtle">Connect wallet</button></div></header>
+<main>
+<div class="page-title"><div><p class="eyebrow">NAME MANAGER</p><div class="heading-line"><h1>Find a name</h1></div><p class="muted">One name for your wallet, profile, and links.</p></div></div>
+
+<section class="view"><div class="workspace discovery-workspace">
+<section class="search-panel"><div class="form-intro"><h2>Check name availability</h2><p>Claim your identity on Xahau. We add .xah automatically.</p></div>
+<form><label>Choose your name</label><div class="search-row"><input placeholder="yourname" value="alice"><button class="primary" type="button">Check availability ↗</button></div>
+<div class="search-footer"><p class="search-helper">Enter a name. We add .xah automatically.</p><button class="subtle" type="button">Clear</button></div></form>
+<div id="search-result"><div class="name-result"><div><strong>alice.xah</strong><span>Available · 10 XAH / year</span></div><button class="primary" type="button">Register ↗</button></div></div></section>
+<section class="lookup-panel"><div class="lookup-intro"><h2><a href="#">Look up a name</a></h2><p>View a public profile or check an existing name.</p></div>
+<form><label>Name</label><input placeholder="alice.xah"><button class="subtle" type="button">View profile</button></form></section>
+</div></section>
+
+<div class="page-title" style="margin-top:48px"><div><p class="eyebrow">COLLECTION</p><h1>My names</h1></div></div>
+<section class="view"><section class="workspace owned-collection">
+<div class="collection-heading section-heading"><div><h2>Owned names <span class="count">3</span></h2><p class="muted">Names held by rXahau…9kLp</p></div>
+<div class="collection-tools"><button class="subtle" type="button">↻ Refresh</button></div></div>
+<div class="domain-list">
+<div class="domain-row"><div class="domain-open"><div class="domain-symbol">a</div><div class="domain-label"><strong>alice.xah</strong><span>Primary · minted 2026-11-02</span></div></div><span class="primary-tag">Primary</span><span class="row-arrow">→</span></div>
+<div class="domain-row"><div class="domain-open"><div class="domain-symbol">◎</div><div class="domain-label"><strong>vault.xah</strong><span>minted 2026-10-20</span></div></div><span class="row-arrow">→</span></div>
+<div class="domain-row"><div class="domain-open"><div class="domain-symbol">7</div><div class="domain-label"><strong>7.xah</strong><span>minted 2026-09-14</span></div></div><span class="row-arrow">→</span></div>
+<div class="domain-row"><div class="domain-open"><div class="domain-symbol">🪝</div><div class="domain-label"><strong>hook.xah</strong><span>minted 2026-08-01</span></div></div><span class="row-arrow">→</span></div>
+</div></section></section>
+
+<div class="page-title" style="margin-top:48px"><div><p class="eyebrow">NAME MANAGER</p><h1>alice.xah</h1></div></div>
+<section class="view"><div class="profile-layout workspace">
+<aside class="identity-card"><div class="domain-art"><span>a</span><span>.xah</span></div><p id="metadata-caption" class="hint">Token artwork</p>
+<h3>alice.xah</h3><p class="muted">Owned by you</p>
+<dl><dt>Owner</dt><dd class="owner-value"><span id="profile-owner">rXahauAbc…9kLp</span><button id="copy-owner" class="subtle" type="button">Copy</button></dd>
+<dt>Primary name</dt><dd>Yes</dd><dt>Status</dt><dd>Active</dd></dl>
+<button class="primary owner-action" type="button">Set as primary</button>
+<details><summary>On-chain details</summary></details></aside>
+<div class="profile-records"><nav class="record-nav"><a href="#">Addresses</a><a href="#">Profile &amp; links</a><a href="#">Custom records</a><a href="#">Settings</a></nav>
+<section class="record-section"><div class="section-heading"><div><h2>Wallet addresses</h2><p class="muted">Where you receive payments.</p></div></div>
+<div class="record-list"><div class="record network-record"><div class="network-symbol">XRP</div><div><strong>XRP Ledger</strong><code>rXrpAddr…q9</code></div><div class="record-actions"><button class="subtle" type="button">Edit</button></div></div>
+<div class="record network-record"><div class="network-symbol">BTC</div><div><strong>Bitcoin</strong><code>bc1q…k7</code></div><div class="record-actions"><button class="subtle" type="button">Edit</button></div></div></div></section>
+</div></div></section>
+<footer class="site-footer"><span>XahauName · Identity on the ledger</span><span>XAHAU MAINNET</span><div class="footer-links"><button type="button">Activity</button><a href="#">Wallet Kit ↗</a></div></footer>
+</main></body></html>

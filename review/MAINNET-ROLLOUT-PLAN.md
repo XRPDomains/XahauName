@@ -58,3 +58,12 @@ The Hook candidate passed all 27 Testnet cases and the Mainnet upgrade simulatio
 ## Completion criteria
 
 The rollout is complete when Mainnet has a validated installation receipt; the SDK, web app and indexer agree on the deployment; existing names and direct registration work; the admin can read back the saved policy; and Auctions displays and processes a live round correctly.
+## Local staging handoff for the interface review
+
+Build the candidate from the repository root with `npm --prefix web-app run build:auction-testnet`. The command selects network 21338 and the registry installed at ledger 15020591 for both the app and its generated deployment reference. Preview it with `npm --prefix web-app run preview`. The compiled site is in `web-app/dist/`.
+
+- Open `#/auction` for name lookup, round details, bidding, closing, winner minting, refund credit and the link to incoming claim offers. Find a name uses the SDK quote to route auction-reserved names here.
+- Open `#/admin` for the public registry overview and name preview. Connecting the registry wallet exposes registration controls and the auction policy editor. The four length selections govern new rounds. Existing rounds use their stored rules. Amounts are in drops, campaign timestamps use the Xahau epoch, and durations use seconds.
+- The view templates are in `web-app/src/auction.ts`, `web-app/src/admin-policy.ts` and `web-app/src/app-markup.ts`. Preserve form names, element IDs, submit handlers and live regions when restyling. Transaction handling and ledger reads belong in the controller and SDK.
+- From `web-app/`, run `node tests/auction-staging-smoke.mjs` to verify the compiled site's registry identity, disconnected admin view, legacy name lookup, settled round and history navigation in Chrome. This check uses public Testnet reads.
+- Remaining rehearsal work includes wallet-signed Testnet transactions through the new screens and indexed discovery of rounds by wallet. The current round lookup starts with a specific name.
