@@ -994,14 +994,14 @@ label .amount-shell input{margin:0}
 .directory-empty{padding:4px 0 0}
 
 /* ---- Live auction cards ---- */
-.auction-directory{grid-column:1/-1;display:grid;gap:18px;min-width:0}
+.auction-directory{display:grid;gap:16px;min-width:0;margin-top:12px}
 .directory-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .directory-head h2{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;letter-spacing:-.01em}
 .directory-head .muted{margin-top:6px;font-size:14px}
 .directory-tools{display:flex;align-items:center;gap:12px}
 .directory-tools .hint{font-size:12px;margin:0}
 .directory-tools .subtle{min-height:38px;padding:8px 14px;font-size:13px}
-.live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 .live-card{position:relative;display:grid;gap:16px;align-content:start;padding:20px;border-radius:var(--radius-lg);border:1px solid var(--rule);background:var(--surface);box-shadow:var(--shadow);transition:border-color .18s var(--ease),transform .18s var(--ease)}
 .live-card:hover{border-color:var(--rule-2);transform:translateY(-2px)}
 .live-card.is-selected{border-color:rgba(37,170,225,.5)}
@@ -1025,27 +1025,13 @@ label .amount-shell input{margin:0}
 .live-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .live-card-foot .hint{font-size:13px;margin:0}
 .live-card-foot a{position:relative;z-index:1}
-.live-empty{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;grid-column:1/-1;padding:28px;border-radius:var(--radius-lg);border:1px dashed var(--rule-2);background:rgba(255,255,255,.015)}
-.live-empty h3{font-size:17px;font-weight:600}
-.live-empty p{margin-top:6px;font-size:14px;max-width:56ch}
 .ended-block h3{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:12px}
-.ended-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.ended-card{display:grid;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid var(--glass-border);background:var(--surface-2);color:var(--ink);transition:border-color .15s var(--ease)}
-.ended-card:hover{border-color:var(--glass-border-hi);color:var(--ink)}
-.ended-card.is-selected{border-color:rgba(37,170,225,.45)}
-.ended-name{font-weight:700;font-size:1.05rem;overflow-wrap:anywhere}
-.ended-name span{color:var(--muted);font-weight:500}
-.ended-outcome{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-soft)}
-.ended-outcome .you-tag{font-size:.75rem;padding:1px 8px}
-.ended-detail{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .auction-lookup{scroll-margin-top:96px}
 @media (max-width:640px){
  .live-grid{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:min(84vw,320px);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-inline:-4px;padding-inline:4px;scrollbar-width:none}
  .live-grid>.live-card{scroll-snap-align:start}
- .live-grid>.live-empty{grid-column:auto;width:calc(100vw - 48px)}
  .live-empty{padding:20px}
  .live-card:hover{transform:none}
- .ended-grid{grid-template-columns:1fr 1fr}
  .directory-tools{width:100%;justify-content:space-between}
 }
 @media (prefers-reduced-motion:reduce){.live-card,.live-card:hover{transition:none;transform:none}}
@@ -1055,3 +1041,43 @@ label .amount-shell input{margin:0}
 .auction-lookup form>label{font-size:13px}
 .swipe-hint{display:none}
 @media (max-width:640px){.swipe-hint:not([hidden]){display:inline}}
+
+/* ---- Auctions layout polish: one main column + a sticky side rail ---- */
+#auction.view{grid-template-columns:minmax(0,1fr) 340px;gap:24px}
+.auction-main{gap:24px}
+.auction-side{position:sticky;top:88px;align-self:start}
+.auction-lookup{padding:22px 24px}
+.auction-lookup form>label{display:block;margin-bottom:0}
+.auction-card:not(:empty){margin-top:24px;padding-top:24px;border-top:1px solid var(--glass-border)}
+.directory-head h2{font-size:20px}
+.live-empty{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--rule)}
+.live-empty>div{flex:1;min-width:0}
+.live-empty h3{font-size:15px;font-weight:600}
+.live-empty p{margin-top:2px;font-size:14px}
+.live-empty .subtle,.live-empty .primary{min-height:40px;padding:8px 14px;font-size:13px}
+.live-empty-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:var(--surface-2);color:var(--muted);flex-shrink:0}
+.ended-block{margin-top:8px}
+.ended-block h3{font-size:14px;font-weight:600;color:var(--ink-soft);margin-bottom:10px}
+#recent-rounds{display:block;border-radius:var(--radius-lg);border:1px solid var(--rule);background:var(--surface);overflow:hidden}
+.ended-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(90px,auto) 64px 16px;align-items:center;gap:16px;padding:14px 20px;color:var(--ink);border-top:1px solid var(--glass-border);transition:background .15s var(--ease)}
+.ended-row:first-child{border-top:0}
+.ended-row:hover{background:rgba(255,255,255,.025);color:var(--ink)}
+.ended-row.is-selected{background:var(--tint)}
+.ended-name{display:flex;align-items:center;gap:8px;font-weight:700;overflow-wrap:anywhere}
+.ended-name>span:not(.you-tag){color:var(--muted);font-weight:500}
+.ended-name .you-tag{font-size:.75rem;padding:1px 8px}
+.ended-detail{font-size:14px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-soft)}
+.ended-bids{font-size:13px;color:var(--muted);text-align:right}
+.ended-chevron{color:var(--muted);font-size:18px;line-height:1}
+@media (max-width:1100px){
+ #auction.view{grid-template-columns:minmax(0,1fr)}
+ .auction-side{position:static;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+}
+@media (max-width:640px){
+ .auction-lookup{padding:18px}
+ .live-empty{flex-wrap:wrap}
+ .ended-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name badge" "detail bids";gap:4px 12px;padding:12px 16px}
+ .ended-name{grid-area:name}.ended-row .auction-badge{grid-area:badge;justify-self:end}
+ .ended-detail{grid-area:detail;text-align:left;font-size:13px}.ended-bids{grid-area:bids}
+ .ended-chevron{display:none}
+}

@@ -41,25 +41,28 @@ export function mountAuctionDirectory(client:XahauNameClient,ready:()=>Promise<v
  }
  function outcome(r:RoundView):[string,string]{
   const p=r.round.phase,amount=xah(r.round.leadingDrops);
-  if(p===0)return ['Bidding ended',`${amount} · waiting to close`];
-  if(p===1)return ['Winner decided',`${amount} · mint pending`];
-  if(p===4)return ['Minted',`${amount} · awaiting accept`];
+  if(p===0)return ['Bidding ended',`${amount} · needs closing`];
+  if(p===1)return ['Winner decided',amount];
+  if(p===4)return ['Minted',amount];
   if(p===2)return ['Sold',amount];
   return ['Award cancelled',`${amount} refunded`];
  }
  function endedCard(r:RoundView){
   const [label,detail]=outcome(r),me=opts.account(),mine=!!me&&r.round.leader===me;
-  return `<a class="ended-card${r.domain===selected?' is-selected':''}" href="${routeHash({view:'auction',name:r.domain})}" data-select="${esc(r.domain)}">
-   <span class="ended-name">${nameHTML(r.domain)}</span>
-   <span class="ended-outcome"><strong>${esc(label)}</strong>${mine?' <span class="you-tag">You</span>':''}</span>
-   <span class="ended-detail">${esc(detail)} · ${r.bids} bid${r.bids===1?'':'s'}</span></a>`;
+  const tone=label==='Sold'||label==='Minted'?'won':label==='Bidding ended'?'ending':label==='Winner decided'?'live':'neutral';
+  return `<a class="ended-row${r.domain===selected?' is-selected':''}" href="${routeHash({view:'auction',name:r.domain})}" data-select="${esc(r.domain)}">
+   <span class="ended-name">${nameHTML(r.domain)}${mine?' <span class="you-tag">You</span>':''}</span>
+   <span class="auction-badge" data-tone="${tone}">${esc(label)}</span>
+   <span class="ended-detail">${esc(detail)}</span>
+   <span class="ended-bids">${r.bids} bid${r.bids===1?'':'s'}</span>
+   <span class="ended-chevron" aria-hidden="true">›</span></a>`;
  }
  function paint(){
   const live=rounds.filter(r=>r.live&&r.endsMs>Date.now()-5000).sort((a,b)=>a.endsMs-b.endsMs);
   const ended=rounds.filter(r=>!live.includes(r)).sort((a,b)=>b.lastLedger-a.lastLedger).slice(0,8);
   node('live-count').textContent=live.length?String(live.length):'';node('live-count').hidden=!live.length;node('live-swipe').hidden=live.length<2;
   if(live.length)grid.innerHTML=live.map(liveCard).join('');
-  else if(started)grid.innerHTML=`<div class="live-empty"><div><h3>${failed?'Auction history is unavailable':'No live auctions right now'}</h3><p class="muted">${failed?'We couldn’t read recent bids from the ledger. Refresh to try again.':'Look up a name of one to four characters to see its round, or place the opening bid.'}</p></div><button type="button" class="${failed?'primary':'subtle'}" data-empty-action="${failed?'retry':'lookup'}">${failed?'Try again':'Look up a name'}</button></div>`;
+  else if(started)grid.innerHTML=`<div class="live-empty"><span class="live-empty-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></span><div><h3>${failed?'Auction history is unavailable':'No live auctions right now'}</h3><p class="muted">${failed?'We couldn’t read recent bids from the ledger. Refresh to try again.':'Look up a one- to four-character name above to open the bidding.'}</p></div><button type="button" class="${failed?'primary':'subtle'}" data-empty-action="${failed?'retry':'lookup'}">${failed?'Try again':'Look up a name'}</button></div>`;
   node('recent-rounds').innerHTML=ended.map(endedCard).join('');
   node('recent-round-summary').hidden=!ended.length;
   tick();

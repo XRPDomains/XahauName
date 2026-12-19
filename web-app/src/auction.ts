@@ -8,11 +8,6 @@ const DROPS=1000000n;
 
 export const auctionMarkup=`
 <section id="auction" class="view" hidden aria-label="Name auctions">
- <section id="auction-directory" class="auction-directory" aria-labelledby="live-heading" hidden>
-  <div class="directory-head"><div><h2 id="live-heading">Live auctions <span id="live-count" class="count" hidden></span></h2><p class="muted">Ending soonest first. A bid in the final minutes extends the round.</p></div><div class="directory-tools"><span id="live-swipe" class="swipe-hint hint" hidden>Swipe for more</span><span id="directory-status" class="hint" role="status"></span><button id="directory-more" type="button" class="subtle">Refresh</button></div></div>
-  <div id="live-rounds" class="live-grid" aria-live="polite"></div>
-  <div id="recent-round-summary" class="ended-block" hidden><h3>Recently ended</h3><div id="recent-rounds" class="ended-grid"></div></div>
- </section>
  <div class="auction-main">
   <div class="workspace auction-lookup">
    <form id="auction-lookup" novalidate aria-label="Look up an auction">
@@ -25,6 +20,11 @@ export const auctionMarkup=`
   <section id="auction-history" class="workspace auction-history" aria-labelledby="auction-history-heading" hidden>
    <div class="section-heading"><div><h2 id="auction-history-heading">Bid history <span id="round-bid-count" class="count" hidden></span></h2><p class="muted">Every accepted bid in this round, newest first.</p></div><button type="button" id="copy-auction-link" class="subtle">Copy link</button></div>
    <div id="round-bids"></div>
+  </section>
+ <section id="auction-directory" class="auction-directory" aria-labelledby="live-heading" hidden>
+   <div class="directory-head"><div><h2 id="live-heading">Live auctions <span id="live-count" class="count" hidden></span></h2><p class="muted">Ending soonest first. A bid in the final minutes extends the round.</p></div><div class="directory-tools"><span id="live-swipe" class="swipe-hint hint" hidden>Swipe for more</span><span id="directory-status" class="hint" role="status"></span><button id="directory-more" type="button" class="subtle">Refresh</button></div></div>
+   <div id="live-rounds" class="live-grid" aria-live="polite"></div>
+   <div id="recent-round-summary" class="ended-block" hidden><h3>Recently ended</h3><div id="recent-rounds" class="ended-grid"></div></div>
   </section>
  </div>
  <div class="auction-side">
@@ -194,10 +194,14 @@ export function renderAuctionTerms(policy:AuctionPolicy|null,now:bigint|null,hig
   if(!policy)return `<div class="section-heading"><div><h2 id="auction-terms-heading">Campaign terms</h2><p class="muted">No auction campaign is configured.</p></div></div>`;
   const status=now===null?'':now<BigInt(policy.opensAt)?'<span class="auction-badge" data-tone="upcoming">Upcoming</span>':now>=BigInt(policy.closesAt)?'<span class="auction-badge" data-tone="neutral">Closed</span>':'<span class="auction-badge" data-tone="live">Open</span>';
   const rows=[1,2,3,4].map(n=>{const on=!!(policy.lengthMask&(1<<(n-1)));return `<tr${highlight===n?' class="is-current"':''}><th scope="row">${n} character${n>1?'s':''}</th><td>${on?xah(policy.openingDrops[n-1]):'<span class="muted">Not auctioned</span>'}</td></tr>`;}).join('');
-  const pct=(policy.incrementBps/100).toLocaleString('en-US',{maximumFractionDigits:2});
-  return `<div class="section-heading"><div><h2 id="auction-terms-heading">Campaign terms</h2><p class="muted">${esc(when(policy.opensAt))} – ${esc(when(policy.closesAt))}</p></div>${status}</div>
+  const pct=(policy.incrementBps/100).toLocaleString('en-US',{maximumFractionDigits:2}),fixed=BigInt(policy.incrementDrops);
+  const raise=fixed&&policy.incrementBps?`${xah(fixed)} or ${pct}%, whichever is more`:policy.incrementBps?`${pct}%`:fixed?xah(fixed):'any amount';
+  const open=ledgerDate(policy.opensAt),close=ledgerDate(policy.closesAt),sameDay=open.toDateString()===close.toDateString();
+  const t=(d:Date)=>d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+  const range=sameDay?`${open.toLocaleDateString(undefined,{dateStyle:'medium'})} · ${t(open)}–${t(close)}`:`${when(policy.opensAt)} – ${when(policy.closesAt)}`;
+  return `<div class="section-heading"><div><h2 id="auction-terms-heading">Campaign terms</h2><p class="muted">${esc(range)}</p></div>${status}</div>
    ${policy.lengthMask?`<table class="terms-table"><thead><tr><th scope="col">Length</th><th scope="col">Opening price</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="terms-empty">No name lengths are open for new rounds. Running rounds keep their terms.</p>'}
-   <ul class="terms-rules"><li>Each round lasts ${esc(formatDuration(policy.duration))} from the first bid.</li><li>A new bid must beat the leader by ${esc(xah(policy.incrementDrops))} or ${esc(pct)}%, whichever is more.</li><li>Bids in the final ${esc(formatDuration(policy.extensionWindow))} extend the round, by up to ${esc(formatDuration(policy.maxExtension))}.</li></ul>`;
+   <ul class="terms-rules"><li>Each round lasts ${esc(formatDuration(policy.duration))} from the first bid.</li><li>A new bid must beat the leader by ${esc(raise)}.</li><li>Bids in the final ${esc(formatDuration(policy.extensionWindow))} extend the round, by up to ${esc(formatDuration(policy.maxExtension))}.</li></ul>`;
 }
 
 /** Ticks every [data-countdown] inside `root`; calls `onZero` once when one reaches zero. */
