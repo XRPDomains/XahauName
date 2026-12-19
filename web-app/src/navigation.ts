@@ -9,10 +9,10 @@ export function connectedWalletView(currentView:string,_hasDiscoveryContext:bool
 
 export const profileSections={addresses:'wallet-records',profile:'profile-links',social:'social-records',other:'other-records',records:'custom-records',settings:'advanced'} as const;
 export type ProfileSection=keyof typeof profileSections;
-export type AppRoute={view:'admin'}|{view:'auction'}|{view:'discover';section?:'lookup';query?:string;referral?:string}|{view:'portfolio';section?:'claims'}|{view:'profile-section';name:string;section?:ProfileSection};
+export type AppRoute={view:'admin'}|{view:'auction';name?:string}|{view:'discover';section?:'lookup';query?:string;referral?:string}|{view:'portfolio';section?:'claims'}|{view:'profile-section';name:string;section?:ProfileSection};
 export function routeHash(route:AppRoute){
  if(route.view==='admin')return '#/admin';
- if(route.view==='auction')return '#/auction';
+ if(route.view==='auction')return '#/auction'+(route.name?'?name='+encodeURIComponent(route.name.replace(/\.xah$/,'')):'');
  if(route.view==='portfolio')return '#/my-names'+(route.section?'/'+route.section:'');
  if(route.view==='discover'){
   if(route.section)return '#/find/'+route.section;
@@ -35,6 +35,7 @@ export function parseRoute(hash:string):AppRoute|null{
 
  }
  if(hash==='#/admin')return{view:'admin'};
+ if(hash.startsWith('#/auction?')){const name=new URLSearchParams(hash.slice(10)).get('name')?.trim().toLowerCase();return name&&/^[a-z0-9](?:[a-z0-9-]{0,55}[a-z0-9])?$/.test(name)?{view:'auction',name}:null;}
  if(hash==='#/auction')return{view:'auction'};
  if(hash==='#/find/lookup')return{view:'discover',section:'lookup'};
  if(hash==='#/my-names')return{view:'portfolio'};

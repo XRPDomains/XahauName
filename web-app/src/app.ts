@@ -1,3 +1,4 @@
+import {mountAuctionDirectory} from './auction-directory';
 import {auctionDomain,auctionState,renderAuctionCard,renderAuctionSkeleton,renderAuctionTerms,startCountdowns,parseXah,xah,labelLength,XAHAU_EPOCH,type AuctionFacts,type AuctionState} from './auction';
 import {createRecentNames,defaultNameFilters,nameLengthRange,isNewName,selectOwnedNames,type NameFilters} from './names-collection';
 import {connectedWalletView,parseRoute,routeHash,profileSections,type AppRoute,type ProfileSection} from './navigation';
@@ -181,14 +182,17 @@ async function applyRoute(route:AppRoute){
  }
  if(route.view==='discover')registrationReferral=route.referral;
  view(route.view,true,true,'none');scrollRoute(route);
+ if(route.view==='auction'){if(route.name){auctionField.setDomain(route.name+'.xah');void lookupAuction(route.name+'.xah').catch(()=>{});}else clearAuctionSelection();}
  if(route.view==='discover'&&route.query){resetDiscovery(false);prefillRegistration(route.query);}
 }
 function followLocation(){if(lastRouteURL===location.href)return;lastRouteURL=location.href;const route=parseRoute(location.hash);if(!route){writeRoute({view:'discover'},'replace');void applyRoute({view:'discover'});return;}void applyRoute(route);}
 window.addEventListener('popstate',followLocation);window.addEventListener('hashchange',followLocation);
 function view(name:string,focus=true,refresh=true,historyMode:'push'|'replace'|'none'='push'){currentView=name;el('main-content').dataset.view=name;el('page-eyebrow').hidden=false;for(const v of ['portfolio','discover','profile-section','auction','admin'])el(v).hidden=v!==name;document.querySelectorAll<HTMLElement>('.nav').forEach(n=>{const active=n.dataset.view===(name==='profile-section'?'portfolio':name);n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');});el('page-eyebrow').textContent=name==='profile-section'?'NAME PROFILE':'NAME MANAGER';el('page-heading').textContent=name==='discover'?'Find a name':name==='admin'?'Registry administration':name==='auction'?'Auctions':name==='profile-section'?selected:'My names';el('page-description').textContent=name==='discover'?'One name for your wallet, profile, and links.':name==='admin'?'Review registration settings and auction policy.':name==='auction'?'Look up a round or place a bid.':name==='profile-section'?'Addresses, profile, and settings.':'Manage your on-chain identity.';el('find-domain').hidden=name!=='portfolio';el('close-profile').hidden=name!=='profile-section';const route:AppRoute=name==='profile-section'?{view:'profile-section',name:selected}:name==='admin'?{view:'admin'}:name==='auction'?{view:'auction'}:name==='portfolio'?{view:'portfolio'}:{view:'discover'};if(historyMode!=='none')writeRoute(route,historyMode);if(name==='profile-section')scrollRoute(route);if(focus)el('page-heading').focus({preventScroll:true});if(name==='portfolio'){if(writer){if(!ownedPortfolio)showPortfolioLoading();if(refresh)requestPortfolioRefresh();}else listenPortfolio();}onViewShown(name);}
-document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach(n=>n.addEventListener('click',()=>{const target=n.getAttribute('data-view')!;view(target);}));
+document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach(n=>n.addEventListener('click',()=>{const target=n.getAttribute('data-view')!;view(target);if(target==='auction')clearAuctionSelection();}));
 function canonical(input:string){return normalizeDomainInput(input);}
-el('search-name').addEventListener('input',()=>{checked=null;checkout=null;completedRegistration=null;registrationSetPrimary=false;el('search-result').replaceChildren();notifications.dismiss();});
+const auctionHint=document.createElement('a');auctionHint.className='auction-search-hint';auctionHint.hidden=true;el('search-result').before(auctionHint);
+function updateAuctionHint(){const label=el<HTMLInputElement>('search-name').value.trim().toLowerCase().replace(/\.xah$/,'');auctionHint.hidden=!reader.auction.supported||!(/^[a-z0-9](?:[a-z0-9-]{0,2}[a-z0-9])?$/.test(label));if(!auctionHint.hidden){auctionHint.href=routeHash({view:'auction',name:label});auctionHint.innerHTML=`<span class="auction-badge" data-tone="live">Auction</span><span><strong>${esc(label)}.xah</strong> is a short name, sold by open bidding.</span><span class="auction-search-hint-cta">See the round <span aria-hidden="true">→</span></span>`;}}
+el('search-name').addEventListener('input',()=>{updateAuctionHint();checked=null;checkout=null;completedRegistration=null;registrationSetPrimary=false;el('search-result').replaceChildren();notifications.dismiss();});
 const searchInput=el<HTMLInputElement>('search-name');
 const registrationInput=enhanceRegistrationInput(searchInput);
 const searchShell=searchInput.closest('.domain-input-shell');
@@ -223,7 +227,7 @@ function validatedSearchName(){
  }
 }
 function prefillRegistration(candidate:string){
- try{registrationInput.setDomain(candidate);el<HTMLFormElement>('search-form').requestSubmit();}
+ try{registrationInput.setDomain(candidate);updateAuctionHint();el<HTMLFormElement>('search-form').requestSubmit();}
  catch(error){notice(explainError(error).message,'error');}
 }
 searchInput.addEventListener('input',()=>{
@@ -424,7 +428,7 @@ function renderRegistration(){
 function resetDiscovery(focus=true){
  completedRegistration=null;checked=null;checkout=null;registrationSetPrimary=false;clearCelebration();
  aiRecommend.clear();
- el<HTMLFormElement>('search-form').reset();registrationInput.reset();el('search-result').replaceChildren();
+ el<HTMLFormElement>('search-form').reset();registrationInput.reset();updateAuctionHint();el('search-result').replaceChildren();
  searchClear.hidden=true;
  showSearchInputError();
  notifications.dismiss();
@@ -676,6 +680,8 @@ form('register-form',async data=>{const name=canonical(String(data.get('domain')
 form('uribase-form',async data=>{const r=await writeClient().registrar.setURIBase(String(data.get('base')).trim());log('Update URI base',r.engineResult,r.txHash,r.hookExecutions);});
 form('receipt-form',async data=>{await ready();const hash=String(data.get('hash')),r=await reader.waitForTransaction(hash,{timeoutMs:10000});log('Check transaction',r.meta.TransactionResult,hash,r.meta.HookExecutions);if(r.meta.TransactionResult!=='tesSUCCESS')throw new Error(r.meta.TransactionResult);});
 /* ---------------- Auctions ---------------- */
+const directory=mountAuctionDirectory(reader,ready,{account:()=>writer?.signerAddress,explorer});
+function clearAuctionSelection(){++auctionRequest;auctionView=null;stopCountdown?.();window.clearTimeout(auctionPoll);auctionCard.hidden=true;auctionField.reset();directory.showHistory('');}
 const auctionField=enhanceRegistrationInput(el<HTMLInputElement>('auction-name'));
 const auctionCard=el('auction-card'),auctionTermsBox=el('auction-terms'),auctionRefundBox=el('auction-refund');
 type AuctionSnapshot={domain:string;facts:AuctionFacts;state:AuctionState;deadlineMs:number|null};
@@ -698,13 +704,14 @@ function paintTerms(policy:AuctionFacts['policy'],now:bigint|null,highlight?:num
 function paintAuction(v:AuctionSnapshot){
  stopCountdown?.();stopCountdown=null;
  auctionCard.removeAttribute('aria-busy');auctionCard.hidden=false;
+ directory.showHistory(v.domain,v.facts.round?.id);
  auctionCard.innerHTML=renderAuctionCard(v.domain,v.state,v.facts,v.deadlineMs,bidDraftFor===v.domain?bidDraft:'');
  if(v.deadlineMs)stopCountdown=startCountdowns(auctionCard,()=>{window.clearTimeout(auctionPoll);auctionPoll=window.setTimeout(()=>void refreshAuction(),4000);});
  if(v.facts.reserved||v.facts.policy)paintTerms(v.facts.policy,v.facts.now,labelLength(v.domain));
  scheduleAuctionPoll();
 }
 async function lookupAuction(domain:string){
- const request=++auctionRequest;stopCountdown?.();stopCountdown=null;window.clearTimeout(auctionPoll);
+ directory.showHistory('');const request=++auctionRequest;stopCountdown?.();stopCountdown=null;window.clearTimeout(auctionPoll);
  auctionCard.hidden=false;auctionCard.setAttribute('aria-busy','true');auctionCard.innerHTML=renderAuctionSkeleton(domain);
  try{const v=await readAuction(domain);if(request!==auctionRequest)return;auctionView=v;paintAuction(v);}
  catch(error){if(request!==auctionRequest)return;auctionView=null;auctionCard.removeAttribute('aria-busy');auctionCard.innerHTML='<p class="auction-lead">We couldn’t read this name from the ledger. Try again in a moment.</p>';throw error;}
@@ -728,13 +735,13 @@ async function refreshAuction(){
   auctionView=next;paintAuction(next);
  }catch{if(request===auctionRequest)scheduleAuctionPoll();}
 }
-function openAuction(name:string){view('auction');auctionField.setDomain(name);auctionError('');void lookupAuction(name).catch(()=>{});}
+function openAuction(name:string){view('auction',true,true,'none');writeRoute({view:'auction',name},'push');auctionField.setDomain(name);auctionError('');void lookupAuction(name).catch(()=>{});}
 el<HTMLFormElement>('auction-lookup').addEventListener('submit',event=>{
  event.preventDefault();if(busy)return;
  let domain:string|null=null;try{domain=auctionDomain(auctionField.name());}catch{domain=null;}
  if(!domain){auctionError('Enter a name such as abc.');return;}
  auctionError('');if(auctionView?.domain!==domain){bidDraft='';bidDraftFor='';}
- const target=domain;void run('Check auction',()=>lookupAuction(target));
+ const target=domain;writeRoute({view:'auction',name:target},'push');void run('Check auction',()=>lookupAuction(target));
 });
 function bidMinimum(v:AuctionSnapshot){return v.state.kind==='live'?v.state.round.minimumDrops:v.state.kind==='open'?v.state.opening:null;}
 auctionCard.addEventListener('input',event=>{const t=event.target as HTMLInputElement;if(t.id!=='auction-amount'||!auctionView)return;bidDraft=t.value;bidDraftFor=auctionView.domain;const e=auctionCard.querySelector<HTMLElement>('#auction-amount-error');if(e)e.hidden=true;});
@@ -754,7 +761,7 @@ auctionCard.addEventListener('click',event=>{
  if(action==='close')void run('Close round',async()=>{
   const c=writeClient(),latest=await c.auction.inspect(v.domain);
   if(latest.round?.id!==round.id||latest.round.phase!==0)throw new Error('This round changed. Check the name again.');
-  const r=await c.auction.close(v.domain,round.id);log('Close round',r.hookReturnString,r.txHash,r.hookExecutions);
+  const r=await c.auction.close(v.domain,round.id);log('Close round',r.hookReturnString,r.txHash,r.hookExecutions);directory.refresh();
   await lookupAuction(v.domain);return {message:'Round closed. The winner can now request the mint.'};
  });
  if(action==='mint')void run('Request mint',async()=>{
@@ -781,7 +788,7 @@ auctionCard.addEventListener('submit',event=>{
   const policy=fresh.policy,active=fresh.round,min=active?active.minimumDrops:policy?.openingDrops[labelLength(v.domain)-1];
   if(!fresh.reserved||v.facts.round?.id!==active?.id||!min||drops<BigInt(min)||(active?active.phase!==0||time>=BigInt(active.endsAt):!policy||time<BigInt(policy.opensAt)||time>=BigInt(policy.closesAt))){void lookupAuction(v.domain).catch(()=>{});throw new Error('The bid terms just changed. Review the updated round and try again.');}
   const r=await c.auction.bid(v.domain,drops,v.facts.round?.id);log('Place bid',r.hookReturnString,r.txHash,r.hookExecutions);
-  bidDraft='';bidDraftFor='';await lookupAuction(v.domain);void refreshRefund(true);
+  bidDraft='';bidDraftFor='';await lookupAuction(v.domain);void refreshRefund(true);directory.refresh();
   return {message:`Bid placed. You’re leading ${v.domain} at ${xah(drops)}.`};
  });
 });
@@ -925,11 +932,11 @@ function onWalletChangeForPages(){
  const treasury=!!writer&&writer.signerAddress===DEPLOYMENT.treasury;
  const adminNav=document.querySelector<HTMLElement>('.nav[data-view="admin"]');if(adminNav)adminNav.hidden=!treasury;
  el('admin-readonly').hidden=treasury;
- if(currentView==='auction'){if(auctionView)void lookupAuction(auctionView.domain).catch(()=>{});void refreshRefund(true);}
+ if(currentView==='auction'){if(auctionView)void lookupAuction(auctionView.domain).catch(()=>{});void refreshRefund(true);directory.repaint();}
 }
 function onViewShown(name:string){
  if(!pagesReady)return;
- if(name==='auction'){void loadAuctionTerms();void refreshRefund(true);scheduleAuctionPoll();}
+ if(name==='auction'){directory.open();void loadAuctionTerms();void refreshRefund(true);scheduleAuctionPoll();}
  if(name==='admin')void loadAdmin(false);
 }
 pagesReady=true;onWalletChangeForPages();

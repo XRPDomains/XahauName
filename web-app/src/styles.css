@@ -802,7 +802,8 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 
 /* ================= Auctions ================= */
 #auction,#admin{--warning:#e8b45a;--warning-bg:rgba(232,180,90,.12)}
-#auction.view{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:20px;align-items:start;padding:0 0 32px}
+#auction.view{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:20px;align-items:start;padding:0 0 32px}
+.auction-main{display:grid;gap:20px;min-width:0}
 .auction-lookup{padding:36px 40px}
 .auction-lookup form{margin-top:22px}
 .auction-lookup form>label{margin-bottom:0}
@@ -962,3 +963,50 @@ label .amount-shell input{margin:0}
  .review-dialog .button-row button{flex:1}
 }
 @media (prefers-reduced-motion:reduce){.auction-badge[data-tone="live"]::before{animation:none}}
+
+
+
+/* ---- Auction directory, bid history, Find-a-name hint ---- */
+.auction-history{padding:24px 28px}
+.auction-history .section-heading{margin-bottom:12px;align-items:flex-start}
+.auction-history .section-heading h2{font-size:17px}
+.bid-list{list-style:none;margin:0;padding:0}
+.bid-row{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr) auto;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--glass-border)}
+.bid-row:last-child{border-bottom:0}
+.bid-amount{font-weight:700;font-variant-numeric:tabular-nums}
+.bid-row:not(.is-top) .bid-amount{color:var(--ink-soft);font-weight:600}
+.bid-who{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.bid-who .mono{font-size:.85rem;color:var(--muted)}
+.bid-ledger{font-family:var(--font-mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.bid-ledger:hover{color:var(--accent-soft)}
+.directory-empty{font-size:14px;color:var(--muted);padding:8px 0}
+.live-rounds{display:grid;gap:8px}
+.live-round{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name clock" "bid meta";gap:4px 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--glass-border);background:var(--surface-2);color:var(--ink);transition:border-color .15s var(--ease),background .15s var(--ease)}
+.live-round:hover{border-color:var(--glass-border-hi);color:var(--ink)}
+.live-round:active{transform:translateY(1px)}
+.live-round.is-selected{border-color:rgba(37,170,225,.45);background:var(--tint)}
+.live-round-name{grid-area:name;font-weight:700;font-size:1.05rem;letter-spacing:-.01em;overflow-wrap:anywhere}
+.live-round-name span{color:var(--muted);font-weight:500}
+.live-round-bid{grid-area:bid;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.live-round-bid .you-tag{font-size:.75rem;padding:1px 8px}
+.live-round-meta{grid-area:meta;justify-self:end;font-size:12px;color:var(--muted)}
+.live-round-clock{grid-area:clock;justify-self:end;font-family:var(--font-mono);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--accent-soft)}
+.live-round.is-ending .live-round-clock{color:var(--warning)}
+.live-round.is-skeleton{display:flex;justify-content:space-between;align-items:center;min-height:62px}
+.recent-rounds{margin-top:18px}
+.recent-rounds h3{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:10px}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px}
+a.chip{display:inline-flex;align-items:center}
+.directory-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--glass-border)}
+.directory-foot .hint{font-size:12px;margin:0}
+.directory-foot .subtle{min-height:36px;padding:7px 14px;font-size:13px;flex-shrink:0}
+.auction-search-hint{--warning:#e8b45a;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 0;padding:12px 16px;border-radius:12px;border:1px solid rgba(37,170,225,.28);background:var(--tint);color:var(--ink-soft);font-size:14px;transition:border-color .15s var(--ease)}
+.auction-search-hint:hover{border-color:rgba(37,170,225,.5);color:var(--ink)}
+.auction-search-hint strong{color:var(--ink)}
+.auction-search-hint-cta{margin-left:auto;font-weight:600;color:var(--accent-soft);white-space:nowrap}
+@media (max-width:640px){
+ .auction-history{padding:20px}
+ .bid-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"amt ledger" "who who";gap:6px 12px}
+ .bid-amount{grid-area:amt}.bid-ledger{grid-area:ledger}.bid-who{grid-area:who}
+ .auction-search-hint-cta{margin-left:0}
+}

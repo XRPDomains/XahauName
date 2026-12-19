@@ -45,8 +45,11 @@ function decodeRound(b:Buffer){
     const percentage=(leading*BigInt(bps)+9999n)/10000n,minimum=leading+(fixed>percentage?fixed:percentage);
     return {phase:b[1],endsAt:b.readBigUInt64BE(2).toString(),latestEnd:b.readBigUInt64BE(10).toString(),leadingDrops:leading.toString(),minimumDrops:minimum<=maxDrops?minimum.toString():null,leader:encodeAccountID(b.subarray(38,58)),id:hex(b.subarray(58))};
 }
+export * from './auction-history';
+import {auctionBidPage,type AuctionHistoryCursor} from './auction-history';
 export class AuctionModule{
-    constructor(private ctx:ClientContext,readonly supported:boolean){}
+    constructor(private ctx:ClientContext,readonly supported:boolean,private hookHash?:string){}
+    bidHistory(cursor?:AuctionHistoryCursor){this.requireAuction();if(!this.hookHash)throw new Error("Missing auction Hook hash");return auctionBidPage(this.ctx,this.hookHash,cursor); }
     private requireAuction(){if(!this.supported)throw new Error('This deployment has no auction Hook');}
     async policy(options?:ReadOptions){
         this.requireAuction();const b=await this.ctx.readState(hex(sha512Half('_auction_config_v1')),options);return b?decodeAuctionPolicy(b):null;

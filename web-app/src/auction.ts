@@ -8,16 +8,28 @@ const DROPS=1000000n;
 
 export const auctionMarkup=`
 <section id="auction" class="view" hidden aria-label="Name auctions">
- <div class="workspace auction-lookup">
-  <div class="form-intro"><h2 id="auction-heading">Short-name auctions</h2><p>Names of one to four characters are sold by open bidding. Look one up to see its round.</p></div>
-  <form id="auction-lookup" novalidate>
-   <label for="auction-name">Name</label>
-   <div class="search-row"><input id="auction-name" name="name" placeholder="abc" required autocomplete="off" aria-describedby="auction-input-error"><button class="primary" type="submit">Check name</button></div>
-   <p id="auction-input-error" class="field-error" role="alert" hidden></p>
-  </form>
-  <div id="auction-card" class="auction-card" aria-live="polite" hidden></div>
+ <div class="auction-main">
+  <div class="workspace auction-lookup">
+   <div class="form-intro"><h2 id="auction-heading">Short-name auctions</h2><p>Names of one to four characters are sold by open bidding. Look one up, or pick a live round.</p></div>
+   <form id="auction-lookup" novalidate>
+    <label for="auction-name">Name</label>
+    <div class="search-row"><input id="auction-name" name="name" placeholder="abc" required autocomplete="off" aria-describedby="auction-input-error"><button class="primary" type="submit">Check name</button></div>
+    <p id="auction-input-error" class="field-error" role="alert" hidden></p>
+   </form>
+   <div id="auction-card" class="auction-card" aria-live="polite" hidden></div>
+  </div>
+  <section id="auction-history" class="workspace auction-history" aria-labelledby="auction-history-heading" hidden>
+   <div class="section-heading"><div><h2 id="auction-history-heading">Bid history <span id="round-bid-count" class="count" hidden></span></h2><p class="muted">Every accepted bid in this round, newest first.</p></div><button type="button" id="copy-auction-link" class="subtle">Copy link</button></div>
+   <div id="round-bids"></div>
+  </section>
  </div>
  <div class="auction-side">
+  <section id="auction-directory" class="workspace auction-directory" aria-labelledby="live-heading" hidden>
+   <div class="section-heading"><div><h2 id="live-heading">Live now <span id="live-count" class="count" hidden></span></h2><p class="muted">Ending soonest first.</p></div></div>
+   <div id="live-rounds" class="live-rounds" aria-live="polite"></div>
+   <div id="recent-round-summary" class="recent-rounds" hidden><h3>Recently bid</h3><div id="recent-rounds" class="chip-row"></div></div>
+   <div class="directory-foot"><p id="directory-status" class="hint" role="status"></p><button id="directory-more" type="button" class="subtle">Load bids</button></div>
+  </section>
   <section id="auction-terms" class="workspace auction-terms" aria-labelledby="auction-terms-heading" hidden></section>
   <section id="auction-refund" class="workspace auction-refund" aria-labelledby="auction-refund-heading" hidden>
    <div class="section-heading"><div><h2 id="auction-refund-heading">Refund credit</h2><p class="muted">When someone outbids you, your bid is credited here. Withdraw it any time.</p></div></div>

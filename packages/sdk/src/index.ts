@@ -95,7 +95,7 @@ export class XahauNameClient {
             treasury: cfg.treasury, auctionSupported:!!cfg.hookHashes?.auction, signerAddress: () => this.signer?.address, readState: this.readState.bind(this), submit: this.submit.bind(this), submitNative: this.submitNative.bind(this), request: this.request.bind(this), ledgerHash: this.getLedgerHash.bind(this), ledgerObject: this.getLedgerObject.bind(this)
         };
         this.context=ctx;
-        this.auction=new AuctionModule(ctx,!!cfg.hookHashes?.auction);
+        this.auction=new AuctionModule(ctx,!!cfg.hookHashes?.auction,cfg.hookHashes?.auction);
         this.resolver = new ResolverModule(ctx);
         this.registrar = new RegistrarModule(ctx);
         this.controller = new ControllerModule(ctx, cfg.hardcodedTlds ?? ['xah', 'xahau']);
