@@ -1,5 +1,5 @@
 import {mountAuctionDirectory} from './auction-directory';
-import {auctionDomain,auctionState,renderAuctionCard,renderAuctionSkeleton,renderAuctionTerms,startCountdowns,parseXah,xah,labelLength,XAHAU_EPOCH,type AuctionFacts,type AuctionState} from './auction';
+import {presetDrops,bidButtonLabel,auctionDomain,auctionState,renderAuctionCard,renderAuctionSkeleton,renderAuctionTerms,startCountdowns,parseXah,xah,labelLength,XAHAU_EPOCH,type AuctionFacts,type AuctionState} from './auction';
 import {createRecentNames,defaultNameFilters,nameLengthRange,isNewName,selectOwnedNames,type NameFilters} from './names-collection';
 import {connectedWalletView,parseRoute,routeHash,profileSections,type AppRoute,type ProfileSection} from './navigation';
 import {nameCopy} from './ui-text';
@@ -187,7 +187,7 @@ async function applyRoute(route:AppRoute){
 }
 function followLocation(){if(lastRouteURL===location.href)return;lastRouteURL=location.href;const route=parseRoute(location.hash);if(!route){writeRoute({view:'discover'},'replace');void applyRoute({view:'discover'});return;}void applyRoute(route);}
 window.addEventListener('popstate',followLocation);window.addEventListener('hashchange',followLocation);
-function view(name:string,focus=true,refresh=true,historyMode:'push'|'replace'|'none'='push'){currentView=name;el('main-content').dataset.view=name;el('page-eyebrow').hidden=false;for(const v of ['portfolio','discover','profile-section','auction','admin'])el(v).hidden=v!==name;document.querySelectorAll<HTMLElement>('.nav').forEach(n=>{const active=n.dataset.view===(name==='profile-section'?'portfolio':name);n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');});el('page-eyebrow').textContent=name==='profile-section'?'NAME PROFILE':'NAME MANAGER';el('page-heading').textContent=name==='discover'?'Find a name':name==='admin'?'Registry administration':name==='auction'?'Auctions':name==='profile-section'?selected:'My names';el('page-description').textContent=name==='discover'?'One name for your wallet, profile, and links.':name==='admin'?'Review registration settings and auction policy.':name==='auction'?'Look up a round or place a bid.':name==='profile-section'?'Addresses, profile, and settings.':'Manage your on-chain identity.';el('find-domain').hidden=name!=='portfolio';el('close-profile').hidden=name!=='profile-section';const route:AppRoute=name==='profile-section'?{view:'profile-section',name:selected}:name==='admin'?{view:'admin'}:name==='auction'?{view:'auction'}:name==='portfolio'?{view:'portfolio'}:{view:'discover'};if(historyMode!=='none')writeRoute(route,historyMode);if(name==='profile-section')scrollRoute(route);if(focus)el('page-heading').focus({preventScroll:true});if(name==='portfolio'){if(writer){if(!ownedPortfolio)showPortfolioLoading();if(refresh)requestPortfolioRefresh();}else listenPortfolio();}onViewShown(name);}
+function view(name:string,focus=true,refresh=true,historyMode:'push'|'replace'|'none'='push'){currentView=name;el('main-content').dataset.view=name;el('page-eyebrow').hidden=false;for(const v of ['portfolio','discover','profile-section','auction','admin'])el(v).hidden=v!==name;document.querySelectorAll<HTMLElement>('.nav').forEach(n=>{const active=n.dataset.view===(name==='profile-section'?'portfolio':name);n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');});el('page-eyebrow').textContent=name==='profile-section'?'NAME PROFILE':'NAME MANAGER';el('page-heading').textContent=name==='discover'?'Find a name':name==='admin'?'Registry administration':name==='auction'?'Auctions':name==='profile-section'?selected:'My names';el('page-description').textContent=name==='discover'?'One name for your wallet, profile, and links.':name==='admin'?'Review registration settings and auction policy.':name==='auction'?'Names of one to four characters are sold by open bidding.':name==='profile-section'?'Addresses, profile, and settings.':'Manage your on-chain identity.';el('find-domain').hidden=name!=='portfolio';el('close-profile').hidden=name!=='profile-section';const route:AppRoute=name==='profile-section'?{view:'profile-section',name:selected}:name==='admin'?{view:'admin'}:name==='auction'?{view:'auction'}:name==='portfolio'?{view:'portfolio'}:{view:'discover'};if(historyMode!=='none')writeRoute(route,historyMode);if(name==='profile-section')scrollRoute(route);if(focus)el('page-heading').focus({preventScroll:true});if(name==='portfolio'){if(writer){if(!ownedPortfolio)showPortfolioLoading();if(refresh)requestPortfolioRefresh();}else listenPortfolio();}onViewShown(name);}
 document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach(n=>n.addEventListener('click',()=>{const target=n.getAttribute('data-view')!;view(target);if(target==='auction')clearAuctionSelection();}));
 function canonical(input:string){return normalizeDomainInput(input);}
 const auctionHint=document.createElement('a');auctionHint.className='auction-search-hint';auctionHint.hidden=true;el('search-result').before(auctionHint);
@@ -680,7 +680,7 @@ form('register-form',async data=>{const name=canonical(String(data.get('domain')
 form('uribase-form',async data=>{const r=await writeClient().registrar.setURIBase(String(data.get('base')).trim());log('Update URI base',r.engineResult,r.txHash,r.hookExecutions);});
 form('receipt-form',async data=>{await ready();const hash=String(data.get('hash')),r=await reader.waitForTransaction(hash,{timeoutMs:10000});log('Check transaction',r.meta.TransactionResult,hash,r.meta.HookExecutions);if(r.meta.TransactionResult!=='tesSUCCESS')throw new Error(r.meta.TransactionResult);});
 /* ---------------- Auctions ---------------- */
-const directory=mountAuctionDirectory(reader,ready,{account:()=>writer?.signerAddress,explorer});
+const directory=mountAuctionDirectory(reader,ready,{account:()=>writer?.signerAddress,explorer,onSelect:(domain,focusBid)=>selectAuction(domain,focusBid)});
 function clearAuctionSelection(){++auctionRequest;auctionView=null;stopCountdown?.();window.clearTimeout(auctionPoll);auctionCard.hidden=true;auctionField.reset();directory.showHistory('');}
 const auctionField=enhanceRegistrationInput(el<HTMLInputElement>('auction-name'));
 const auctionCard=el('auction-card'),auctionTermsBox=el('auction-terms'),auctionRefundBox=el('auction-refund');
@@ -735,6 +735,12 @@ async function refreshAuction(){
   auctionView=next;paintAuction(next);
  }catch{if(request===auctionRequest)scheduleAuctionPoll();}
 }
+function selectAuction(domain:string,focusBid:boolean){
+ view('auction',false,true,'none');writeRoute({view:'auction',name:domain},'push');auctionField.setDomain(domain);auctionError('');
+ if(auctionView?.domain!==domain){bidDraft='';bidDraftFor='';}
+ const target=el('auction-name').closest<HTMLElement>('.auction-lookup');
+ void lookupAuction(domain).then(()=>{target?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});if(focusBid)auctionCard.querySelector<HTMLInputElement>('#auction-amount')?.focus({preventScroll:true});}).catch(()=>{});
+}
 function openAuction(name:string){view('auction',true,true,'none');writeRoute({view:'auction',name},'push');auctionField.setDomain(name);auctionError('');void lookupAuction(name).catch(()=>{});}
 el<HTMLFormElement>('auction-lookup').addEventListener('submit',event=>{
  event.preventDefault();if(busy)return;
@@ -744,14 +750,15 @@ el<HTMLFormElement>('auction-lookup').addEventListener('submit',event=>{
  const target=domain;writeRoute({view:'auction',name:target},'push');void run('Check auction',()=>lookupAuction(target));
 });
 function bidMinimum(v:AuctionSnapshot){return v.state.kind==='live'?v.state.round.minimumDrops:v.state.kind==='open'?v.state.opening:null;}
-auctionCard.addEventListener('input',event=>{const t=event.target as HTMLInputElement;if(t.id!=='auction-amount'||!auctionView)return;bidDraft=t.value;bidDraftFor=auctionView.domain;const e=auctionCard.querySelector<HTMLElement>('#auction-amount-error');if(e)e.hidden=true;});
+auctionCard.addEventListener('input',event=>{const t=event.target as HTMLInputElement;if(t.id!=='auction-amount'||!auctionView)return;bidDraft=t.value;bidDraftFor=auctionView.domain;syncBidButton(t.value);const e=auctionCard.querySelector<HTMLElement>('#auction-amount-error');if(e)e.hidden=true;});
+function syncBidButton(raw:string){const button=auctionCard.querySelector<HTMLButtonElement>('#auction-submit');if(button&&writer)button.textContent=bidButtonLabel(raw);}
 auctionCard.addEventListener('click',event=>{
  const v=auctionView;if(!v)return;
  const preset=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-bid-preset]');
  if(preset){
-  const min=bidMinimum(v);if(!min)return;let drops=BigInt(min);
-  if(preset.dataset.bidPreset!=='min'&&v.state.kind==='live'){const lead=BigInt(v.state.round.leadingDrops),pct=BigInt(preset.dataset.bidPreset!);const raised=lead+(lead*pct+99n)/100n,rounded=(raised+999999n)/1000000n*1000000n;if(rounded>drops)drops=rounded;}
-  const input=auctionCard.querySelector<HTMLInputElement>('#auction-amount');if(input){input.value=xah(drops,false).replace(/,/g,'');bidDraft=input.value;bidDraftFor=v.domain;input.focus();}
+  const min=bidMinimum(v);if(!min)return;
+  const drops=presetDrops(min,v.state.kind==='live'?v.state.round.leadingDrops:null,Number(preset.dataset.bidPreset)||0);
+  const input=auctionCard.querySelector<HTMLInputElement>('#auction-amount');if(input){input.value=xah(drops,false).replace(/,/g,'');bidDraft=input.value;bidDraftFor=v.domain;syncBidButton(input.value);input.focus();}
   return;
  }
  const action=(event.target as HTMLElement).closest<HTMLButtonElement>('button[type="button"][data-auction-action]')?.dataset.auctionAction;

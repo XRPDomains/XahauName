@@ -8,11 +8,15 @@ const DROPS=1000000n;
 
 export const auctionMarkup=`
 <section id="auction" class="view" hidden aria-label="Name auctions">
+ <section id="auction-directory" class="auction-directory" aria-labelledby="live-heading" hidden>
+  <div class="directory-head"><div><h2 id="live-heading">Live auctions <span id="live-count" class="count" hidden></span></h2><p class="muted">Ending soonest first. A bid in the final minutes extends the round.</p></div><div class="directory-tools"><span id="live-swipe" class="swipe-hint hint" hidden>Swipe for more</span><span id="directory-status" class="hint" role="status"></span><button id="directory-more" type="button" class="subtle">Refresh</button></div></div>
+  <div id="live-rounds" class="live-grid" aria-live="polite"></div>
+  <div id="recent-round-summary" class="ended-block" hidden><h3>Recently ended</h3><div id="recent-rounds" class="ended-grid"></div></div>
+ </section>
  <div class="auction-main">
   <div class="workspace auction-lookup">
-   <div class="form-intro"><h2 id="auction-heading">Short-name auctions</h2><p>Names of one to four characters are sold by open bidding. Look one up, or pick a live round.</p></div>
-   <form id="auction-lookup" novalidate>
-    <label for="auction-name">Name</label>
+   <form id="auction-lookup" novalidate aria-label="Look up an auction">
+    <label for="auction-name">Look up a name</label>
     <div class="search-row"><input id="auction-name" name="name" placeholder="abc" required autocomplete="off" aria-describedby="auction-input-error"><button class="primary" type="submit">Check name</button></div>
     <p id="auction-input-error" class="field-error" role="alert" hidden></p>
    </form>
@@ -24,12 +28,7 @@ export const auctionMarkup=`
   </section>
  </div>
  <div class="auction-side">
-  <section id="auction-directory" class="workspace auction-directory" aria-labelledby="live-heading" hidden>
-   <div class="section-heading"><div><h2 id="live-heading">Live now <span id="live-count" class="count" hidden></span></h2><p class="muted">Ending soonest first.</p></div></div>
-   <div id="live-rounds" class="live-rounds" aria-live="polite"></div>
-   <div id="recent-round-summary" class="recent-rounds" hidden><h3>Recently bid</h3><div id="recent-rounds" class="chip-row"></div></div>
-   <div class="directory-foot"><p id="directory-status" class="hint" role="status"></p><button id="directory-more" type="button" class="subtle">Load bids</button></div>
-  </section>
+
   <section id="auction-terms" class="workspace auction-terms" aria-labelledby="auction-terms-heading" hidden></section>
   <section id="auction-refund" class="workspace auction-refund" aria-labelledby="auction-refund-heading" hidden>
    <div class="section-heading"><div><h2 id="auction-refund-heading">Refund credit</h2><p class="muted">When someone outbids you, your bid is credited here. Withdraw it any time.</p></div></div>
@@ -123,14 +122,23 @@ const nameTitle=(domain:string)=>`<h3 class="auction-name">${esc(domain.slice(0,
 const stat=(label:string,value:string,extra='')=>`<div${extra}><dt>${label}</dt><dd>${value}</dd></div>`;
 const roundDetails=(round:AuctionRound)=>`<details class="auction-chain"><summary>On-chain details</summary><dl><dt>Round</dt><dd class="mono">Round ${esc(round.id)}</dd><dt>Leader</dt><dd class="mono">${esc(round.leader)}</dd><dt>Latest possible end</dt><dd>${esc(when(round.latestEnd))}</dd></dl></details>`;
 
-/** Bid form. `minimum` in drops; the button connects a wallet first when none is connected. */
-function bidForm(minimum:string,account:string|null|undefined,draft:string,firstBid:boolean){
-  const min=xah(minimum,false);
+/** A quick-bid amount: at least the minimum, else the leading bid raised by `pct`%, rounded up to a whole XAH. */
+export function presetDrops(minimum:string,leading:string|null,pct:number){
+  let drops=BigInt(minimum);
+  if(pct>0&&leading){const lead=BigInt(leading),raised=lead+(lead*BigInt(pct)+99n)/100n,rounded=(raised+DROPS-1n)/DROPS*DROPS;if(rounded>drops)drops=rounded;}
+  return drops;
+}
+export function bidButtonLabel(raw:string){const drops=parseXah(raw);return drops?'Place bid · '+xah(drops):'Place bid';}
+
+/** Bid form. `minimum` in drops; `leading` null for the opening bid. Without a wallet the button connects one first. */
+function bidForm(minimum:string,account:string|null|undefined,draft:string,leading:string|null){
+  const min=xah(minimum,false),value=draft||min.replace(/,/g,'');
+  const chip=(pct:number,label:string)=>{const d=presetDrops(minimum,leading,pct);return `<button type="button" class="chip" data-bid-preset="${pct}">${label} · ${esc(xah(d))}</button>`;};
   return `<form id="auction-bid" class="auction-bid" novalidate>
-   <label for="auction-amount">${firstBid?'Opening bid':'Your bid'}</label>
-   <div class="amount-row"><div class="amount-shell"><input id="auction-amount" name="amount" inputmode="decimal" autocomplete="off" value="${esc(draft||min)}" aria-describedby="auction-amount-hint auction-amount-error"><span aria-hidden="true">XAH</span></div>
-   <button class="primary" type="submit"${account?'':' data-auction-action="connect"'}>${account?'Place bid':'Connect wallet to bid'}</button></div>
-   <div class="amount-chips" role="group" aria-label="Quick amounts"><button type="button" class="chip" data-bid-preset="min">Minimum · ${esc(min)}</button>${firstBid?'':'<button type="button" class="chip" data-bid-preset="10">+10%</button><button type="button" class="chip" data-bid-preset="25">+25%</button>'}</div>
+   <label for="auction-amount">${leading?'Your bid':'Opening bid'}</label>
+   <div class="amount-row"><div class="amount-shell"><input id="auction-amount" name="amount" inputmode="decimal" autocomplete="off" value="${esc(value)}" aria-describedby="auction-amount-hint auction-amount-error"><span aria-hidden="true">XAH</span></div>
+   <button id="auction-submit" class="primary" type="submit"${account?'':' data-auction-action="connect"'}>${account?esc(bidButtonLabel(value)):'Connect wallet to bid'}</button></div>
+   <div class="amount-chips" role="group" aria-label="Quick amounts">${chip(0,'Minimum')}${leading?chip(10,'+10%')+chip(25,'+25%'):''}</div>
    <p id="auction-amount-error" class="field-error" role="alert" hidden></p>
    <p id="auction-amount-hint" class="hint">Your full bid is paid into the round. If you’re outbid, it moves to your refund credit.</p>
   </form>`;
@@ -148,13 +156,13 @@ export function renderAuctionCard(domain:string,state:AuctionState,f:AuctionFact
     case 'no-campaign':return head()+`<p class="auction-lead">This name is reserved for auction, but no campaign is configured yet.</p>`;
     case 'campaign-closed':return head()+`<p class="auction-lead">The auction campaign has closed and this name received no bids.</p>`;
     case 'upcoming':return head(clock('Opens in'))+`<dl class="auction-stats">${stat('Opening price',xah(state.opening))}${stat('Opens',esc(when(state.opensAt)))}</dl>`+rules;
-    case 'open':return head()+`<p class="auction-lead">No bids yet. The first bid opens a round.</p><dl class="auction-stats">${stat('Opening price',xah(state.opening))}${f.policy?stat('Round length',esc(formatDuration(f.policy.duration))):''}</dl>`+bidForm(state.opening,account,draft,true)+rules;
+    case 'open':return head()+`<p class="auction-lead">No bids yet. The first bid opens a round.</p><dl class="auction-stats">${stat('Opening price',xah(state.opening))}${f.policy?stat('Round length',esc(formatDuration(f.policy.duration))):''}</dl>`+bidForm(state.opening,account,draft,null)+rules;
     case 'live':{
       const r=state.round,mine=!!account&&r.leader===account;
       return head(clock(state.ending?'Ending in':'Ends in')).replace('auction-head"','auction-head'+(state.ending?' is-ending':'')+'"')+
        `<dl class="auction-stats">${stat('Leading bid',xah(r.leadingDrops))}${stat('Leader',mine?'<span class="you-tag">You</span>':`<span class="mono">${esc(shortAddress(r.leader))}</span>`)}${stat('Next minimum',r.minimumDrops?xah(r.minimumDrops):'—')}</dl>`+
        (mine?'<p class="auction-status-line is-good">You’re the leading bidder.</p>':'')+
-       (r.minimumDrops?bidForm(r.minimumDrops,account,draft,false):'<p class="auction-lead">Bidding has reached its maximum.</p>')+rules+roundDetails(r);
+       (r.minimumDrops?bidForm(r.minimumDrops,account,draft,r.leadingDrops):'<p class="auction-lead">Bidding has reached its maximum.</p>')+rules+roundDetails(r);
     }
     case 'ended':return head()+`<dl class="auction-stats">${stat('Winning bid',xah(state.round.leadingDrops))}${stat('Winner',account===state.round.leader?'<span class="you-tag">You</span>':`<span class="mono">${esc(shortAddress(state.round.leader))}</span>`)}</dl><p class="auction-lead">Bidding is over. Anyone can close the round to fix the winner.</p><div class="button-row"><button type="button" class="primary" data-auction-action="close">Close round</button></div>`+roundDetails(state.round);
     case 'won':{
