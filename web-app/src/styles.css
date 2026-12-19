@@ -1010,3 +1010,6 @@ a.chip{display:inline-flex;align-items:center}
  .bid-amount{grid-area:amt}.bid-ledger{grid-area:ledger}.bid-who{grid-area:who}
  .auction-search-hint-cta{margin-left:0}
 }
+.terms-empty{padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--glass-border);font-size:14px;color:var(--ink-soft)}
+.live-rounds:has(.directory-empty){gap:0}
+.directory-empty{padding:4px 0 0}

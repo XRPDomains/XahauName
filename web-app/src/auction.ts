@@ -92,7 +92,8 @@ export type AuctionState=
  |{kind:'ended';round:AuctionRound}
  |{kind:'won';round:AuctionRound}
  |{kind:'mint-requested';round:AuctionRound}
- |{kind:'settled';round:AuctionRound};
+ |{kind:'sold';round:AuctionRound}
+ |{kind:'award-cancelled';round:AuctionRound};
 
 export function auctionState(f:AuctionFacts):AuctionState{
   if(f.stage==='claimed'&&f.owner)return{kind:'registered',owner:f.owner};
@@ -103,7 +104,7 @@ export function auctionState(f:AuctionFacts):AuctionState{
     if(round.phase===0)return f.now<BigInt(round.endsAt)?{kind:'live',round,ending:!!f.policy&&BigInt(round.endsAt)-f.now<=BigInt(f.policy.extensionWindow)}:{kind:'ended',round};
     if(round.phase===1)return{kind:'won',round};
     if(round.phase===4)return{kind:'mint-requested',round};
-    return{kind:'settled',round};
+    return round.phase===2?{kind:'sold',round}:{kind:'award-cancelled',round};
   }
   const p=f.policy;if(!p)return{kind:'no-campaign'};
   const opening=p.openingDrops[labelLength(f.domain)-1]??'0';
@@ -116,7 +117,7 @@ const BADGE:Record<AuctionState['kind'],[string,string]>={
   registered:['Registered','neutral'],'in-progress':['Registration in progress','neutral'],'not-auctioned':['Not in auction','neutral'],
   'no-campaign':['No campaign','neutral'],upcoming:['Opens soon','upcoming'],'campaign-closed':['Campaign closed','neutral'],
   open:['Open for bids','live'],live:['Live','live'],ended:['Bidding ended','ending'],won:['Winner decided','won'],
-  'mint-requested':['Ready to claim','won'],settled:['Settled','neutral']
+  'mint-requested':['Ready to claim','won'],sold:['Sold','won'],'award-cancelled':['Award cancelled','neutral']
 };
 const nameTitle=(domain:string)=>`<h3 class="auction-name">${esc(domain.slice(0,-4))}<span>.xah</span></h3>`;
 const stat=(label:string,value:string,extra='')=>`<div${extra}><dt>${label}</dt><dd>${value}</dd></div>`;
@@ -166,7 +167,14 @@ export function renderAuctionCard(domain:string,state:AuctionState,f:AuctionFact
       return head()+`<dl class="auction-stats">${stat('Winning bid',xah(state.round.leadingDrops))}${stat('Winner',mine?'<span class="you-tag">You</span>':`<span class="mono">${esc(shortAddress(state.round.leader))}</span>`)}</dl>`+
        (mine?`<p class="auction-lead">The name has been minted for you. Accept it to finish.</p><div class="button-row"><a class="button primary" href="${routeHash({view:'portfolio',section:'claims'})}">Accept in My names</a></div>`:'<p class="auction-lead">The winner has requested the mint.</p>')+roundDetails(state.round);
     }
-    case 'settled':return head()+`<p class="auction-lead">This round is settled.</p>`+roundDetails(state.round);
+    case 'sold':{
+      const mine=account===state.round.leader;
+      return head()+`<dl class="auction-stats">${stat('Winning bid',xah(state.round.leadingDrops))}${stat('Winner',mine?'<span class="you-tag">You</span>':`<span class="mono">${esc(shortAddress(state.round.leader))}</span>`)}</dl><p class="auction-lead">${mine?'You won this name and accepted it.':'The winner has accepted this name.'}</p>`+roundDetails(state.round);
+    }
+    case 'award-cancelled':{
+      const mine=account===state.round.leader;
+      return head()+`<dl class="auction-stats">${stat('Winning bid',xah(state.round.leadingDrops))}${stat('Winner',mine?'<span class="you-tag">You</span>':`<span class="mono">${esc(shortAddress(state.round.leader))}</span>`)}</dl><p class="auction-lead">The name couldn’t be delivered, so the winning bid was ${mine?'credited back to you. Withdraw it from Refund credit.':'credited back to the winner.'} It may open again in a later campaign.</p>`+roundDetails(state.round);
+    }
   }
 }
 
@@ -180,7 +188,7 @@ export function renderAuctionTerms(policy:AuctionPolicy|null,now:bigint|null,hig
   const rows=[1,2,3,4].map(n=>{const on=!!(policy.lengthMask&(1<<(n-1)));return `<tr${highlight===n?' class="is-current"':''}><th scope="row">${n} character${n>1?'s':''}</th><td>${on?xah(policy.openingDrops[n-1]):'<span class="muted">Not auctioned</span>'}</td></tr>`;}).join('');
   const pct=(policy.incrementBps/100).toLocaleString('en-US',{maximumFractionDigits:2});
   return `<div class="section-heading"><div><h2 id="auction-terms-heading">Campaign terms</h2><p class="muted">${esc(when(policy.opensAt))} – ${esc(when(policy.closesAt))}</p></div>${status}</div>
-   <table class="terms-table"><thead><tr><th scope="col">Length</th><th scope="col">Opening price</th></tr></thead><tbody>${rows}</tbody></table>
+   ${policy.lengthMask?`<table class="terms-table"><thead><tr><th scope="col">Length</th><th scope="col">Opening price</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="terms-empty">No name lengths are open for new rounds. Running rounds keep their terms.</p>'}
    <ul class="terms-rules"><li>Each round lasts ${esc(formatDuration(policy.duration))} from the first bid.</li><li>A new bid must beat the leader by ${esc(xah(policy.incrementDrops))} or ${esc(pct)}%, whichever is more.</li><li>Bids in the final ${esc(formatDuration(policy.extensionWindow))} extend the round, by up to ${esc(formatDuration(policy.maxExtension))}.</li></ul>`;
 }
 
