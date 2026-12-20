@@ -191,7 +191,39 @@ function view(name:string,focus=true,refresh=true,historyMode:'push'|'replace'|'
 document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach(n=>n.addEventListener('click',()=>{const target=n.getAttribute('data-view')!;view(target);if(target==='auction')clearAuctionSelection();}));
 function canonical(input:string){return normalizeDomainInput(input);}
 const auctionHint=document.createElement('a');auctionHint.className='auction-search-hint';auctionHint.hidden=true;el('search-result').before(auctionHint);
-function updateAuctionHint(){const label=el<HTMLInputElement>('search-name').value.trim().toLowerCase().replace(/\.xah$/,'');auctionHint.hidden=!reader.auction.supported||!(/^[a-z0-9](?:[a-z0-9-]{0,2}[a-z0-9])?$/.test(label));if(!auctionHint.hidden){const full=label+'.xah';auctionHint.href=routeHash({view:'auction',name:label});auctionHint.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();selectAuction(full,true);};auctionHint.innerHTML=`<span class="auction-badge" data-tone="live">Auction</span><span><strong>${esc(label)}.xah</strong> is a short name, sold by open bidding.</span><span class="auction-search-hint-cta">See the round <span aria-hidden="true">→</span></span>`;}}
+let hintReq=0;let hintTimer:ReturnType<typeof setTimeout>|undefined;
+function hintGo(domain:string){auctionHint.removeAttribute('href');auctionHint.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();selectAuction(domain,false);};}
+function renderHint(v:AuctionSnapshot){
+ const label=v.domain.slice(0,-4),badge=(tone:string,text:string)=>`<span class="auction-badge" data-tone="${tone}">${text}</span>`,cta=(t:string)=>`<span class="auction-search-hint-cta">${t} <span aria-hidden="true">→</span></span>`;
+ auctionHint.className='auction-search-hint';
+ switch(v.state.kind){
+  case 'registered':
+   auctionHint.href=routeHash({view:'profile-section',name:v.domain});auctionHint.onclick=null;
+   auctionHint.innerHTML=badge('neutral','Taken')+`<span><strong>${esc(label)}.xah</strong> is already registered.</span>`+cta('View profile');break;
+  case 'live':
+   hintGo(v.domain);
+   auctionHint.innerHTML=badge(v.state.ending?'ending':'live',v.state.ending?'Ending soon':'Live')+`<span><strong>${esc(label)}.xah</strong> is being auctioned · leading ${esc(xah(v.state.round.leadingDrops))}.</span>`+cta('View auction');break;
+  case 'open':
+   hintGo(v.domain);
+   auctionHint.innerHTML=badge('live','Open for bids')+`<span><strong>${esc(label)}.xah</strong> — bidding opens from ${esc(xah(v.state.opening))}.</span>`+cta('Open auction');break;
+  case 'upcoming':
+   hintGo(v.domain);
+   auctionHint.innerHTML=badge('upcoming','Opens soon')+`<span><strong>${esc(label)}.xah</strong> is reserved for auction.</span>`+cta('View auction');break;
+  default:
+   auctionHint.hidden=true;return;
+ }
+ auctionHint.hidden=false;
+}
+function updateAuctionHint(){
+ const label=el<HTMLInputElement>('search-name').value.trim().toLowerCase().replace(/\.xah$/,'');
+ window.clearTimeout(hintTimer);
+ if(!reader.auction.supported||!/^[a-z0-9](?:[a-z0-9-]{0,2}[a-z0-9])?$/.test(label)){auctionHint.hidden=true;++hintReq;return;}
+ const full=label+'.xah',req=++hintReq;
+ auctionHint.hidden=false;auctionHint.className='auction-search-hint is-checking';auctionHint.removeAttribute('href');
+ auctionHint.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();selectAuction(full,false);};
+ auctionHint.innerHTML=`<span class="auction-badge" data-tone="neutral">Short name</span><span>Checking <strong>${esc(label)}.xah</strong>…</span>`;
+ hintTimer=setTimeout(()=>{void readAuction(full).then(v=>{if(req===hintReq&&el<HTMLInputElement>('search-name').value.trim().toLowerCase().replace(/\.xah$/,'')===label)renderHint(v);}).catch(()=>{});},450);
+}
 el('search-name').addEventListener('input',()=>{updateAuctionHint();checked=null;checkout=null;completedRegistration=null;registrationSetPrimary=false;el('search-result').replaceChildren();notifications.dismiss();});
 const searchInput=el<HTMLInputElement>('search-name');
 const registrationInput=enhanceRegistrationInput(searchInput);
@@ -362,7 +394,7 @@ async function checkName(name:string,feedback=false){
  try{if(registrationInput.name()!==name)return;}catch{return;}
  if(quote.status.stage==='available'&&quote.auctionReserved){
   if(registrationInput.name()!==name)return;
-  checked=null;checkout=null;renderRegistration();openAuction(name);return;
+  checked=null;checkout=null;renderRegistration();selectAuction(name,false);return;
  }
  const hint=hintFor(name);
  let previous:PurchaseHint|null=null;
@@ -747,7 +779,6 @@ function showAuctionView(){view('auction',false,true,'none');}
 function selectAuction(domain:string,focusBid:boolean){
  showAuctionView();writeRoute({view:'auction',name:domain},'push');auctionField.setDomain(domain);auctionError('');showRound(domain,focusBid);
 }
-function openAuction(name:string){selectAuction(name,true);}
 el<HTMLFormElement>('auction-lookup').addEventListener('submit',event=>{
  event.preventDefault();if(busy)return;
  let domain:string|null=null;try{domain=auctionDomain(auctionField.name());}catch{domain=null;}

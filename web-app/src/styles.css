@@ -1001,30 +1001,25 @@ label .amount-shell input{margin:0}
 .directory-tools{display:flex;align-items:center;gap:12px}
 .directory-tools .hint{font-size:12px;margin:0}
 .directory-tools .subtle{min-height:38px;padding:8px 14px;font-size:13px}
-.live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
-.live-card{position:relative;display:grid;gap:16px;align-content:start;padding:20px;border-radius:var(--radius-lg);border:1px solid var(--rule);background:var(--surface);box-shadow:var(--shadow);transition:border-color .18s var(--ease),transform .18s var(--ease)}
-.live-card:hover{border-color:var(--rule-2);transform:translateY(-2px)}
+.live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(224px,1fr));gap:12px}
+.live-card{position:relative;display:flex;flex-direction:column;gap:9px;padding:15px 16px;border-radius:14px;border:1px solid var(--rule);background:var(--surface);transition:border-color .15s var(--ease),transform .15s var(--ease)}
+.live-card:hover{border-color:var(--rule-2);transform:translateY(-1px)}
 .live-card.is-selected{border-color:rgba(37,170,225,.5)}
 .live-card.is-mine{background:#0e1714;border-color:rgba(95,227,168,.35)}
 .live-card.is-ending{border-color:rgba(232,180,90,.4)}
-.live-card.is-skeleton{min-height:260px;gap:18px}
-.live-card-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.live-card-bids{font-size:12px;font-weight:600;color:var(--muted)}
-.live-card-name{font-size:clamp(1.6rem,2.6vw,2rem);font-weight:700;letter-spacing:-.03em;line-height:1.05;overflow-wrap:anywhere}
-.live-card-name a{color:var(--ink)}
-.live-card-name a::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.live-card.is-skeleton{min-height:138px}
+.live-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.live-card-clock{font-family:var(--font-mono);font-size:.9rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--accent-soft)}
+.live-card.is-ending .live-card-clock{color:var(--warning)}
+.live-card-name{font-size:1.3rem;font-weight:700;letter-spacing:-.02em;line-height:1.05;color:var(--ink);overflow-wrap:anywhere}
+.live-card-name:hover{color:var(--ink)}
+.live-card-name::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .live-card-name span{color:var(--muted);font-weight:500}
-.live-card-clock{display:grid;gap:2px}
-.live-card-clock span{font-size:12px;font-weight:600;color:var(--muted)}
-.live-card-clock strong{font-family:var(--font-mono);font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--accent-soft)}
-.live-card.is-ending .live-card-clock strong{color:var(--warning)}
-.live-card-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0;padding:14px 0;border-top:1px solid var(--glass-border);border-bottom:1px solid var(--glass-border)}
-.live-card-stats dt{font-size:12px;font-weight:600;color:var(--muted)}
-.live-card-stats dd{margin:4px 0 0;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.live-card-stats dd .mono{font-size:.85rem;font-weight:500;color:var(--ink-soft)}
-.live-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.live-card-foot .hint{font-size:13px;margin:0}
-.live-card-foot a{position:relative;z-index:1}
+.live-card-figs{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.live-card-figs .you-tag{font-size:.7rem;padding:1px 8px}
+.live-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+.live-card-foot .hint{font-size:12px;margin:0}
+.live-card-foot a{position:relative;z-index:1;min-height:34px;padding:6px 14px;font-size:13px}
 .ended-block h3{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:12px}
 .auction-lookup{scroll-margin-top:96px}
 @media (max-width:640px){
@@ -1115,3 +1110,5 @@ a.subtle:hover,a.button.subtle:hover{color:var(--ink-soft)}
 .round-modal-body .auction-bid{border-top:1px solid var(--glass-border);margin-top:22px;padding-top:22px}
 @media (max-width:720px){.auction-reference{grid-template-columns:1fr}}
 @media (max-width:640px){.auction-search{padding:18px}.round-modal-body{padding:24px 20px 22px}}
+.auction-search-hint.is-checking{opacity:.72}
+.auction-search-hint[data-tone]{}

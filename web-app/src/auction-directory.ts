@@ -31,11 +31,10 @@ export function mountAuctionDirectory(client:XahauNameClient,ready:()=>Promise<v
  function liveCard(r:RoundView){
   const me=opts.account(),mine=!!me&&r.round.leader===me,ending=r.endsMs-Date.now()<ENDING_MS,href=routeHash({view:'auction',name:r.domain});
   return `<article class="live-card${ending?' is-ending':''}${mine?' is-mine':''}${r.domain===selected?' is-selected':''}">
-   <div class="live-card-top"><span class="auction-badge" data-tone="${ending?'ending':'live'}">${ending?'Ending soon':'Live'}</span><span class="live-card-bids">${r.bids} bid${r.bids===1?'':'s'}</span></div>
-   <h3 class="live-card-name"><a href="${href}" data-select="${esc(r.domain)}">${nameHTML(r.domain)}</a></h3>
-   <div class="live-card-clock"><span>Ends in</span><strong data-countdown="${r.endsMs}"></strong></div>
-   <dl class="live-card-stats"><div><dt>Highest bid</dt><dd>${esc(xah(r.round.leadingDrops))}</dd></div><div><dt>Leader</dt><dd>${leaderHTML(r.round.leader)}</dd></div></dl>
-   <div class="live-card-foot"><span class="hint">${r.round.minimumDrops?'Next bid from '+esc(xah(r.round.minimumDrops)):'Maximum reached'}</span><a class="${mine?'subtle':'primary'}" href="${href}" data-select="${esc(r.domain)}" data-focus-bid>${mine?'Raise bid':'Place bid'}</a></div>
+   <div class="live-card-top"><span class="auction-badge" data-tone="${ending?'ending':'live'}">${ending?'Ending soon':'Live'}</span><strong class="live-card-clock" data-countdown="${r.endsMs}"></strong></div>
+   <a class="live-card-name" href="${href}" data-select="${esc(r.domain)}">${nameHTML(r.domain)}</a>
+   <div class="live-card-figs"><span class="live-card-bid">${esc(xah(r.round.leadingDrops))}</span>${mine?'<span class="you-tag">You lead</span>':''}</div>
+   <div class="live-card-foot"><span class="hint">${r.bids} bid${r.bids===1?'':'s'}</span><a class="${mine?'subtle':'primary'}" href="${href}" data-select="${esc(r.domain)}" data-focus-bid>${mine?'Raise':'Bid'}</a></div>
   </article>`;
  }
  function outcome(r:RoundView):[string,string]{
