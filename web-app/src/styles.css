@@ -1093,3 +1093,25 @@ label .amount-shell input{margin:0}
 /* Anchor styled as a button must keep its button text colour on hover (the global a:hover tints links). */
 a.primary:hover,a.button.primary:hover{color:#021018}
 a.subtle:hover,a.button.subtle:hover{color:var(--ink-soft)}
+
+/* ===== Auctions: top search, reference row, shared round modal ===== */
+.auction-search{padding:22px 28px}
+.auction-search-intro h2{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.auction-search-intro p{margin-top:6px;font-size:14px;max-width:60ch}
+.auction-search .search-row{margin-top:16px}
+.auction-reference{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.auction-reference .workspace{padding:24px}
+.auction-reference .section-heading{margin-bottom:16px;align-items:flex-start}
+.auction-reference .section-heading h2{font-size:17px}
+/* Shared round modal */
+.round-dialog{width:min(600px,calc(100% - 32px));max-height:calc(100dvh - 40px);padding:0;overflow:visible}
+.round-close{position:absolute;top:14px;right:14px;z-index:2;min-width:40px;min-height:40px;padding:6px 10px;font-size:20px;line-height:1}
+.round-modal-body{max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain;padding:32px 32px 28px}
+.round-modal-body .auction-head{padding-right:44px}
+.round-modal-body>.auction-head,.round-modal-body>.auction-stats{margin-top:0}
+.round-history{margin-top:24px;padding-top:20px;border-top:1px solid var(--glass-border)}
+.round-history-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.round-history-head h3{font-size:15px;font-weight:600}
+.round-modal-body .auction-bid{border-top:1px solid var(--glass-border);margin-top:22px;padding-top:22px}
+@media (max-width:720px){.auction-reference{grid-template-columns:1fr}}
+@media (max-width:640px){.auction-search{padding:18px}.round-modal-body{padding:24px 20px 22px}}

@@ -13,7 +13,6 @@ const liveSkeleton=()=>Array.from({length:3},()=>`<article class="live-card is-s
 export function mountAuctionDirectory(client:XahauNameClient,ready:()=>Promise<void>,opts:{account:()=>string|null|undefined;explorer:(hash:string)=>string;onSelect:(domain:string,focusBid:boolean)=>void}){
  const node=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
  const section=node('auction-directory'),grid=node('live-rounds'),status=node('directory-status'),more=node<HTMLButtonElement>('directory-more');
- const history=node('auction-history'),rows=node('round-bids'),count=node('round-bid-count'),copy=node<HTMLButtonElement>('copy-auction-link');
  const bids=new Map<string,AuctionBid>();
  let cursor:AuctionHistoryCursor|null=null,started=false,loading=false,selected='',roundId='',rounds:RoundView[]=[],failed=false;
 
@@ -75,24 +74,18 @@ export function mountAuctionDirectory(client:XahauNameClient,ready:()=>Promise<v
   if(!link||event.metaKey||event.ctrlKey||event.shiftKey||event.button!==0)return;
   event.preventDefault();opts.onSelect(link.dataset.select!,link.hasAttribute('data-focus-bid'));
  });
- function showHistory(domain:string,id?:string){
-  selected=domain;roundId=id??'';history.hidden=!domain;paint();
-  if(!domain)return;
-  const me=opts.account(),found=Array.from(bids.values()).filter(b=>b.domain===domain&&b.round===roundId).sort((a,b)=>b.ledger-a.ledger||(BigInt(b.drops)>BigInt(a.drops)?1:-1));
-  count.textContent=found.length?String(found.length):'';count.hidden=!found.length;
-  if(!roundId){rows.innerHTML='<p class="directory-empty">No bids on this name yet.</p>';return;}
-  if(!found.length){rows.innerHTML=`<p class="directory-empty">${loading||!started?'Reading bids from the ledger…':cursor?'No bids in the loaded history yet.':'No bids found for this round.'}</p>`;return;}
-  rows.innerHTML=`<ol class="bid-list">${found.map((b,i)=>`<li class="bid-row${i===0?' is-top':''}">
+ function select(domain:string,id?:string){selected=domain;roundId=id??'';paint();}
+ /** Bid-history HTML for one round, newest first — rendered inside the round modal. */
+ function historyHtml(domain:string,id?:string){
+  const rid=id??'';
+  if(!rid)return '<p class="directory-empty">No bids on this name yet.</p>';
+  const me=opts.account(),found=Array.from(bids.values()).filter(b=>b.domain===domain&&b.round===rid).sort((a,b)=>b.ledger-a.ledger||(BigInt(b.drops)>BigInt(a.drops)?1:-1));
+  if(!found.length)return `<p class="directory-empty">${loading||!started?'Reading bids from the ledger…':cursor?'No bids in the loaded history yet.':'No bids found for this round.'}</p>`;
+  return `<ol class="bid-list">${found.map((b,i)=>`<li class="bid-row${i===0?' is-top':''}">
    <span class="bid-amount">${esc(xah(b.drops))}</span>
    <span class="bid-who">${me&&b.bidder===me?'<span class="you-tag">You</span>':`<span class="mono">${esc(shortAddress(b.bidder))}</span>`}${i===0?'<span class="auction-badge" data-tone="live">Highest</span>':''}</span>
    <a class="bid-ledger" href="${esc(opts.explorer(b.hash))}" target="_blank" rel="noopener noreferrer" aria-label="View bid transaction in ledger ${b.ledger}">#${Number(b.ledger).toLocaleString('en-US')} <span aria-hidden="true">↗</span></a></li>`).join('')}</ol>`;
  }
- copy.onclick=async()=>{
-  if(!selected)return;const label=copy.textContent;
-  try{const url=shareURL(selected);if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:selected+' auction',url});return;}await navigator.clipboard.writeText(url);copy.textContent='Link copied';}
-  catch{copy.textContent='Copy failed';}
-  window.setTimeout(()=>{copy.textContent=label;},1600);
- };
  async function load(reset=false){
   if(loading||!client.auction.supported)return;
   loading=true;more.disabled=true;status.textContent='';
@@ -112,12 +105,12 @@ export function mountAuctionDirectory(client:XahauNameClient,ready:()=>Promise<v
    started=true;failed=false;
    status.textContent=cursor?'Recent history':'Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
    more.textContent=cursor?'Load older':'Refresh';
-   showHistory(selected,roundId);
+   paint();
   }catch{started=true;failed=true;rounds=[];paint();status.textContent='';more.textContent='Retry';}
   finally{loading=false;more.disabled=false;}
  }
  section.hidden=!client.auction.supported;
  more.onclick=()=>void load(!cursor);
  window.setInterval(()=>{if(!section.hidden&&!document.hidden)tick();},1000);
- return {open:()=>void load(true),refresh:()=>void load(true),showHistory,repaint:()=>showHistory(selected,roundId)};
+ return {open:()=>void load(true),refresh:()=>void load(true),select,historyHtml,repaint:paint};
 }

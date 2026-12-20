@@ -1,5 +1,5 @@
 import {mountAuctionDirectory} from './auction-directory';
-import {presetDrops,bidButtonLabel,bidDialogBody,auctionDomain,auctionState,renderAuctionCard,renderAuctionSkeleton,renderAuctionTerms,startCountdowns,parseXah,xah,labelLength,XAHAU_EPOCH,type AuctionFacts,type AuctionState} from './auction';
+import {presetDrops,bidButtonLabel,renderRoundModal,auctionDomain,auctionState,renderAuctionCard,renderAuctionSkeleton,renderAuctionTerms,startCountdowns,parseXah,xah,labelLength,XAHAU_EPOCH,type AuctionFacts,type AuctionState} from './auction';
 import {createRecentNames,defaultNameFilters,nameLengthRange,isNewName,selectOwnedNames,type NameFilters} from './names-collection';
 import {connectedWalletView,parseRoute,routeHash,profileSections,type AppRoute,type ProfileSection} from './navigation';
 import {nameCopy} from './ui-text';
@@ -182,7 +182,7 @@ async function applyRoute(route:AppRoute){
  }
  if(route.view==='discover')registrationReferral=route.referral;
  view(route.view,true,true,'none');scrollRoute(route);
- if(route.view==='auction'){if(route.name){auctionField.setDomain(route.name+'.xah');void lookupAuction(route.name+'.xah').catch(()=>{});}else clearAuctionSelection();}
+ if(route.view==='auction'){if(route.name)showRound(route.name+'.xah',false);else clearAuctionSelection();}
  if(route.view==='discover'&&route.query){resetDiscovery(false);prefillRegistration(route.query);}
 }
 function followLocation(){if(lastRouteURL===location.href)return;lastRouteURL=location.href;const route=parseRoute(location.hash);if(!route){writeRoute({view:'discover'},'replace');void applyRoute({view:'discover'});return;}void applyRoute(route);}
@@ -191,7 +191,7 @@ function view(name:string,focus=true,refresh=true,historyMode:'push'|'replace'|'
 document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach(n=>n.addEventListener('click',()=>{const target=n.getAttribute('data-view')!;view(target);if(target==='auction')clearAuctionSelection();}));
 function canonical(input:string){return normalizeDomainInput(input);}
 const auctionHint=document.createElement('a');auctionHint.className='auction-search-hint';auctionHint.hidden=true;el('search-result').before(auctionHint);
-function updateAuctionHint(){const label=el<HTMLInputElement>('search-name').value.trim().toLowerCase().replace(/\.xah$/,'');auctionHint.hidden=!reader.auction.supported||!(/^[a-z0-9](?:[a-z0-9-]{0,2}[a-z0-9])?$/.test(label));if(!auctionHint.hidden){auctionHint.href=routeHash({view:'auction',name:label});auctionHint.innerHTML=`<span class="auction-badge" data-tone="live">Auction</span><span><strong>${esc(label)}.xah</strong> is a short name, sold by open bidding.</span><span class="auction-search-hint-cta">See the round <span aria-hidden="true">→</span></span>`;}}
+function updateAuctionHint(){const label=el<HTMLInputElement>('search-name').value.trim().toLowerCase().replace(/\.xah$/,'');auctionHint.hidden=!reader.auction.supported||!(/^[a-z0-9](?:[a-z0-9-]{0,2}[a-z0-9])?$/.test(label));if(!auctionHint.hidden){const full=label+'.xah';auctionHint.href=routeHash({view:'auction',name:label});auctionHint.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();selectAuction(full,true);};auctionHint.innerHTML=`<span class="auction-badge" data-tone="live">Auction</span><span><strong>${esc(label)}.xah</strong> is a short name, sold by open bidding.</span><span class="auction-search-hint-cta">See the round <span aria-hidden="true">→</span></span>`;}}
 el('search-name').addEventListener('input',()=>{updateAuctionHint();checked=null;checkout=null;completedRegistration=null;registrationSetPrimary=false;el('search-result').replaceChildren();notifications.dismiss();});
 const searchInput=el<HTMLInputElement>('search-name');
 const registrationInput=enhanceRegistrationInput(searchInput);
@@ -681,11 +681,11 @@ form('uribase-form',async data=>{const r=await writeClient().registrar.setURIBas
 form('receipt-form',async data=>{await ready();const hash=String(data.get('hash')),r=await reader.waitForTransaction(hash,{timeoutMs:10000});log('Check transaction',r.meta.TransactionResult,hash,r.meta.HookExecutions);if(r.meta.TransactionResult!=='tesSUCCESS')throw new Error(r.meta.TransactionResult);});
 /* ---------------- Auctions ---------------- */
 const directory=mountAuctionDirectory(reader,ready,{account:()=>writer?.signerAddress,explorer,onSelect:(domain,focusBid)=>selectAuction(domain,focusBid)});
-function clearAuctionSelection(){++auctionRequest;auctionView=null;stopCountdown?.();window.clearTimeout(auctionPoll);auctionCard.hidden=true;auctionField.reset();directory.showHistory('');}
+function clearAuctionSelection(){++auctionRequest;auctionView=null;pendingDomain='';stopCountdown?.();window.clearTimeout(auctionPoll);if(roundDialog.open)roundDialog.close();directory.select('');auctionField.reset();}
 const auctionField=enhanceRegistrationInput(el<HTMLInputElement>('auction-name'));
-const auctionCard=el('auction-card'),auctionTermsBox=el('auction-terms'),auctionRefundBox=el('auction-refund');
+const auctionTermsBox=el('auction-terms'),auctionRefundBox=el('auction-refund'),roundDialog=el<HTMLDialogElement>('round-dialog');
 type AuctionSnapshot={domain:string;facts:AuctionFacts;state:AuctionState;deadlineMs:number|null};
-let auctionView:AuctionSnapshot|null=null,auctionRequest=0,stopCountdown:(()=>void)|null=null,auctionPoll:number|undefined,bidDraft='',bidDraftFor='',auctionTermsLoaded=0;
+let auctionView:AuctionSnapshot|null=null,auctionRequest=0,stopCountdown:(()=>void)|null=null,auctionPoll:number|undefined,bidDraft='',bidDraftFor='',auctionTermsLoaded=0,pendingDomain='';
 auctionTermsBox.hidden=!reader.auction.supported;auctionRefundBox.hidden=!reader.auction.supported;
 function connectWalletFlow(){void ensureWallet().then(()=>{if(kit.manager.getAccount()){if(!writer)void run('Connect wallet',connectWriter,undefined,true);}else kit.openModal();}).catch(error=>notice(error.message,'error'));}
 function auctionError(message:string){const node=el('auction-input-error');node.textContent=message;node.hidden=!message;}
@@ -701,20 +701,28 @@ async function readAuction(domain:string):Promise<AuctionSnapshot>{
  return {domain,facts,state,deadlineMs:deadline===null?null:(Number(deadline)+XAHAU_EPOCH)*1000+skewMs};
 }
 function paintTerms(policy:AuctionFacts['policy'],now:bigint|null,highlight?:number){if(!reader.auction.supported)return;auctionTermsBox.innerHTML=renderAuctionTerms(policy,now,highlight);auctionTermsBox.hidden=false;}
-function paintAuction(v:AuctionSnapshot){
- stopCountdown?.();stopCountdown=null;
- auctionCard.removeAttribute('aria-busy');auctionCard.hidden=false;
- directory.showHistory(v.domain,v.facts.round?.id);
- auctionCard.innerHTML=renderAuctionCard(v.domain,v.state,v.facts,v.deadlineMs,bidDraftFor===v.domain?bidDraft:'');
- if(v.deadlineMs)stopCountdown=startCountdowns(auctionCard,()=>{window.clearTimeout(auctionPoll);auctionPoll=window.setTimeout(()=>void refreshAuction(),4000);});
- if(v.facts.reserved||v.facts.policy)paintTerms(v.facts.policy,v.facts.now,labelLength(v.domain));
- scheduleAuctionPoll();
+const ROUND_CLOSE='<button type="button" class="round-close subtle" data-round-close aria-label="Close">\u00d7</button>';
+const ROUND_ERROR=ROUND_CLOSE+'<div class="round-modal-body"><p class="auction-lead">We couldn’t read this name from the ledger. Try again in a moment.</p></div>';
+function renderModal(focusBid:boolean){
+ const v=auctionView;
+ if(!v)roundDialog.innerHTML=ROUND_CLOSE+'<div class="round-modal-body">'+renderAuctionSkeleton(pendingDomain)+'</div>';
+ else{
+  roundDialog.innerHTML=renderRoundModal(v.domain,v.state,v.facts,v.deadlineMs,bidDraftFor===v.domain?bidDraft:'',directory.historyHtml(v.domain,v.facts.round?.id));
+  roundDialog.setAttribute('aria-label','Auction · '+v.domain);
+  stopCountdown?.();stopCountdown=v.deadlineMs?startCountdowns(roundDialog,()=>{}):null;
+ }
+ if(!roundDialog.open)roundDialog.showModal();
+ if(focusBid){const input=roundDialog.querySelector<HTMLInputElement>('#auction-amount');if(input){input.focus();input.select();}}
 }
-async function lookupAuction(domain:string){
- directory.showHistory('');const request=++auctionRequest;stopCountdown?.();stopCountdown=null;window.clearTimeout(auctionPoll);
- auctionCard.hidden=false;auctionCard.setAttribute('aria-busy','true');auctionCard.innerHTML=renderAuctionSkeleton(domain);
- try{const v=await readAuction(domain);if(request!==auctionRequest)return;auctionView=v;paintAuction(v);}
- catch(error){if(request!==auctionRequest)return;auctionView=null;auctionCard.removeAttribute('aria-busy');auctionCard.innerHTML='<p class="auction-lead">We couldn’t read this name from the ledger. Try again in a moment.</p>';throw error;}
+function showRound(domain:string,focusBid:boolean){
+ if(auctionView?.domain!==domain){bidDraft='';bidDraftFor='';}
+ pendingDomain=domain;directory.select(domain);renderModal(false);
+ void lookupAuction(domain).then(ok=>{if(roundDialog.open){if(ok)renderModal(focusBid);else roundDialog.innerHTML=ROUND_ERROR;}}).catch(()=>{if(roundDialog.open)roundDialog.innerHTML=ROUND_ERROR;});
+}
+async function lookupAuction(domain:string):Promise<boolean>{
+ const request=++auctionRequest;stopCountdown?.();stopCountdown=null;window.clearTimeout(auctionPoll);
+ try{const v=await readAuction(domain);if(request!==auctionRequest)return false;auctionView=v;directory.select(v.domain,v.facts.round?.id);if(v.facts.reserved||v.facts.policy)paintTerms(v.facts.policy,v.facts.now,labelLength(v.domain));scheduleAuctionPoll();return true;}
+ catch(error){if(request!==auctionRequest)return false;auctionView=null;throw error;}
 }
 function scheduleAuctionPoll(){
  window.clearTimeout(auctionPoll);const kind=auctionView?.state.kind;
@@ -728,56 +736,64 @@ async function refreshAuction(){
  try{
   const next=await readAuction(current.domain);if(request!==auctionRequest||auctionView?.domain!==current.domain)return;
   const me=writer?.signerAddress,was=current.facts.round,now=next.facts.round;
-  if(me&&was?.leader===me&&now&&now.id===was.id&&now.leader!==me){
-   if(next.state.kind==='live')notice(`You’ve been outbid on ${current.domain}. Next minimum ${xah(now.minimumDrops??now.leadingDrops)}.`,'warning');
-   void refreshRefund(true);
-  }
-  auctionView=next;paintAuction(next);
+  if(me&&was?.leader===me&&now&&now.id===was.id&&now.leader!==me){if(next.state.kind==='live')notice(`You’ve been outbid on ${current.domain}. Next minimum ${xah(now.minimumDrops??now.leadingDrops)}.`,'warning');void refreshRefund(true);}
+  auctionView=next;
+  if(next.facts.reserved||next.facts.policy)paintTerms(next.facts.policy,next.facts.now,labelLength(next.domain));
+  if(roundDialog.open&&(document.activeElement as HTMLElement|null)?.id!=='auction-amount')renderModal(false);
+  scheduleAuctionPoll();
  }catch{if(request===auctionRequest)scheduleAuctionPoll();}
 }
+function showAuctionView(){view('auction',false,true,'none');}
 function selectAuction(domain:string,focusBid:boolean){
- view('auction',false,true,'none');writeRoute({view:'auction',name:domain},'push');auctionField.setDomain(domain);auctionError('');
- if(auctionView?.domain!==domain){bidDraft='';bidDraftFor='';}
- const target=el('auction-name').closest<HTMLElement>('.auction-lookup');
- void lookupAuction(domain).then(()=>{target?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});if(focusBid)openBidDialog();}).catch(()=>{});
+ showAuctionView();writeRoute({view:'auction',name:domain},'push');auctionField.setDomain(domain);auctionError('');showRound(domain,focusBid);
 }
-function openAuction(name:string){view('auction',true,true,'none');writeRoute({view:'auction',name},'push');auctionField.setDomain(name);auctionError('');void lookupAuction(name).catch(()=>{});}
+function openAuction(name:string){selectAuction(name,true);}
 el<HTMLFormElement>('auction-lookup').addEventListener('submit',event=>{
  event.preventDefault();if(busy)return;
  let domain:string|null=null;try{domain=auctionDomain(auctionField.name());}catch{domain=null;}
  if(!domain){auctionError('Enter a name such as abc.');return;}
- auctionError('');if(auctionView?.domain!==domain){bidDraft='';bidDraftFor='';}
- const target=domain;writeRoute({view:'auction',name:target},'push');void run('Check auction',()=>lookupAuction(target));
+ auctionError('');selectAuction(domain,false);
 });
 function bidMinimum(v:AuctionSnapshot){return v.state.kind==='live'?v.state.round.minimumDrops:v.state.kind==='open'?v.state.opening:null;}
-// Bidding happens in a modal; the round card shows stats + a button that opens it.
-const bidDialog=el<HTMLDialogElement>('bid-dialog');
-function syncBidButton(raw:string){const b=bidDialog.querySelector<HTMLButtonElement>('#bid-submit');if(b&&writer&&!b.dataset.auctionAction)b.textContent=bidButtonLabel(raw);}
-function openBidDialog(){
- const v=auctionView;if(!v)return;
- if(!writer){connectWalletFlow();return;}
- const minimum=bidMinimum(v);if(!minimum)return;
- const leading=v.state.kind==='live'?v.state.round.leadingDrops:null;
- bidDialog.innerHTML=bidDialogBody(v.domain,minimum,leading,writer.signerAddress,bidDraftFor===v.domain?bidDraft:'');
- bidDialog.showModal();
- const input=bidDialog.querySelector<HTMLInputElement>('#bid-amount');input?.focus();input?.select();
-}
-bidDialog.addEventListener('input',event=>{const t=event.target as HTMLInputElement;if(t.id!=='bid-amount')return;if(auctionView){bidDraft=t.value;bidDraftFor=auctionView.domain;}syncBidButton(t.value);const e=bidDialog.querySelector<HTMLElement>('#bid-error');if(e)e.hidden=true;});
-bidDialog.addEventListener('click',event=>{
+function syncBidButton(raw:string){const b=roundDialog.querySelector<HTMLButtonElement>('#auction-submit');if(b&&writer&&!b.dataset.auctionAction)b.textContent=bidButtonLabel(raw);}
+function shareAuctionURL(domain:string){const url=new URL(location.href);url.hash=routeHash({view:'auction',name:domain});url.searchParams.delete('domain');return url.toString();}
+roundDialog.addEventListener('input',event=>{const t=event.target as HTMLInputElement;if(t.id!=='auction-amount')return;if(auctionView){bidDraft=t.value;bidDraftFor=auctionView.domain;}syncBidButton(t.value);const e=roundDialog.querySelector<HTMLElement>('#auction-amount-error');if(e)e.hidden=true;});
+roundDialog.addEventListener('click',event=>{
  const node=event.target as HTMLElement;
- if(node.closest('[data-bid-cancel]')){bidDialog.close();return;}
+ if(node.closest('[data-round-close]')){roundDialog.close();return;}
  const v=auctionView;if(!v)return;
+ const copyBtn=node.closest<HTMLButtonElement>('[data-copy-link]');
+ if(copyBtn){const label=copyBtn.textContent;void navigator.clipboard.writeText(shareAuctionURL(v.domain)).then(()=>{copyBtn.textContent='Link copied';},()=>{copyBtn.textContent='Copy failed';}).then(()=>window.setTimeout(()=>{copyBtn.textContent=label;},1600));return;}
  const preset=node.closest<HTMLButtonElement>('[data-bid-preset]');
  if(preset){
   const min=bidMinimum(v);if(!min)return;
   const drops=presetDrops(min,v.state.kind==='live'?v.state.round.leadingDrops:null,Number(preset.dataset.bidPreset)||0);
-  const input=bidDialog.querySelector<HTMLInputElement>('#bid-amount');if(input){input.value=xah(drops,false).replace(/,/g,'');bidDraft=input.value;bidDraftFor=v.domain;syncBidButton(input.value);input.focus();}
+  const input=roundDialog.querySelector<HTMLInputElement>('#auction-amount');if(input){input.value=xah(drops,false).replace(/,/g,'');bidDraft=input.value;bidDraftFor=v.domain;syncBidButton(input.value);input.focus();}
+  return;
  }
+ const action=node.closest<HTMLButtonElement>('button[data-auction-action]')?.dataset.auctionAction;
+ if(!action)return;
+ if(action==='connect'||!writer){connectWalletFlow();return;}
+ const round=v.facts.round;if(!round)return;
+ if(action==='close')void run('Close round',async()=>{
+  const c=writeClient(),latest=await c.auction.inspect(v.domain);
+  if(latest.round?.id!==round.id||latest.round.phase!==0)throw new Error('This round changed. Check the name again.');
+  const r=await c.auction.close(v.domain,round.id);log('Close round',r.hookReturnString,r.txHash,r.hookExecutions);directory.refresh();
+  if(await lookupAuction(v.domain)&&roundDialog.open)renderModal(false);return {message:'Round closed. The winner can now request the mint.'};
+ });
+ if(action==='mint')void run('Request mint',async()=>{
+  const c=writeClient(),latest=await c.auction.inspect(v.domain);
+  if(latest.round?.id!==round.id||latest.round.phase!==1)throw new Error('This round changed. Check the name again.');
+  if(latest.round.leader!==c.signerAddress)throw new Error('Only the winning wallet can request the mint.');
+  const r=await c.auction.mint(v.domain,round.id);log('Request mint',r.hookReturnString,r.txHash,r.hookExecutions);
+  if(await lookupAuction(v.domain)&&roundDialog.open)renderModal(false);return {message:`${v.domain} is minted for you. Accept it in My names.`};
+ });
 });
-bidDialog.addEventListener('submit',event=>{
+roundDialog.addEventListener('submit',event=>{
+ const formNode=event.target as HTMLFormElement;if(formNode.id!=='auction-bid')return;
  event.preventDefault();const v=auctionView;if(!v||busy)return;
  if(!writer){connectWalletFlow();return;}
- const error=bidDialog.querySelector<HTMLElement>('#bid-error')!,input=bidDialog.querySelector<HTMLInputElement>('#bid-amount')!;
+ const error=roundDialog.querySelector<HTMLElement>('#auction-amount-error')!,input=roundDialog.querySelector<HTMLInputElement>('#auction-amount')!;
  const fail=(message:string)=>{error.textContent=message;error.hidden=false;input.setAttribute('aria-invalid','true');input.focus();};
  const drops=parseXah(input.value),minimum=bidMinimum(v);
  if(drops===null)return fail('Enter an amount in XAH, with up to 6 decimals.');
@@ -787,31 +803,10 @@ bidDialog.addEventListener('submit',event=>{
   const c=writeClient(),ledgerHash=await c.getLedgerHash();
   const [fresh,time]=await Promise.all([c.auction.inspect(v.domain,{ledgerHash}),c.auction.ledgerTime(ledgerHash)]);
   const policy=fresh.policy,active=fresh.round,min=active?active.minimumDrops:policy?.openingDrops[labelLength(v.domain)-1];
-  if(!fresh.reserved||v.facts.round?.id!==active?.id||!min||drops<BigInt(min)||(active?active.phase!==0||time>=BigInt(active.endsAt):!policy||time<BigInt(policy.opensAt)||time>=BigInt(policy.closesAt))){void lookupAuction(v.domain).catch(()=>{});throw new Error('The bid terms just changed. Review the updated round and try again.');}
+  if(!fresh.reserved||v.facts.round?.id!==active?.id||!min||drops<BigInt(min)||(active?active.phase!==0||time>=BigInt(active.endsAt):!policy||time<BigInt(policy.opensAt)||time>=BigInt(policy.closesAt))){void lookupAuction(v.domain).then(()=>{if(roundDialog.open)renderModal(false);}).catch(()=>{});throw new Error('The bid terms just changed. Review the updated round and try again.');}
   const r=await c.auction.bid(v.domain,drops,v.facts.round?.id);log('Place bid',r.hookReturnString,r.txHash,r.hookExecutions);
-  bidDraft='';bidDraftFor='';bidDialog.close();await lookupAuction(v.domain);void refreshRefund(true);directory.refresh();
+  bidDraft='';bidDraftFor='';roundDialog.close();await lookupAuction(v.domain);void refreshRefund(true);directory.refresh();
   return {message:`Bid placed. You’re leading ${v.domain} at ${xah(drops)}.`};
- });
-});
-auctionCard.addEventListener('click',event=>{
- const v=auctionView;if(!v)return;
- const action=(event.target as HTMLElement).closest<HTMLButtonElement>('button[type="button"][data-auction-action]')?.dataset.auctionAction;
- if(!action)return;
- if(action==='bid'){openBidDialog();return;}
- if(action==='connect'||!writer){connectWalletFlow();return;}
- const round=v.facts.round;if(!round)return;
- if(action==='close')void run('Close round',async()=>{
-  const c=writeClient(),latest=await c.auction.inspect(v.domain);
-  if(latest.round?.id!==round.id||latest.round.phase!==0)throw new Error('This round changed. Check the name again.');
-  const r=await c.auction.close(v.domain,round.id);log('Close round',r.hookReturnString,r.txHash,r.hookExecutions);directory.refresh();
-  await lookupAuction(v.domain);return {message:'Round closed. The winner can now request the mint.'};
- });
- if(action==='mint')void run('Request mint',async()=>{
-  const c=writeClient(),latest=await c.auction.inspect(v.domain);
-  if(latest.round?.id!==round.id||latest.round.phase!==1)throw new Error('This round changed. Check the name again.');
-  if(latest.round.leader!==c.signerAddress)throw new Error('Only the winning wallet can request the mint.');
-  const r=await c.auction.mint(v.domain,round.id);log('Request mint',r.hookReturnString,r.txHash,r.hookExecutions);
-  await lookupAuction(v.domain);return {message:`${v.domain} is minted for you. Accept it in My names.`};
  });
 });
 async function refreshRefund(silent:boolean){
@@ -954,7 +949,7 @@ function onWalletChangeForPages(){
  const treasury=!!writer&&writer.signerAddress===DEPLOYMENT.treasury;
  const adminNav=document.querySelector<HTMLElement>('.nav[data-view="admin"]');if(adminNav)adminNav.hidden=!treasury;
  el('admin-readonly').hidden=treasury;
- if(currentView==='auction'){if(auctionView)void lookupAuction(auctionView.domain).catch(()=>{});void refreshRefund(true);directory.repaint();}
+ if(currentView==='auction'){if(roundDialog.open&&auctionView)void lookupAuction(auctionView.domain).then(()=>{if(roundDialog.open)renderModal(false);}).catch(()=>{});void refreshRefund(true);directory.repaint();}
 }
 function onViewShown(name:string){
  if(!pagesReady)return;
