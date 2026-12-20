@@ -802,8 +802,9 @@ button.subtle.is-loading::after,button.danger.is-loading::after,.site-footer but
 
 /* ================= Auctions ================= */
 #auction,#admin{--warning:#e8b45a;--warning-bg:rgba(232,180,90,.12)}
-#auction.view{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:20px;align-items:start;padding:0 0 32px}
-.auction-main{display:grid;gap:20px;min-width:0}
+#auction.view{display:flex;flex-direction:column;gap:24px;padding:0 0 32px}
+.auction-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.auction-main{display:flex;flex-direction:column;gap:24px;min-width:0}
 .auction-lookup{padding:36px 40px}
 .auction-lookup form{margin-top:22px}
 .auction-lookup form>label{margin-bottom:0}
@@ -942,7 +943,6 @@ label .amount-shell input{margin:0}
 .review-dialog .button-row{margin:20px 0 0;justify-content:flex-end}
 
 @media (max-width:960px){
- #auction.view{grid-template-columns:minmax(0,1fr)}
  .auction-side{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 }
 @media (max-width:640px){
@@ -1043,9 +1043,7 @@ label .amount-shell input{margin:0}
 @media (max-width:640px){.swipe-hint:not([hidden]){display:inline}}
 
 /* ---- Auctions layout polish: one main column + a sticky side rail ---- */
-#auction.view{grid-template-columns:minmax(0,1fr) 340px;gap:24px}
-.auction-main{gap:24px}
-.auction-side{position:sticky;top:88px;align-self:start}
+.auction-side{position:sticky;top:88px;align-self:start;display:grid;gap:20px;min-width:0}
 .auction-lookup{padding:22px 24px}
 .auction-lookup form>label{display:block;margin-bottom:0}
 .auction-card:not(:empty){margin-top:24px;padding-top:24px;border-top:1px solid var(--glass-border)}
@@ -1070,7 +1068,7 @@ label .amount-shell input{margin:0}
 .ended-bids{font-size:13px;color:var(--muted);text-align:right}
 .ended-chevron{color:var(--muted);font-size:18px;line-height:1}
 @media (max-width:1100px){
- #auction.view{grid-template-columns:minmax(0,1fr)}
+ .auction-body{grid-template-columns:minmax(0,1fr)}
  .auction-side{position:static;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 }
 @media (max-width:640px){

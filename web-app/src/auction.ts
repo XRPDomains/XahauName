@@ -8,32 +8,33 @@ const DROPS=1000000n;
 
 export const auctionMarkup=`
 <section id="auction" class="view" hidden aria-label="Name auctions">
- <div class="auction-main">
-  <div class="workspace auction-lookup">
-   <form id="auction-lookup" novalidate aria-label="Look up an auction">
-    <label for="auction-name">Look up a name</label>
-    <div class="search-row"><input id="auction-name" name="name" placeholder="abc" required autocomplete="off" aria-describedby="auction-input-error"><button class="primary" type="submit">Check name</button></div>
-    <p id="auction-input-error" class="field-error" role="alert" hidden></p>
-   </form>
-   <div id="auction-card" class="auction-card" aria-live="polite" hidden></div>
-  </div>
-  <section id="auction-history" class="workspace auction-history" aria-labelledby="auction-history-heading" hidden>
-   <div class="section-heading"><div><h2 id="auction-history-heading">Bid history <span id="round-bid-count" class="count" hidden></span></h2><p class="muted">Every accepted bid in this round, newest first.</p></div><button type="button" id="copy-auction-link" class="subtle">Copy link</button></div>
-   <div id="round-bids"></div>
-  </section>
  <section id="auction-directory" class="auction-directory" aria-labelledby="live-heading" hidden>
-   <div class="directory-head"><div><h2 id="live-heading">Live auctions <span id="live-count" class="count" hidden></span></h2><p class="muted">Ending soonest first. A bid in the final minutes extends the round.</p></div><div class="directory-tools"><span id="live-swipe" class="swipe-hint hint" hidden>Swipe for more</span><span id="directory-status" class="hint" role="status"></span><button id="directory-more" type="button" class="subtle">Refresh</button></div></div>
-   <div id="live-rounds" class="live-grid" aria-live="polite"></div>
-   <div id="recent-round-summary" class="ended-block" hidden><h3>Recently ended</h3><div id="recent-rounds" class="ended-grid"></div></div>
-  </section>
- </div>
- <div class="auction-side">
-
-  <section id="auction-terms" class="workspace auction-terms" aria-labelledby="auction-terms-heading" hidden></section>
-  <section id="auction-refund" class="workspace auction-refund" aria-labelledby="auction-refund-heading" hidden>
-   <div class="section-heading"><div><h2 id="auction-refund-heading">Refund credit</h2><p class="muted">When someone outbids you, your bid is credited here. Withdraw it any time.</p></div></div>
-   <div class="refund-row"><strong id="auction-refund-balance" class="refund-balance">—</strong><div class="button-row"><button id="auction-refund-check" type="button" class="subtle">Check balance</button><button id="auction-refund-withdraw" type="button" class="primary" disabled>Withdraw</button></div></div>
-  </section>
+  <div class="directory-head"><div><h2 id="live-heading">Live auctions <span id="live-count" class="count" hidden></span></h2><p class="muted">Ending soonest first. A bid in the final minutes extends the round.</p></div><div class="directory-tools"><span id="live-swipe" class="swipe-hint hint" hidden>Swipe for more</span><span id="directory-status" class="hint" role="status"></span><button id="directory-more" type="button" class="subtle">Refresh</button></div></div>
+  <div id="live-rounds" class="live-grid" aria-live="polite"></div>
+  <div id="recent-round-summary" class="ended-block" hidden><h3>Recently ended</h3><div id="recent-rounds" class="ended-grid"></div></div>
+ </section>
+ <div class="auction-body">
+  <div class="auction-main">
+   <div class="workspace auction-lookup">
+    <form id="auction-lookup" novalidate aria-label="Look up an auction">
+     <label for="auction-name">Look up a name</label>
+     <div class="search-row"><input id="auction-name" name="name" placeholder="abc" required autocomplete="off" aria-describedby="auction-input-error"><button class="primary" type="submit">Check name</button></div>
+     <p id="auction-input-error" class="field-error" role="alert" hidden></p>
+    </form>
+    <div id="auction-card" class="auction-card" aria-live="polite" hidden></div>
+   </div>
+   <section id="auction-history" class="workspace auction-history" aria-labelledby="auction-history-heading" hidden>
+    <div class="section-heading"><div><h2 id="auction-history-heading">Bid history <span id="round-bid-count" class="count" hidden></span></h2><p class="muted">Every accepted bid in this round, newest first.</p></div><button type="button" id="copy-auction-link" class="subtle">Copy link</button></div>
+    <div id="round-bids"></div>
+   </section>
+  </div>
+  <div class="auction-side">
+   <section id="auction-terms" class="workspace auction-terms" aria-labelledby="auction-terms-heading" hidden></section>
+   <section id="auction-refund" class="workspace auction-refund" aria-labelledby="auction-refund-heading" hidden>
+    <div class="section-heading"><div><h2 id="auction-refund-heading">Refund credit</h2><p class="muted">When someone outbids you, your bid is credited here. Withdraw it any time.</p></div></div>
+    <div class="refund-row"><strong id="auction-refund-balance" class="refund-balance">—</strong><div class="button-row"><button id="auction-refund-check" type="button" class="subtle">Check balance</button><button id="auction-refund-withdraw" type="button" class="primary" disabled>Withdraw</button></div></div>
+   </section>
+  </div>
  </div>
 </section>`;
 
