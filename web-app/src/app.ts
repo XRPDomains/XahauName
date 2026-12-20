@@ -1,5 +1,5 @@
 import {mountAuctionDirectory} from './auction-directory';
-import {presetDrops,bidButtonLabel,auctionDomain,auctionState,renderAuctionCard,renderAuctionSkeleton,renderAuctionTerms,startCountdowns,parseXah,xah,labelLength,XAHAU_EPOCH,type AuctionFacts,type AuctionState} from './auction';
+import {presetDrops,bidButtonLabel,bidDialogBody,auctionDomain,auctionState,renderAuctionCard,renderAuctionSkeleton,renderAuctionTerms,startCountdowns,parseXah,xah,labelLength,XAHAU_EPOCH,type AuctionFacts,type AuctionState} from './auction';
 import {createRecentNames,defaultNameFilters,nameLengthRange,isNewName,selectOwnedNames,type NameFilters} from './names-collection';
 import {connectedWalletView,parseRoute,routeHash,profileSections,type AppRoute,type ProfileSection} from './navigation';
 import {nameCopy} from './ui-text';
@@ -739,7 +739,7 @@ function selectAuction(domain:string,focusBid:boolean){
  view('auction',false,true,'none');writeRoute({view:'auction',name:domain},'push');auctionField.setDomain(domain);auctionError('');
  if(auctionView?.domain!==domain){bidDraft='';bidDraftFor='';}
  const target=el('auction-name').closest<HTMLElement>('.auction-lookup');
- void lookupAuction(domain).then(()=>{target?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});if(focusBid)auctionCard.querySelector<HTMLInputElement>('#auction-amount')?.focus({preventScroll:true});}).catch(()=>{});
+ void lookupAuction(domain).then(()=>{target?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});if(focusBid)openBidDialog();}).catch(()=>{});
 }
 function openAuction(name:string){view('auction',true,true,'none');writeRoute({view:'auction',name},'push');auctionField.setDomain(name);auctionError('');void lookupAuction(name).catch(()=>{});}
 el<HTMLFormElement>('auction-lookup').addEventListener('submit',event=>{
@@ -750,19 +750,54 @@ el<HTMLFormElement>('auction-lookup').addEventListener('submit',event=>{
  const target=domain;writeRoute({view:'auction',name:target},'push');void run('Check auction',()=>lookupAuction(target));
 });
 function bidMinimum(v:AuctionSnapshot){return v.state.kind==='live'?v.state.round.minimumDrops:v.state.kind==='open'?v.state.opening:null;}
-auctionCard.addEventListener('input',event=>{const t=event.target as HTMLInputElement;if(t.id!=='auction-amount'||!auctionView)return;bidDraft=t.value;bidDraftFor=auctionView.domain;syncBidButton(t.value);const e=auctionCard.querySelector<HTMLElement>('#auction-amount-error');if(e)e.hidden=true;});
-function syncBidButton(raw:string){const button=auctionCard.querySelector<HTMLButtonElement>('#auction-submit');if(button&&writer)button.textContent=bidButtonLabel(raw);}
-auctionCard.addEventListener('click',event=>{
+// Bidding happens in a modal; the round card shows stats + a button that opens it.
+const bidDialog=el<HTMLDialogElement>('bid-dialog');
+function syncBidButton(raw:string){const b=bidDialog.querySelector<HTMLButtonElement>('#bid-submit');if(b&&writer&&!b.dataset.auctionAction)b.textContent=bidButtonLabel(raw);}
+function openBidDialog(){
  const v=auctionView;if(!v)return;
- const preset=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-bid-preset]');
+ if(!writer){connectWalletFlow();return;}
+ const minimum=bidMinimum(v);if(!minimum)return;
+ const leading=v.state.kind==='live'?v.state.round.leadingDrops:null;
+ bidDialog.innerHTML=bidDialogBody(v.domain,minimum,leading,writer.signerAddress,bidDraftFor===v.domain?bidDraft:'');
+ bidDialog.showModal();
+ const input=bidDialog.querySelector<HTMLInputElement>('#bid-amount');input?.focus();input?.select();
+}
+bidDialog.addEventListener('input',event=>{const t=event.target as HTMLInputElement;if(t.id!=='bid-amount')return;if(auctionView){bidDraft=t.value;bidDraftFor=auctionView.domain;}syncBidButton(t.value);const e=bidDialog.querySelector<HTMLElement>('#bid-error');if(e)e.hidden=true;});
+bidDialog.addEventListener('click',event=>{
+ const node=event.target as HTMLElement;
+ if(node.closest('[data-bid-cancel]')){bidDialog.close();return;}
+ const v=auctionView;if(!v)return;
+ const preset=node.closest<HTMLButtonElement>('[data-bid-preset]');
  if(preset){
   const min=bidMinimum(v);if(!min)return;
   const drops=presetDrops(min,v.state.kind==='live'?v.state.round.leadingDrops:null,Number(preset.dataset.bidPreset)||0);
-  const input=auctionCard.querySelector<HTMLInputElement>('#auction-amount');if(input){input.value=xah(drops,false).replace(/,/g,'');bidDraft=input.value;bidDraftFor=v.domain;syncBidButton(input.value);input.focus();}
-  return;
+  const input=bidDialog.querySelector<HTMLInputElement>('#bid-amount');if(input){input.value=xah(drops,false).replace(/,/g,'');bidDraft=input.value;bidDraftFor=v.domain;syncBidButton(input.value);input.focus();}
  }
+});
+bidDialog.addEventListener('submit',event=>{
+ event.preventDefault();const v=auctionView;if(!v||busy)return;
+ if(!writer){connectWalletFlow();return;}
+ const error=bidDialog.querySelector<HTMLElement>('#bid-error')!,input=bidDialog.querySelector<HTMLInputElement>('#bid-amount')!;
+ const fail=(message:string)=>{error.textContent=message;error.hidden=false;input.setAttribute('aria-invalid','true');input.focus();};
+ const drops=parseXah(input.value),minimum=bidMinimum(v);
+ if(drops===null)return fail('Enter an amount in XAH, with up to 6 decimals.');
+ if(minimum&&drops<BigInt(minimum))return fail(`The minimum bid is ${xah(minimum)}.`);
+ error.hidden=true;input.removeAttribute('aria-invalid');
+ void run('Place bid',async()=>{
+  const c=writeClient(),ledgerHash=await c.getLedgerHash();
+  const [fresh,time]=await Promise.all([c.auction.inspect(v.domain,{ledgerHash}),c.auction.ledgerTime(ledgerHash)]);
+  const policy=fresh.policy,active=fresh.round,min=active?active.minimumDrops:policy?.openingDrops[labelLength(v.domain)-1];
+  if(!fresh.reserved||v.facts.round?.id!==active?.id||!min||drops<BigInt(min)||(active?active.phase!==0||time>=BigInt(active.endsAt):!policy||time<BigInt(policy.opensAt)||time>=BigInt(policy.closesAt))){void lookupAuction(v.domain).catch(()=>{});throw new Error('The bid terms just changed. Review the updated round and try again.');}
+  const r=await c.auction.bid(v.domain,drops,v.facts.round?.id);log('Place bid',r.hookReturnString,r.txHash,r.hookExecutions);
+  bidDraft='';bidDraftFor='';bidDialog.close();await lookupAuction(v.domain);void refreshRefund(true);directory.refresh();
+  return {message:`Bid placed. You’re leading ${v.domain} at ${xah(drops)}.`};
+ });
+});
+auctionCard.addEventListener('click',event=>{
+ const v=auctionView;if(!v)return;
  const action=(event.target as HTMLElement).closest<HTMLButtonElement>('button[type="button"][data-auction-action]')?.dataset.auctionAction;
  if(!action)return;
+ if(action==='bid'){openBidDialog();return;}
  if(action==='connect'||!writer){connectWalletFlow();return;}
  const round=v.facts.round;if(!round)return;
  if(action==='close')void run('Close round',async()=>{
@@ -777,26 +812,6 @@ auctionCard.addEventListener('click',event=>{
   if(latest.round.leader!==c.signerAddress)throw new Error('Only the winning wallet can request the mint.');
   const r=await c.auction.mint(v.domain,round.id);log('Request mint',r.hookReturnString,r.txHash,r.hookExecutions);
   await lookupAuction(v.domain);return {message:`${v.domain} is minted for you. Accept it in My names.`};
- });
-});
-auctionCard.addEventListener('submit',event=>{
- const formNode=event.target as HTMLFormElement;if(formNode.id!=='auction-bid')return;
- event.preventDefault();const v=auctionView;if(!v||busy)return;
- if(!writer){connectWalletFlow();return;}
- const error=formNode.querySelector<HTMLElement>('#auction-amount-error')!,input=formNode.querySelector<HTMLInputElement>('#auction-amount')!;
- const fail=(message:string)=>{error.textContent=message;error.hidden=false;input.setAttribute('aria-invalid','true');input.focus();};
- const drops=parseXah(input.value),minimum=bidMinimum(v);
- if(drops===null)return fail('Enter an amount in XAH, with up to 6 decimals.');
- if(minimum&&drops<BigInt(minimum))return fail(`The minimum bid is ${xah(minimum)}.`);
- error.hidden=true;input.removeAttribute('aria-invalid');
- void run('Place bid',async()=>{
-  const c=writeClient(),ledgerHash=await c.getLedgerHash();
-  const [fresh,time]=await Promise.all([c.auction.inspect(v.domain,{ledgerHash}),c.auction.ledgerTime(ledgerHash)]);
-  const policy=fresh.policy,active=fresh.round,min=active?active.minimumDrops:policy?.openingDrops[labelLength(v.domain)-1];
-  if(!fresh.reserved||v.facts.round?.id!==active?.id||!min||drops<BigInt(min)||(active?active.phase!==0||time>=BigInt(active.endsAt):!policy||time<BigInt(policy.opensAt)||time>=BigInt(policy.closesAt))){void lookupAuction(v.domain).catch(()=>{});throw new Error('The bid terms just changed. Review the updated round and try again.');}
-  const r=await c.auction.bid(v.domain,drops,v.facts.round?.id);log('Place bid',r.hookReturnString,r.txHash,r.hookExecutions);
-  bidDraft='';bidDraftFor='';await lookupAuction(v.domain);void refreshRefund(true);directory.refresh();
-  return {message:`Bid placed. You’re leading ${v.domain} at ${xah(drops)}.`};
  });
 });
 async function refreshRefund(silent:boolean){

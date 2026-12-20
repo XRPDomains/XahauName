@@ -1079,3 +1079,17 @@ label .amount-shell input{margin:0}
  .ended-detail{grid-area:detail;text-align:left;font-size:13px}.ended-bids{grid-area:bids}
  .ended-chevron{display:none}
 }
+
+/* ---- Bid modal + anchor-button hover fix ---- */
+.bid-dialog{width:min(460px,calc(100vw - 32px));padding:28px}
+.bid-dialog .dialog-heading{margin-bottom:4px}
+.bid-dialog-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:16px 0 20px}
+.bid-dialog-stats>div{padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--glass-border);min-width:0}
+.bid-dialog-stats dt{font-size:12px;font-weight:600;color:var(--muted)}
+.bid-dialog-stats dd{margin:4px 0 0;font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bid-dialog label{display:block;margin-bottom:0}
+.bid-dialog .amount-chips{margin-top:12px}
+.bid-dialog .button-row{margin-top:22px;justify-content:flex-end}
+/* Anchor styled as a button must keep its button text colour on hover (the global a:hover tints links). */
+a.primary:hover,a.button.primary:hover{color:#021018}
+a.subtle:hover,a.button.subtle:hover{color:var(--ink-soft)}
