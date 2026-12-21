@@ -192,7 +192,7 @@ document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach(n=>n.a
 function canonical(input:string){return normalizeDomainInput(input);}
 const auctionHint=document.createElement('a');auctionHint.className='auction-search-hint';auctionHint.hidden=true;el('search-result').before(auctionHint);
 let hintReq=0;let hintTimer:ReturnType<typeof setTimeout>|undefined;
-function hintGo(domain:string){auctionHint.removeAttribute('href');auctionHint.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();selectAuction(domain,false);};}
+function hintGo(domain:string){auctionHint.removeAttribute('href');auctionHint.classList.add('is-actionable');auctionHint.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();selectAuction(domain,false);};}
 function renderHint(v:AuctionSnapshot){
  const label=v.domain.slice(0,-4),badge=(tone:string,text:string)=>`<span class="auction-badge" data-tone="${tone}">${text}</span>`,cta=(t:string)=>`<span class="auction-search-hint-cta">${t} <span aria-hidden="true">→</span></span>`;
  auctionHint.className='auction-search-hint';
@@ -731,7 +731,7 @@ async function readAuction(domain:string):Promise<AuctionSnapshot>{
 }
 function paintTerms(policy:AuctionFacts['policy'],now:bigint|null,highlight?:number){if(!reader.auction.supported)return;auctionTermsBox.innerHTML=renderAuctionTerms(policy,now,highlight);auctionTermsBox.hidden=false;}
 const ROUND_CLOSE='<button type="button" class="round-close subtle" data-round-close aria-label="Close">\u00d7</button>';
-const OPEN_HINT='<div class="round-modal-body"><p class="open-hint">Enter a one to four character name to see its round and place the opening bid.</p></div>';
+const OPEN_HINT='<div class="open-empty"><p class="open-hint">Enter a one to four character name to see its round and place the opening bid.</p></div>';
 function openSearchForm(){return `<form id="open-form" class="open-search" novalidate><label for="open-name">Open an auction</label><div class="search-row"><input id="open-name" name="name" placeholder="abc" required autocomplete="off" aria-describedby="open-error"><button class="primary" type="submit">Check</button></div><p id="open-error" class="field-error" role="alert" hidden></p></form>`;}
 function modalErrorBody(){return ROUND_CLOSE+(modalOpenMode?openSearchForm():'')+'<div class="round-modal-body"><p class="auction-lead">We couldn’t read this name from the ledger. Try again in a moment.</p></div>';}
 function renderModal(focusBid:boolean){
