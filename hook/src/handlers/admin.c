@@ -24,7 +24,8 @@ int64_t do_pause(int pause_flag, const uint8_t *sender20)
 {
     if (!is_owner_of_hook(sender20))
         rollback(SBUF("not admin"), RC_NOT_ADMIN);
-    uint8_t key[32]; make_paused_key(key);
+    uint8_t key[32];
+    if (!make_paused_key(key)) rollback(SBUF("pause key"), RC_STATE_ERR);
     if (pause_flag) {
         uint8_t one[1] = { 0x01 };
         if (state_set(one, 1, key, 32) != 1)

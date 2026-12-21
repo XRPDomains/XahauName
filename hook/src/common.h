@@ -483,10 +483,12 @@ int parse_hex20_field(const uint8_t *memo, int ml,
 
 int64_t parse_uint_field_strict(const uint8_t *memo,int ml,const char *name,int nl){uint8_t value[4];int n=otxn_param(value,4,name,nl);if(n==DOESNT_EXIST)return -1;if(n!=4)return -2;return ((uint32_t)value[0]<<24)|((uint32_t)value[1]<<16)|((uint32_t)value[2]<<8)|value[3];}
 
+static int equal_key20(const uint8_t *a,const uint8_t *b);
 int is_owner_of_hook(const uint8_t *addr20)
 {
     uint8_t ha[20];
-    hook_account(ha, 20);
+    if (hook_account(ha, 20) != 20)
+        rollback(SBUF("hook account read"), RC_STATE_ERR);
     for (int i = 0; GUARD(21), i < 20; i++)
         if (ha[i] != addr20[i]) return 0;
     return 1;
@@ -1014,7 +1016,8 @@ static int lifecycle_update(const uint8_t *id, const uint8_t *owner, int repair)
             async_key(lk,"ofr",id);
             // In recovery, ownership may have moved again since the failed buy.
             // Custody must have left the issuer; the caller cannot select Owner.
-            if(is_owner_of_hook(owner)||pl!=32||(!repair&&!bytes_equal(owner,pending,20))||state(hash,32,lk,32)!=32)
+            uint8_t issuer[20];
+            if(hook_account(issuer,20)!=20||equal_key20(issuer,owner)||pl!=32||(!repair&&!bytes_equal(owner,pending,20))||state(hash,32,lk,32)!=32)
                 rollback(SBUF("claim not finalized"),RC_STATE_ERR);
         } else if(bytes_equal(root,owner,20)) return 2;
     }

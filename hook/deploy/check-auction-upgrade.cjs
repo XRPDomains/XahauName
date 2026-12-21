@@ -6,7 +6,7 @@ const {execFileSync} = require('node:child_process');
 const {Client,encode} = require('xahau');
 const {rebuild,hookHash} = require('../toolchain/auction-release/build.cjs');
 
-const anchor = 'A27ECD5C4FBA47F9DEBD80C6D06F9750031241F1254D6B38A3F6FAE17749463E';
+const anchor = 'BB09E2B99BA8042A9C7A1E09A51AB0E1D0A55D0D28E7A6724DE231FF411EEAD2';
 const account = 'rBSL7ebFGUt6yEMfJjCfu51xKKgR74cnRC';
 const namespace = '843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1';
 async function namespaceSnapshot(client,ledgerHash) {
@@ -25,7 +25,7 @@ async function checkUpgrade(evidencePath,commit) {
     const repo=path.resolve(__dirname,'../..');
     const candidateDir=path.join(path.dirname(evidencePath),'candidate-wasm');
     const evidence=JSON.parse(fs.readFileSync(evidencePath));
-    assert.equal(evidence.installHash,anchor);assert.equal(evidence.installLedger,15020591);
+    assert.equal(evidence.installHash,anchor);assert.equal(evidence.installLedger,15055576);
     const build=await rebuild(repo,commit,evidence.hookHashes,candidateDir);
     const testGate=JSON.parse(execFileSync(process.execPath,['hook/test/auction-release-gate.cjs',evidencePath],
         {cwd:repo,encoding:'utf8',env:{...process.env,F03_WASM_DIR:candidateDir}}));
@@ -34,7 +34,7 @@ async function checkUpgrade(evidencePath,commit) {
     try {
         await Promise.all([test.connect(),main.connect()]);assert.equal(test.networkID,21338);assert.equal(main.networkID,21337);
         const {result:installed}=await test.request({command:'tx',transaction:anchor});
-        assert(installed.validated&&installed.meta.TransactionResult==='tesSUCCESS'&&installed.ledger_index===15020591);
+        assert(installed.validated&&installed.meta.TransactionResult==='tesSUCCESS'&&installed.ledger_index===15055576);
         const tx=installed.tx_json??installed;
         assert.equal(tx.Account,evidence.account);assert.equal(tx.TransactionType,'SetHook');assert.equal(tx.Hooks.length,10);
         const hooks=[];

@@ -994,7 +994,57 @@ label .amount-shell input{margin:0}
 .directory-empty{padding:4px 0 0}
 
 /* ---- Live auction cards ---- */
-.auction-directory{display:grid;gap:16px;min-width:0;margin-top:12px}
+.auction-directory{display:grid;gap:18px;min-width:0;margin-top:12px}
+.auction-top{display:flex;justify-content:flex-end;margin-bottom:2px}
+.auction-open-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 20px;font-size:15px;font-weight:600}
+.auction-open-btn span{font-size:1.2em;line-height:1}
+.directory-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.directory-head h2{font-size:1.1rem;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.directory-head .muted{margin-top:2px;font-size:13px}
+.directory-tools{display:flex;align-items:center;gap:12px}
+.directory-tools .hint{margin:0;font-size:12px}
+.count{font-size:.78rem;font-weight:600;color:var(--accent-soft);background:var(--surface-2);border:1px solid var(--rule);border-radius:999px;padding:1px 9px;font-variant-numeric:tabular-nums}
+.featured-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.featured-grid:empty{display:none}
+@media (max-width:880px){.featured-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.featured-grid{grid-template-columns:1fr}}
+.live-list-section{display:flex;flex-direction:column}
+.live-list-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.live-list-head h3{font-size:.95rem;font-weight:600;color:var(--ink-soft);display:flex;align-items:center;gap:8px}
+.list-filter{position:relative;display:flex;align-items:center}
+.list-filter>span{position:absolute;left:12px;color:var(--muted);font-size:14px;pointer-events:none}
+#live-filter{min-height:38px;padding:7px 12px 7px 32px;min-width:min(220px,52vw);border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
+#live-filter:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,170,225,.18)}
+.auction-list{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--surface)}
+.auction-list:empty{display:none}
+.auction-list .directory-empty{padding:16px}
+.auction-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(86px,.9fr) minmax(74px,auto) 56px auto;align-items:center;gap:14px;padding:11px 16px;border-top:1px solid var(--glass-border);color:var(--ink);transition:background .15s var(--ease)}
+.auction-row:first-child{border-top:0}
+.auction-row:hover{background:rgba(255,255,255,.025);color:var(--ink)}
+.auction-row.is-selected{background:var(--tint)}
+.auction-row.live-row.is-mine{background:#0e1714}
+.auction-row .row-name{font-size:.98rem;font-weight:600;color:var(--ink);letter-spacing:-.01em;overflow-wrap:anywhere}
+.auction-row .row-name span{color:var(--muted);font-weight:500}
+.auction-row .row-name .you-tag{margin-left:6px;font-size:.66rem;padding:1px 7px}
+.row-bid{font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.row-clock{font-family:var(--font-mono);font-size:.82rem;color:var(--accent-soft);font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.live-row.is-ending .row-clock{color:var(--warning)}
+.row-bids{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row-cta{min-height:32px;padding:5px 15px;font-size:12px;position:relative;z-index:1}
+.list-foot{display:flex;justify-content:center;margin-top:12px}
+.list-foot .subtle[hidden]{display:none}
+.ended-block{margin-top:4px}
+.ended-block h3{font-size:.95rem;font-weight:600;color:var(--ink-soft);margin-bottom:10px}
+.ended-row .row-detail{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ended-row .row-chevron{color:var(--muted);font-size:18px;justify-self:end}
+@media (max-width:560px){
+ .auction-row.live-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name cta" "meta cta";gap:4px 12px;padding:12px 14px}
+ .auction-row.live-row .row-name{grid-area:name}
+ .auction-row.live-row .row-bid{grid-area:meta;font-size:.9rem;display:inline}
+ .auction-row.live-row .row-clock{display:none}
+ .auction-row.live-row .row-bids{display:none}
+ .auction-row.live-row .row-cta{grid-area:cta;align-self:center;justify-self:end}
+}
 .directory-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .directory-head h2{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;letter-spacing:-.01em}
 .directory-head .muted{margin-top:6px;font-size:14px}
@@ -1070,7 +1120,7 @@ label .amount-shell input{margin:0}
  .auction-lookup{padding:18px}
  .live-empty{flex-wrap:wrap}
  .ended-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name badge" "detail bids";gap:4px 12px;padding:12px 16px}
- .ended-name{grid-area:name}.ended-row .auction-badge{grid-area:badge;justify-self:end}
+ .ended-row .row-name{grid-area:name}.ended-row .auction-badge{grid-area:badge;justify-self:end}.ended-row .row-detail{grid-area:detail}.ended-row .row-bids{grid-area:bids}.ended-row .row-chevron{display:none}
  .ended-detail{grid-area:detail;text-align:left;font-size:13px}.ended-bids{grid-area:bids}
  .ended-chevron{display:none}
 }
@@ -1104,11 +1154,26 @@ a.subtle:hover,a.button.subtle:hover{color:var(--ink-soft)}
 .round-modal-body{max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain;padding:32px 32px 28px}
 .round-modal-body .auction-head{padding-right:44px}
 .round-modal-body>.auction-head,.round-modal-body>.auction-stats{margin-top:0}
+.round-modal-body .auction-name{font-size:clamp(1.4rem,2.6vw,1.75rem)}
+.round-modal-body .auction-stats{margin-top:16px;gap:10px}
+.round-modal-body .auction-stats>div{padding:11px 13px}
+.round-modal-body .auction-stats dd{font-size:.98rem}
+.round-modal-body .auction-lead{margin-top:14px;font-size:14px}
+.round-modal-body .auction-note{font-size:12.5px;color:var(--muted)}
+.open-search{padding:28px 32px 0}
+.open-search label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:8px}
+.open-search .search-row{display:flex;gap:8px}
+.open-search input{flex:1;min-width:0;min-height:42px;padding:9px 14px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit;font-size:15px}
+.open-search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,170,225,.18)}
+.open-search button{min-height:42px;padding:9px 18px;white-space:nowrap}
+.round-dialog .open-hint{padding:24px 32px 28px;color:var(--muted);font-size:14px}
+.field-error{margin-top:8px;font-size:13px;color:var(--error)}
+.field-error[hidden]{display:none}
 .round-history{margin-top:24px;padding-top:20px;border-top:1px solid var(--glass-border)}
 .round-history-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 .round-history-head h3{font-size:15px;font-weight:600}
 .round-modal-body .auction-bid{border-top:1px solid var(--glass-border);margin-top:22px;padding-top:22px}
 @media (max-width:720px){.auction-reference{grid-template-columns:1fr}}
-@media (max-width:640px){.auction-search{padding:18px}.round-modal-body{padding:24px 20px 22px}}
+@media (max-width:640px){.auction-search{padding:18px}.round-modal-body{padding:24px 20px 22px}.open-search{padding:24px 20px 0}.round-dialog .open-hint{padding:20px 20px 22px}}
 .auction-search-hint.is-checking{opacity:.72}
 .auction-search-hint[data-tone]{}

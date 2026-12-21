@@ -8,15 +8,16 @@ const DROPS=1000000n;
 
 export const auctionMarkup=`
 <section id="auction" class="view" hidden aria-label="Name auctions">
- <form id="auction-lookup" class="workspace auction-search" novalidate aria-label="Find or open an auction">
-  <div class="auction-search-intro"><h2>Short-name auctions</h2><p class="muted">One to four characters, sold by open bidding. Enter a name to bid, or pick a round below.</p></div>
-  <div class="search-row"><input id="auction-name" name="name" placeholder="abc" required autocomplete="off" aria-describedby="auction-input-error"><button class="primary" type="submit">Check name</button></div>
-  <p id="auction-input-error" class="field-error" role="alert" hidden></p>
- </form>
+ <div class="auction-top"><button id="open-auction" class="primary auction-open-btn" type="button"><span aria-hidden="true">+</span> Open an auction</button></div>
  <section id="auction-directory" class="auction-directory" aria-labelledby="live-heading" hidden>
-  <div class="directory-head"><div><h2 id="live-heading">Live auctions <span id="live-count" class="count" hidden></span></h2><p class="muted">Ending soonest first. A bid in the final minutes extends the round.</p></div><div class="directory-tools"><span id="live-swipe" class="swipe-hint hint" hidden>Swipe for more</span><span id="directory-status" class="hint" role="status"></span><button id="directory-more" type="button" class="subtle">Refresh</button></div></div>
-  <div id="live-rounds" class="live-grid" aria-live="polite"></div>
-  <div id="recent-round-summary" class="ended-block" hidden><h3>Recently ended</h3><div id="recent-rounds" class="ended-grid"></div></div>
+  <div class="directory-head"><div><h2 id="live-heading">Featured auctions <span id="live-count" class="count" hidden></span></h2><p class="muted">The most active rounds right now.</p></div><div class="directory-tools"><span id="directory-status" class="hint" role="status"></span><button id="directory-refresh" type="button" class="subtle">Refresh</button></div></div>
+  <div id="featured-cards" class="featured-grid" aria-live="polite"></div>
+  <div class="live-list-section">
+   <div class="live-list-head"><h3>All live auctions <span id="live-total" class="count" hidden></span></h3><div class="list-filter"><span aria-hidden="true">⌕</span><input id="live-filter" type="search" placeholder="Filter by name" autocomplete="off" aria-label="Filter live auctions"></div></div>
+   <div id="live-list" class="auction-list" aria-live="polite"></div>
+   <div class="list-foot"><button id="directory-more" type="button" class="subtle">Load more</button></div>
+  </div>
+  <div id="recent-round-summary" class="ended-block" hidden><h3>Recently ended</h3><div id="recent-rounds" class="auction-list"></div></div>
  </section>
  <div class="auction-reference">
   <section id="auction-terms" class="workspace auction-terms" aria-labelledby="auction-terms-heading" hidden></section>
@@ -180,8 +181,7 @@ export function renderAuctionCard(domain:string,state:AuctionState,f:AuctionFact
 /** The shared round modal: a close button, the round card (bid form for open/live, read-only
  *  otherwise), and the round's bid history. */
 export function renderRoundModal(domain:string,state:AuctionState,f:AuctionFacts,deadlineMs:number|null,draft:string,historyHtml:string){
-  return `<button type="button" class="round-close subtle" data-round-close aria-label="Close">\u00d7</button>`
-   +`<div class="round-modal-body">`
+  return `<div class="round-modal-body">`
    +renderAuctionCard(domain,state,f,deadlineMs,draft)
    +`<section class="round-history"><div class="round-history-head"><h3>Bid history</h3><button type="button" class="subtle" data-copy-link>Copy link</button></div>${historyHtml}</section>`
    +`</div>`;

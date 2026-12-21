@@ -3,9 +3,16 @@ const crypto = require('node:crypto');
 const {decodeAccountID,encodeAccountID} = require('xahau');
 const {candidateModules} = require('./auction-f03.cjs');
 const {setup} = require('./runtime.cjs');
-const fixture = require('./fixtures/burnproof-transfer.json');
+const archived = require('./fixtures/burnproof-transfer.json');
+const fs = require('node:fs');
+const path = require('node:path');
 
 function verifyR04(report,dir) {
+    const fixture = report.installHash === archived.install ? archived : JSON.parse(fs.readFileSync(path.resolve(dir,'../burnproof-transfer-snapshot.json'),'utf8'));
+    assert.equal(fixture.states.length,2);
+    assert(fixture.states[0].ledger >= report.installLedger);
+    assert.equal(fixture.states[0].ledger+1,fixture.states[1].ledger);
+    assert.equal(fixture.states[0].token.id,fixture.states[1].token.id);
     assert.equal(report.installHash,fixture.install);
     assert.equal(report.account,fixture.registry);
     const modules=candidateModules(report,dir);

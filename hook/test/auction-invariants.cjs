@@ -133,8 +133,10 @@ function emptyRoundChecks(m) {
     });
 }
 
-function postBurnSettlementChecks(m,report) {
-    const snap=require('./fixtures/vnws-before-settlement.json');
+function postBurnSettlementChecks(m,report,dir) {
+    const archived=require('./fixtures/vnws-before-settlement.json');
+    const snap=report.installHash===archived.installHash?archived:JSON.parse(require('node:fs').readFileSync(require('node:path').resolve(dir,'../vnws-before-settlement.json'),'utf8'));
+    assert(snap.ledger>=report.installLedger);
     assert.equal(report.installHash,snap.installHash);
     assert.equal(report.account,snap.account);
     const state=new Map(snap.rows.map(([k,v])=>[k,Buffer.from(v,'hex')]));
@@ -150,13 +152,26 @@ function postBurnSettlementChecks(m,report) {
     const beforeSecond=balances();
     const second=denied(m.admin,state,args,'auction has no outstanding award');
     const afterSecond=balances();
-    assert.deepEqual(beforeFirst,[8,0,12]);assert.deepEqual(beforeSecond,[6,0,14]);assert.deepEqual(afterSecond,beforeSecond);
+    const review = snap === archived ? null : JSON.parse(require('node:fs').readFileSync(
+        require('node:path').resolve(dir, '../vnws-settlement-review.json'), 'utf8'));
+    if (review) {
+        assert.equal(review.installHash, report.installHash);
+        assert.equal(review.firstSettlement, snap.ledger + 1);
+        assert.equal(review.round, snap.round);
+        assert(review.requests.some(tx => tx.hash === snap.settlement && tx.result === 'tesSUCCESS' && tx.ledger === review.firstSettlement));
+        assert.deepEqual(beforeFirst.map(String), review.beforeFirst);
+        assert.deepEqual(beforeSecond.map(String), review.afterFirst);
+    } else {
+        assert.deepEqual(beforeFirst, [8, 0, 12]);
+    }
+    assert.deepEqual(beforeSecond, [beforeFirst[0] - 2, beforeFirst[1], beforeFirst[2] + 2]);
+    assert.deepEqual(afterSecond, beforeSecond);
     return {snapshotLedger:snap.ledger,snapshotHash:snap.ledgerHash,round:snap.round,tokenAbsent:snap.tokenAbsent,
         validatedFirstSettlement:snap.settlement,beforeFirst,beforeSecond,afterSecond,second,emissionsOnRepeat:0};
 }
 function verifyAuctionCase(id,report,dir) {
     const m=candidateModules(report,dir);
     const tests={I06:issuanceChecks,I07:oneAwardChecks,F02:refundChecks,F04:emptyRoundChecks,F08:postBurnSettlementChecks};
-    return {installHash:report.installHash,installLedger:report.installLedger,hookHashes:report.hookHashes,result:tests[id](m,report)};
+    return {installHash:report.installHash,installLedger:report.installLedger,hookHashes:report.hookHashes,result:tests[id](m,report,dir)};
 }
 module.exports={verifyAuctionCase};

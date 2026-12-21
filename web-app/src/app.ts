@@ -182,7 +182,7 @@ async function applyRoute(route:AppRoute){
  }
  if(route.view==='discover')registrationReferral=route.referral;
  view(route.view,true,true,'none');scrollRoute(route);
- if(route.view==='auction'){if(route.name)showRound(route.name+'.xah',false);else clearAuctionSelection();}
+ if(route.view==='auction'){if(route.name){modalOpenMode=false;showRound(route.name+'.xah',false);}else clearAuctionSelection();}
  if(route.view==='discover'&&route.query){resetDiscovery(false);prefillRegistration(route.query);}
 }
 function followLocation(){if(lastRouteURL===location.href)return;lastRouteURL=location.href;const route=parseRoute(location.hash);if(!route){writeRoute({view:'discover'},'replace');void applyRoute({view:'discover'});return;}void applyRoute(route);}
@@ -713,15 +713,12 @@ form('uribase-form',async data=>{const r=await writeClient().registrar.setURIBas
 form('receipt-form',async data=>{await ready();const hash=String(data.get('hash')),r=await reader.waitForTransaction(hash,{timeoutMs:10000});log('Check transaction',r.meta.TransactionResult,hash,r.meta.HookExecutions);if(r.meta.TransactionResult!=='tesSUCCESS')throw new Error(r.meta.TransactionResult);});
 /* ---------------- Auctions ---------------- */
 const directory=mountAuctionDirectory(reader,ready,{account:()=>writer?.signerAddress,explorer,onSelect:(domain,focusBid)=>selectAuction(domain,focusBid)});
-function clearAuctionSelection(){++auctionRequest;auctionView=null;pendingDomain='';stopCountdown?.();window.clearTimeout(auctionPoll);if(roundDialog.open)roundDialog.close();directory.select('');auctionField.reset();}
-const auctionField=enhanceRegistrationInput(el<HTMLInputElement>('auction-name'));
+function clearAuctionSelection(){++auctionRequest;auctionView=null;pendingDomain='';modalOpenMode=false;stopCountdown?.();window.clearTimeout(auctionPoll);if(roundDialog.open)roundDialog.close();directory.select('');}
 const auctionTermsBox=el('auction-terms'),auctionRefundBox=el('auction-refund'),roundDialog=el<HTMLDialogElement>('round-dialog');
 type AuctionSnapshot={domain:string;facts:AuctionFacts;state:AuctionState;deadlineMs:number|null};
-let auctionView:AuctionSnapshot|null=null,auctionRequest=0,stopCountdown:(()=>void)|null=null,auctionPoll:number|undefined,bidDraft='',bidDraftFor='',auctionTermsLoaded=0,pendingDomain='';
+let auctionView:AuctionSnapshot|null=null,auctionRequest=0,stopCountdown:(()=>void)|null=null,auctionPoll:number|undefined,bidDraft='',bidDraftFor='',auctionTermsLoaded=0,pendingDomain='',modalOpenMode=false;
 auctionTermsBox.hidden=!reader.auction.supported;auctionRefundBox.hidden=!reader.auction.supported;
 function connectWalletFlow(){void ensureWallet().then(()=>{if(kit.manager.getAccount()){if(!writer)void run('Connect wallet',connectWriter,undefined,true);}else kit.openModal();}).catch(error=>notice(error.message,'error'));}
-function auctionError(message:string){const node=el('auction-input-error');node.textContent=message;node.hidden=!message;}
-el('auction-name').addEventListener('input',()=>auctionError(''));
 async function readAuction(domain:string):Promise<AuctionSnapshot>{
  await ready();
  const record=await reader.registrar.getRegistrationStatus(domain);
@@ -734,22 +731,23 @@ async function readAuction(domain:string):Promise<AuctionSnapshot>{
 }
 function paintTerms(policy:AuctionFacts['policy'],now:bigint|null,highlight?:number){if(!reader.auction.supported)return;auctionTermsBox.innerHTML=renderAuctionTerms(policy,now,highlight);auctionTermsBox.hidden=false;}
 const ROUND_CLOSE='<button type="button" class="round-close subtle" data-round-close aria-label="Close">\u00d7</button>';
-const ROUND_ERROR=ROUND_CLOSE+'<div class="round-modal-body"><p class="auction-lead">We couldn’t read this name from the ledger. Try again in a moment.</p></div>';
+const OPEN_HINT='<div class="round-modal-body"><p class="open-hint">Enter a one to four character name to see its round and place the opening bid.</p></div>';
+function openSearchForm(){return `<form id="open-form" class="open-search" novalidate><label for="open-name">Open an auction</label><div class="search-row"><input id="open-name" name="name" placeholder="abc" required autocomplete="off" aria-describedby="open-error"><button class="primary" type="submit">Check</button></div><p id="open-error" class="field-error" role="alert" hidden></p></form>`;}
+function modalErrorBody(){return ROUND_CLOSE+(modalOpenMode?openSearchForm():'')+'<div class="round-modal-body"><p class="auction-lead">We couldn’t read this name from the ledger. Try again in a moment.</p></div>';}
 function renderModal(focusBid:boolean){
- const v=auctionView;
- if(!v)roundDialog.innerHTML=ROUND_CLOSE+'<div class="round-modal-body">'+renderAuctionSkeleton(pendingDomain)+'</div>';
- else{
-  roundDialog.innerHTML=renderRoundModal(v.domain,v.state,v.facts,v.deadlineMs,bidDraftFor===v.domain?bidDraft:'',directory.historyHtml(v.domain,v.facts.round?.id));
-  roundDialog.setAttribute('aria-label','Auction · '+v.domain);
-  stopCountdown?.();stopCountdown=v.deadlineMs?startCountdowns(roundDialog,()=>{}):null;
- }
+ const v=auctionView,search=modalOpenMode?openSearchForm():'';
+ const body=v?renderRoundModal(v.domain,v.state,v.facts,v.deadlineMs,bidDraftFor===v.domain?bidDraft:'',directory.historyHtml(v.domain,v.facts.round?.id)):(pendingDomain?'<div class="round-modal-body">'+renderAuctionSkeleton(pendingDomain)+'</div>':(modalOpenMode?OPEN_HINT:''));
+ roundDialog.innerHTML=ROUND_CLOSE+search+body;
+ if(v){roundDialog.setAttribute('aria-label','Auction · '+v.domain);stopCountdown?.();stopCountdown=v.deadlineMs?startCountdowns(roundDialog,()=>{}):null;}
+ else roundDialog.setAttribute('aria-label',modalOpenMode?'Open an auction':'Auction');
  if(!roundDialog.open)roundDialog.showModal();
- if(focusBid){const input=roundDialog.querySelector<HTMLInputElement>('#auction-amount');if(input){input.focus();input.select();}}
+ if(modalOpenMode&&!v)roundDialog.querySelector<HTMLInputElement>('#open-name')?.focus();
+ else if(focusBid){const input=roundDialog.querySelector<HTMLInputElement>('#auction-amount');if(input){input.focus();input.select();}}
 }
 function showRound(domain:string,focusBid:boolean){
- if(auctionView?.domain!==domain){bidDraft='';bidDraftFor='';}
+ if(auctionView?.domain!==domain){bidDraft='';bidDraftFor='';auctionView=null;}
  pendingDomain=domain;directory.select(domain);renderModal(false);
- void lookupAuction(domain).then(ok=>{if(roundDialog.open){if(ok)renderModal(focusBid);else roundDialog.innerHTML=ROUND_ERROR;}}).catch(()=>{if(roundDialog.open)roundDialog.innerHTML=ROUND_ERROR;});
+ void lookupAuction(domain).then(ok=>{if(roundDialog.open){if(ok)renderModal(focusBid);else roundDialog.innerHTML=modalErrorBody();}}).catch(()=>{if(roundDialog.open)roundDialog.innerHTML=modalErrorBody();});
 }
 async function lookupAuction(domain:string):Promise<boolean>{
  const request=++auctionRequest;stopCountdown?.();stopCountdown=null;window.clearTimeout(auctionPoll);
@@ -777,14 +775,9 @@ async function refreshAuction(){
 }
 function showAuctionView(){view('auction',false,true,'none');}
 function selectAuction(domain:string,focusBid:boolean){
- showAuctionView();writeRoute({view:'auction',name:domain},'push');auctionField.setDomain(domain);auctionError('');showRound(domain,focusBid);
+ modalOpenMode=false;showAuctionView();writeRoute({view:'auction',name:domain},'push');showRound(domain,focusBid);
 }
-el<HTMLFormElement>('auction-lookup').addEventListener('submit',event=>{
- event.preventDefault();if(busy)return;
- let domain:string|null=null;try{domain=auctionDomain(auctionField.name());}catch{domain=null;}
- if(!domain){auctionError('Enter a name such as abc.');return;}
- auctionError('');selectAuction(domain,false);
-});
+el('open-auction').addEventListener('click',()=>{modalOpenMode=true;auctionView=null;pendingDomain='';bidDraft='';bidDraftFor='';directory.select('');renderModal(false);});
 function bidMinimum(v:AuctionSnapshot){return v.state.kind==='live'?v.state.round.minimumDrops:v.state.kind==='open'?v.state.opening:null;}
 function syncBidButton(raw:string){const b=roundDialog.querySelector<HTMLButtonElement>('#auction-submit');if(b&&writer&&!b.dataset.auctionAction)b.textContent=bidButtonLabel(raw);}
 function shareAuctionURL(domain:string){const url=new URL(location.href);url.hash=routeHash({view:'auction',name:domain});url.searchParams.delete('domain');return url.toString();}
@@ -821,7 +814,15 @@ roundDialog.addEventListener('click',event=>{
  });
 });
 roundDialog.addEventListener('submit',event=>{
- const formNode=event.target as HTMLFormElement;if(formNode.id!=='auction-bid')return;
+ const formNode=event.target as HTMLFormElement;
+ if(formNode.id==='open-form'){
+  event.preventDefault();
+  const input=roundDialog.querySelector<HTMLInputElement>('#open-name')!,err=roundDialog.querySelector<HTMLElement>('#open-error')!;
+  let domain:string|null=null;try{domain=auctionDomain(input.value);}catch{domain=null;}
+  if(!domain){err.textContent='Enter a one to four character name.';err.hidden=false;input.focus();return;}
+  err.hidden=true;writeRoute({view:'auction',name:domain},'push');showRound(domain,false);return;
+ }
+ if(formNode.id!=='auction-bid')return;
  event.preventDefault();const v=auctionView;if(!v||busy)return;
  if(!writer){connectWalletFlow();return;}
  const error=roundDialog.querySelector<HTMLElement>('#auction-amount-error')!,input=roundDialog.querySelector<HTMLInputElement>('#auction-amount')!;

@@ -44,10 +44,14 @@ int64_t do_mint_shared(const uint8_t *label, int llen,
 {
     reject_custom_uri();
     
-    uint8_t pk[32]; make_paused_key(pk);
+    uint8_t pk[32];
+    if (!make_paused_key(pk)) rollback(SBUF("pause key"), RC_STATE_ERR);
     uint8_t pf[1];
-    if (state(pf, 1, pk, 32) == 1 && pf[0] == 0x01)
+    int64_t pause_len = state(pf, sizeof(pf), pk, sizeof(pk));
+    if (pause_len != DOESNT_EXIST) {
+        if (pause_len != 1 || pf[0] != 1) rollback(SBUF("pause state"), RC_STATE_ERR);
         rollback(SBUF("paused"), RC_PAUSED);
+    }
 
 
     uint8_t root_key[32];
@@ -75,7 +79,9 @@ int64_t do_mint_shared(const uint8_t *label, int llen,
     XN_COPY(uri+base_len,name,name_len);
     int uri_len=base_len+name_len;
 
-    uint8_t issuer[20]; hook_account(issuer, 20);
+    uint8_t issuer[20];
+    if (hook_account(issuer, sizeof(issuer)) != sizeof(issuer))
+        rollback(SBUF("issuer read"), RC_STATE_ERR);
     uint8_t utid[URITOKENID_LEN];
     if (!compute_uritoken_id(utid, issuer, uri, uri_len))
         rollback(SBUF("utid err"), RC_STATE_ERR);

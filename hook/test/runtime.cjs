@@ -14,9 +14,9 @@ function setup(options = {}) {
   const env = {
     _g(id, max) { const n = (guards.get(id) || 0) + 1; guards.set(id,n); if (options.enforceGuards && n > max) throw { kind: 'guard', id, count: n, max }; return 1; },
     util_sha512h(out,len,input,n) { calls.push({ api: 'hash', outputLength: len }); if (len < 32) return -4n; bytes().set(crypto.createHash('sha512').update(bytes().slice(input,input+n)).digest().subarray(0,32),out); return 32n; },
-    state(out,len,key,n) { calls.push({api:'state',keyLength:n}); const value=values.get(keyOf(key,n)); if(!value)return -5n; bytes().set(value.subarray(0,len),out); return BigInt(value.length); },
+    state(out,len,key,n) { calls.push({api:'state',keyLength:n}); const id=keyOf(key,n); if(id===options.failStateReadKey)return -3n; const value=values.get(id); if(!value)return -5n; bytes().set(value.subarray(0,len),out); return BigInt(value.length); },
     state_set(input,len,key,n) { calls.push({api:'state_set',keyLength:n,length:len}); writes++; if(options.failStateWrite || writes===options.failWriteAt || options.failWritePredicate?.(len,keyOf(key,n)))return -3n; if(len)values.set(keyOf(key,n),Buffer.from(bytes().slice(input,input+len))); else values.delete(keyOf(key,n)); return BigInt(len); },
-    hook_account(out,len) { bytes().set((options.hookAccount??Buffer.alloc(20,0x11)).subarray(0,Math.min(len,20)),out); return 20n; },
+    hook_account(out,len) { if(options.hookAccountResult!==undefined)return BigInt(options.hookAccountResult); bytes().set((options.hookAccount??Buffer.alloc(20,0x11)).subarray(0,Math.min(len,20)),out); return 20n; },
     otxn_field(out,len,field) { const value=options.fields?.get(field); if(!value)return -5n; bytes().set(value.subarray(0,len),out); return BigInt(value.length); },
     rollback(p,n,code) { throw {kind:'rollback',code:Number(code),text:Buffer.from(bytes().slice(p,p+n)).toString().replace(/\0+$/,'')}; },
     accept(p,n,code) { throw {kind:'accept',code:Number(code),text:Buffer.from(bytes().slice(p,p+n)).toString().replace(/\0+$/,'')}; },

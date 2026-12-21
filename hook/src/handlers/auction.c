@@ -280,10 +280,8 @@ __attribute__((flatten)) int64_t hook(uint32_t ctx)
 #ifdef XAHAUNAME_AUCTION_BID_PROBE
     if (op[0] == 2 && type == ttPAYMENT)
         return auction_bid();
-    if (op[0] == 3 && type == ttINVOKE)
-        return auction_close_or_award(0);
-    if (op[0] == 4 && type == ttINVOKE)
-        return auction_close_or_award(1);
+    if ((op[0] == 3 || op[0] == 4) && type == ttINVOKE)
+        return auction_close_or_award(op[0] == 4);
     if (op[0] == 5 && type == ttINVOKE)
         return auction_refund();
 #endif
