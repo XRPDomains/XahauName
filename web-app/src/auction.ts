@@ -7,7 +7,7 @@ export const XAHAU_EPOCH=946684800;
 const DROPS=1000000n;
 
 export const auctionMarkup=`
-section>`;`;section id="auction" class="view" hidden aria-label="Name auctions">
+<section id="auction" class="view" hidden aria-label="Name auctions">
  <form id="auction-lookup" class="workspace auction-search" novalidate aria-label="Find or open an auction">
   <div class="auction-search-intro"><h2>Short-name auctions</h2><p class="muted">One to four characters, sold by open bidding. Enter a name to bid, or pick a round below.</p></div>
   <div class="search-row"><input id="auction-name" name="name" placeholder="abc" required autocomplete="off" aria-describedby="auction-input-error"><button class="primary" type="submit">Check name</button></div>
