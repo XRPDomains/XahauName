@@ -812,6 +812,39 @@ roundDialog.addEventListener('click',event=>{
   const r=await c.auction.mint(v.domain,round.id);log('Request mint',r.hookReturnString,r.txHash,r.hookExecutions);
   if(await lookupAuction(v.domain)&&roundDialog.open)renderModal(false);return {message:`${v.domain} is minted for you. Accept it in My names.`};
  });
+ if(action==='claim')void run('Claim name',async()=>{
+  const c=writeClient(),account=c.signerAddress!,rid=round.id;
+  let latest=await c.auction.inspect(v.domain);
+  if(latest.round?.id!==rid)throw new Error('This round changed. Check the name again.');
+  if(latest.round.leader!==account)throw new Error('Only the winning wallet can claim this name.');
+  // 1/3 — close the round if bidding has ended but it is still open on-chain
+  if(latest.round.phase===0){
+   const now=await c.auction.ledgerTime(await c.getLedgerHash());
+   if(now<BigInt(latest.round.endsAt))throw new Error('Bidding is still live on this name.');
+   progress('Step 1 of 3 — closing the round…');
+   const r=await c.auction.close(v.domain,rid);log('Close round',r.hookReturnString,r.txHash,r.hookExecutions);
+   if(await lookupAuction(v.domain)&&roundDialog.open)renderModal(false);
+   latest=await c.auction.inspect(v.domain);
+  }
+  // 2/3 — request the mint (issuance creates your claim offer)
+  if(latest.round?.phase===1){
+   progress('Step 2 of 3 — minting your name…');
+   const r=await c.auction.mint(v.domain,rid);log('Request mint',r.hookReturnString,r.txHash,r.hookExecutions);
+   if(await lookupAuction(v.domain)&&roundDialog.open)renderModal(false);
+   latest=await c.auction.inspect(v.domain);
+  }
+  // 3/3 — accept the claim offer so the name lands in the wallet
+  if(latest.round?.phase===4){
+   progress('Step 3 of 3 — waiting for your claim offer…');
+   await c.registrar.waitForOffer(v.domain);
+   progress('Accepting your name…');
+   const r=await c.registrar.claimIncoming(v.domain);log('Accept name',r.engineResult,r.txHash,r.hookExecutions);
+   recentNames(account).mark(v.domain);forgetPurchase(v.domain);
+  }else if(latest.round?.phase!==2)throw new Error('This name is not ready to claim yet. Check again in a moment.');
+  directory.refresh();if(writer&&currentView==='portfolio')requestPortfolioRefresh();
+  if(await lookupAuction(v.domain)&&roundDialog.open)renderModal(false);
+  return {message:`${v.domain} is yours — find it under My names.`};
+ });
 });
 roundDialog.addEventListener('submit',event=>{
  const formNode=event.target as HTMLFormElement;
