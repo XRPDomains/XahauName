@@ -736,7 +736,7 @@ function openSearchForm(){return `<form id="open-form" class="open-search" noval
 function modalErrorBody(){return ROUND_CLOSE+(modalOpenMode?openSearchForm():'')+'<div class="round-modal-body"><p class="auction-lead">We couldn’t read this name from the ledger. Try again in a moment.</p></div>';}
 function renderModal(focusBid:boolean){
  const v=auctionView,search=modalOpenMode?openSearchForm():'';
- const body=v?renderRoundModal(v.domain,v.state,v.facts,v.deadlineMs,bidDraftFor===v.domain?bidDraft:'',directory.historyHtml(v.domain,v.facts.round?.id)):(pendingDomain?'<div class="round-modal-body">'+renderAuctionSkeleton(pendingDomain)+'</div>':(modalOpenMode?OPEN_HINT:''));
+ const body=v?renderRoundModal(v.domain,v.state,v.facts,v.deadlineMs,bidDraftFor===v.domain?bidDraft:'',directory.historyHtml(v.domain,v.facts.round?.id)):(pendingDomain?'<div class="round-modal-body is-loading">'+renderAuctionSkeleton(pendingDomain)+'</div>':(modalOpenMode?OPEN_HINT:''));
  roundDialog.innerHTML=ROUND_CLOSE+search+body;
  if(v){roundDialog.setAttribute('aria-label','Auction · '+v.domain);stopCountdown?.();stopCountdown=v.deadlineMs?startCountdowns(roundDialog,()=>{}):null;}
  else roundDialog.setAttribute('aria-label',modalOpenMode?'Open an auction':'Auction');
