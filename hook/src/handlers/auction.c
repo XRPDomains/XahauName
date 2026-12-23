@@ -121,7 +121,7 @@ static int64_t auction_bid(void)
     accept(SBUF("auction bid accepted"), RC_OK);
 }
 
-static int64_t auction_close_or_award(int mint)
+static int64_t auction_close_or_award(uint8_t op)
 {
     uint8_t label[4], key[32], raw[XN_AUCTION_SESSION_SIZE], round_id[32];
     int llen = auction_read_lower("label", 5, label, sizeof(label), 0xA111);
@@ -137,10 +137,11 @@ static int64_t auction_close_or_award(int mint)
         !id_equal(round_id, raw + 58))
         rollback(SBUF("auction round changed"), RC_BAD_MEMO);
 
+    const int mint = op != 3;
     if (mint) {
         uint8_t sender[20], token_key[32], token[32];
         const uint8_t tld[] = "xah";
-        if (session.phase != XN_AUCTION_AWAITING_CLAIM ||
+        if (!xn_auction_can_award(op, session.phase, session.rules.ends_at) ||
             otxn_field(sender, 20, sfAccount) != 20 ||
             !equal_key20(session.leader, sender))
             rollback(SBUF("auction winner only or mint pending"), RC_BAD_MEMO);
@@ -280,8 +281,8 @@ __attribute__((flatten)) int64_t hook(uint32_t ctx)
 #ifdef XAHAUNAME_AUCTION_BID_PROBE
     if (op[0] == 2 && type == ttPAYMENT)
         return auction_bid();
-    if ((op[0] == 3 || op[0] == 4) && type == ttINVOKE)
-        return auction_close_or_award(op[0] == 4);
+    if ((op[0] == 3 || op[0] == 4 || op[0] == XN_AUCTION_FINALIZE) && type == ttINVOKE)
+        return auction_close_or_award(op[0]);
     if (op[0] == 5 && type == ttINVOKE)
         return auction_refund();
 #endif

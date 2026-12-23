@@ -274,14 +274,15 @@ __attribute__((flatten)) int64_t hook(uint32_t ctx)
 #ifdef XAHAUNAME_AUCTION_AWARD_PROBE
     uint8_t auction_op[1];
     if (type == ttINVOKE && otxn_param(auction_op, 1, (uint32_t)"xn_auction", 10) == 1 &&
-        auction_op[0] == 4) {
+        (auction_op[0] == 4 || auction_op[0] == XN_AUCTION_FINALIZE)) {
         uint8_t key[32], round[32], award[XN_AUCTION_SESSION_SIZE];
         llen = read_issuance_label("label", 5, label, 4, 0xA102);
         if (llen < 1 || llen > 4 || otxn_field(destination, 20, sfAccount) != 20)
             rollback(SBUF("invalid auction mint"), RC_BAD_MEMO);
         if (!xn_auction_name_key(key, label, llen) ||
             state(award, sizeof(award), key, 32) != sizeof(award) || award[0] != 1 ||
-            award[1] != XN_AUCTION_AWAITING_CLAIM || !equal_key20(award + 38, destination) ||
+            !xn_auction_can_award(auction_op[0], award[1], xn_auction_read_u64(award + 2)) ||
+            !equal_key20(award + 38, destination) ||
             otxn_param(round, sizeof(round), (uint32_t)"round", 5) != sizeof(round) ||
             !id_equal(round, award + 58))
             rollback(SBUF("invalid auction award"), RC_BAD_MEMO);

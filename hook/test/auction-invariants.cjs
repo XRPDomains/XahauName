@@ -83,12 +83,12 @@ function refundChecks(m) {
     return {credited:5,paid:5,payments:1,recipient:alice.toString('hex'),otherAccountDenied:true,
         repeatPendingDenied:true,repeatAfterSettlementDenied:true,held:7,refundable:0,revenue:0};
 }
-function oneAwardChecks(m) {
+function oneAwardChecks(m, finalize = false) {
     // Each ordering starts from a fresh closed round. Both requests are queued before
     // the first commit; the second sees the committed HookState before any callback.
     return [[1,2],[2,1]].map(order=>{
-        const v=closed(m), emissions=[];
-        const requests=order.map(n=>({txid:Buffer.alloc(32,n),params:params(4),fields:fields(alice)}));
+        const v=finalize ? opened(m) : closed(m), emissions=[];
+        const requests=order.map(n=>({txid:Buffer.alloc(32,n),params:params(finalize ? 6 : 4),fields:fields(alice),ledgerTime:123456900}));
         const issue=call(m.issuance,v,requests[0]);
         assert.equal(issue.result.text,'minting');assert.equal(issue.emitted.length,1);
         emissions.push(...issue.emitted);
@@ -174,4 +174,20 @@ function verifyAuctionCase(id,report,dir) {
     const tests={I06:issuanceChecks,I07:oneAwardChecks,F02:refundChecks,F04:emptyRoundChecks,F08:postBurnSettlementChecks};
     return {installHash:report.installHash,installLedger:report.installLedger,hookHashes:report.hookHashes,result:tests[id](m,report,dir)};
 }
-module.exports={verifyAuctionCase};
+function verifyFinalize(m) {
+    const v = opened(m);
+    const end = Number(v.get(key(1,label)).readBigUInt64BE(2));
+    const request = {params:params(6),fields:fields(alice),ledgerTime:end};
+    for (const changes of [{ledgerTime:end-1},{fields:fields(bob)},{params:params(6,label,other)}]) {
+        denied(m.issuance,v,{...request,...changes},'invalid auction award');
+    }
+    for (const state of [v,closed(m)]) {
+        assert.equal(call(m.issuance,state,request).result.text,'minting');
+        assert.equal(call(m.auction,state,request).result.text,'auction winner mint authorized');
+        assert.equal(state.get(key(1,label))[1],4);
+        denied(m.issuance,state,request,'invalid auction award');
+    }
+    return {finalize:oneAwardChecks(m,true),legacy:oneAwardChecks(m)};
+}
+
+module.exports={verifyAuctionCase,verifyFinalize};
