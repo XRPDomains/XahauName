@@ -48,6 +48,14 @@
   --shadow:0 1px 2px rgba(0,0,0,.30),0 10px 28px rgba(0,0,0,.30);
   --glow:0 0 0 1px rgba(37,170,225,.28);
   --gap-field:20px;--gap-actions:12px;--gap-section:32px;
+  /* spacing scale (4px base) — snap all margin/padding/gap onto these */
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:20px;--s-6:24px;--s-7:32px;--s-8:40px;--s-9:48px;--s-10:64px;
+  /* type scale (rem) — one ladder, ~1.2 ratio; snap all font-size onto these */
+  --fs-xs:.75rem;--fs-sm:.875rem;--fs-md:1rem;--fs-lg:1.125rem;--fs-xl:1.375rem;--fs-2xl:1.75rem;
+  --fs-hero:clamp(1.9rem,1.1rem+2.6vw,2.4rem);
+  --lh-tight:1.12;--lh-snug:1.3;--lh-normal:1.5;
+  /* radii */
+  --radius-sm:8px;--radius-pill:999px;
 }
 
 *{box-sizing:border-box}
@@ -494,7 +502,7 @@ dialog form p,.transfer-note{font-size:14px;color:var(--muted);margin:0}
 .app-toast-spinner{width:18px;height:18px;border:2px solid color-mix(in srgb,var(--toast-color) 20%,transparent);border-top-color:var(--toast-color);border-radius:50%;animation:status-spin .85s linear infinite}
 .app-toast-content{flex:1;min-width:0;padding-top:1px;max-height:calc(50dvh - 32px);overflow-y:auto}
 .app-toast-content:focus-visible{outline:2px solid var(--toast-color);outline-offset:2px}
-.app-toast-title{margin:0;color:var(--toast-color);font-size:13px;font-weight:650;line-height:1.5}
+.app-toast-title{margin:0;color:var(--toast-color);font-size:var(--fs-sm);font-weight:600;line-height:var(--lh-normal)}
 .app-toast-message{margin:3px 0 0;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
 .app-toast-close{flex:0 0 44px;width:44px;min-height:44px;margin:-6px -4px 0 0;padding:0;background:transparent;color:var(--muted);font-size:23px;line-height:1;border-radius:8px}
 .app-toast-close:hover{background:color-mix(in srgb,var(--toast-color) 8%,transparent);color:var(--toast-color)}
