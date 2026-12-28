@@ -6,7 +6,7 @@ const {execFileSync} = require('node:child_process');
 const {Client,encode} = require('xahau');
 const {rebuild,hookHash} = require('../toolchain/auction-release/build.cjs');
 
-const anchor = 'BB09E2B99BA8042A9C7A1E09A51AB0E1D0A55D0D28E7A6724DE231FF411EEAD2';
+const anchor = 'D7C82ED7AD611BE5AD358074E9BBBFB86EA4EF27E52A947032573CE903908A9A';
 const account = 'rBSL7ebFGUt6yEMfJjCfu51xKKgR74cnRC';
 const namespace = '843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1';
 async function namespaceSnapshot(client,ledgerHash) {
@@ -21,11 +21,11 @@ async function namespaceSnapshot(client,ledgerHash) {
     rows.sort(([a],[b])=>a.localeCompare(b));
     return {entries:rows.length,sha256:createHash('sha256').update(JSON.stringify(rows)).digest('hex')};
 }
-async function checkUpgrade(evidencePath,commit) {
+async function checkUpgrade(evidencePath,commit,unsignedPath) {
     const repo=path.resolve(__dirname,'../..');
     const candidateDir=path.join(path.dirname(evidencePath),'candidate-wasm');
     const evidence=JSON.parse(fs.readFileSync(evidencePath));
-    assert.equal(evidence.installHash,anchor);assert.equal(evidence.installLedger,15055576);
+    assert.equal(evidence.installHash,anchor);assert.equal(evidence.installLedger,15163079);
     const build=await rebuild(repo,commit,evidence.hookHashes,candidateDir);
     const testGate=JSON.parse(execFileSync(process.execPath,['hook/test/auction-release-gate.cjs',evidencePath],
         {cwd:repo,encoding:'utf8',env:{...process.env,F03_WASM_DIR:candidateDir}}));
@@ -34,7 +34,7 @@ async function checkUpgrade(evidencePath,commit) {
     try {
         await Promise.all([test.connect(),main.connect()]);assert.equal(test.networkID,21338);assert.equal(main.networkID,21337);
         const {result:installed}=await test.request({command:'tx',transaction:anchor});
-        assert(installed.validated&&installed.meta.TransactionResult==='tesSUCCESS'&&installed.ledger_index===15055576);
+        assert(installed.validated&&installed.meta.TransactionResult==='tesSUCCESS'&&installed.ledger_index===15163079);
         const tx=installed.tx_json??installed;
         assert.equal(tx.Account,evidence.account);assert.equal(tx.TransactionType,'SetHook');assert.equal(tx.Hooks.length,10);
         const hooks=[];
@@ -44,7 +44,7 @@ async function checkUpgrade(evidencePath,commit) {
             const {CreateCode,HookHash,HookNamespace,...settings}=original;
             assert.equal(CreateCode?hookHash(Buffer.from(CreateCode,'hex')):HookHash,row.hookHash);
             assert.equal(HookNamespace,evidence.namespace);
-            assert([1,5].includes(settings.Flags)); // Override; never delete a namespace.
+            assert.equal(settings.Flags,row.name==='burn'?5:1); // Override; never delete a namespace.
             assert(Object.keys(settings).every(k=>['HookOn','HookCanEmit','HookApiVersion','Flags'].includes(k)));
             const code=bytes.toString('hex').toUpperCase();
             const {result:guard}=await test.request({command:'hook_validate',code});
@@ -61,8 +61,14 @@ async function checkUpgrade(evidencePath,commit) {
             main.request({command:'account_info',account,...at}),namespaceSnapshot(main,head.ledger_hash)]);
         const old=oldHooks.result.account_objects.flatMap(o=>o.Hooks.map(z=>z.Hook.HookHash));
         assert.equal(old.length,10);assert(!oldHooks.result.marker);
+        assert.equal(acct.result.account_flags?.tshCollect,true,'Registry Collect is disabled');
+        const currentSlots=oldHooks.result.account_objects.flatMap(o=>o.Hooks.map(z=>z.Hook));
+        for(const slot of currentSlots){
+            const definition=(await main.request({command:'ledger_entry',hook_definition:slot.HookHash,...at})).result.node;
+            assert.equal(slot.HookNamespace??definition.HookNamespace,namespace,'Current slot namespace differs');
+        }
         const unsigned={TransactionType:'SetHook',Account:account,NetworkID:21337,Sequence:acct.result.account_data.Sequence,
-            Fee:'0',SigningPubKey:'',Hooks:hooks};
+            LastLedgerSequence:Number(head.ledger.ledger_index)+120,Fee:'0',SigningPubKey:'',Hooks:hooks};
         const {result:fee}=await main.request({command:'fee',tx_blob:encode(unsigned)});
         unsigned.Fee=fee.drops.base_fee;
         assert(BigInt(unsigned.Fee)>0n&&BigInt(unsigned.Fee)<BigInt(acct.result.account_data.Balance));
@@ -76,10 +82,13 @@ async function checkUpgrade(evidencePath,commit) {
         const defs=nodes.filter(n=>n.LedgerEntryType==='HookDefinition').map(n=>n.NewFields??n.FinalFields);
         assert.deepEqual(slots.map(h=>h.HookHash),evidence.hookHashes);
         for(const s of slots)assert.equal(s.HookNamespace??defs.find(d=>d.HookHash===s.HookHash)?.HookNamespace,namespace);
+        const burn=slots[8], burnDefinition=defs.find(d=>d.HookHash===burn.HookHash);
+        assert.equal((burn.Flags??burnDefinition?.Flags??0)&4,4,'Burn Collect flag missing');
+        if(unsignedPath)fs.writeFileSync(unsignedPath,JSON.stringify(unsigned,null,2)+'\n',{flag:'wx'});
         return {result:'MAINNET_UPGRADE_PREFLIGHT_PASS',networkID:21337,account,namespace,testGate,build,
-            baseline:{ledger:Number(head.ledger.ledger_index),hash:head.ledger_hash,slots:old,state},
+            baseline:{ledger:Number(head.ledger.ledger_index),hash:head.ledger_hash,slots:old,state,collect:true,sequence:unsigned.Sequence,balanceDrops:acct.result.account_data.Balance},
             simulation:{ledger:sim.ledger_index??sim.ledger_current_index,result:sim.engine_result,slots:slots.map(s=>s.HookHash),
-                feeDrops:unsigned.Fee,hookStateChanges:0,tokenChanges:0},submitted:false};
+                lastLedgerSequence:unsigned.LastLedgerSequence,feeQuote:fee.drops,feeDrops:unsigned.Fee,hookStateChanges:0,tokenChanges:0},submitted:false};
     }finally{await Promise.all([test,main].map(c=>c.isConnected()?c.disconnect():null));}
 }
 module.exports={checkUpgrade};

@@ -48,7 +48,15 @@ function decodeRound(b:Buffer){
 export * from './auction-history';
 import {auctionBidPage,type AuctionHistoryCursor} from './auction-history';
 export class AuctionModule{
-    constructor(private ctx:ClientContext,readonly supported:boolean,private hookHash?:string){}
+    constructor(private ctx:ClientContext,readonly supported:boolean,private hookHash?:string,private issuanceHash?:string){}
+    get supportsFinalize(){
+        return this.hookHash?.toUpperCase()==='2795633B16C0F93424356A3BA676EA2807311674BDC64A1E4CB78302F0A56945'
+            && this.issuanceHash?.toUpperCase()==='22A88DC211EBC305B9494D4CE4DB052CB949C4A8AFB56C126E3BB1848A0600DD';
+    }
+    finalize(domain:string,id:string){
+        if(!this.supportsFinalize)throw new Error('This deployment does not support winner finalize');
+        return this.send(6,'auction winner mint authorized',this.fields(domain,id));
+    }
     bidHistory(cursor?:AuctionHistoryCursor){this.requireAuction();if(!this.hookHash)throw new Error("Missing auction Hook hash");return auctionBidPage(this.ctx,this.hookHash,cursor); }
     private requireAuction(){if(!this.supported)throw new Error('This deployment has no auction Hook');}
     async policy(options?:ReadOptions){
@@ -77,7 +85,7 @@ export class AuctionModule{
         this.requireAuction();
         const account=this.ctx.signerAddress();if(!account||op===1&&account!==this.ctx.treasury)throw new Error('Authorized signer required');
         const HookParameters=Object.entries({xn_auction:Buffer.from([op]),...fields}).map(([name,value])=>({HookParameter:{HookParameterName:hex(Buffer.from(name)),HookParameterValue:hex(value)}}));
-        return this.ctx.submit({TransactionType:amount===undefined?'Invoke':'Payment',...(op===1?{}:{Destination:this.ctx.treasury}),...(amount===undefined?{}:{Amount:amount.toString()}),HookParameters},{handler:'auction',returns:[outcome],status:op===4||op===5?'pending':'applied'});
+        return this.ctx.submit({TransactionType:amount===undefined?'Invoke':'Payment',...(op===1?{}:{Destination:this.ctx.treasury}),...(amount===undefined?{}:{Amount:amount.toString()}),HookParameters},{handler:'auction',returns:[outcome],status:op===4||op===5||op===6?'pending':'applied'});
     }
     configure(policy:AuctionPolicy){return this.send(1,'auction config set',{auction_config:encodeAuctionPolicy(policy)});}
     private fields(domain:string,id?:string):Record<string,Buffer>{

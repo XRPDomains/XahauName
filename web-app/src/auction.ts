@@ -66,7 +66,7 @@ const shortAddress=(s:string)=>s.length>16?s.slice(0,6)+'…'+s.slice(-6):s;
 
 export type AuctionRound={phase:number;endsAt:string;latestEnd:string;leadingDrops:string;minimumDrops:string|null;leader:string;id:string};
 export interface AuctionFacts{
-  domain:string;stage:string;owner?:string|null;
+  domain:string;stage:string;owner?:string|null;supportsFinalize?:boolean;
   reserved:boolean;policy:AuctionPolicy|null;round:AuctionRound|null;
   /** Ledger close time (Xahau seconds) the snapshot was read at. */
   now:bigint;account?:string|null;
@@ -159,13 +159,13 @@ export function renderAuctionCard(domain:string,state:AuctionState,f:AuctionFact
     case 'ended':{
       const mine=!!account&&account===state.round.leader;
       return head()+`<dl class="auction-stats">${stat('Winning bid',xah(state.round.leadingDrops))}${stat('Winner',mine?'<span class="you-tag">You</span>':`<span class="mono">${esc(shortAddress(state.round.leader))}</span>`)}</dl>`+
-       (mine?`<p class="auction-lead">You won ${esc(domain)}. Claim it in one step — this closes the round, mints the name, and moves it into your wallet.</p><div class="button-row"><button type="button" class="primary" data-auction-action="claim">Claim your name</button></div>`
+       (mine?`<p class="auction-lead">You won ${esc(domain)}. Your wallet will ask for ${f.supportsFinalize?2:3} approvals to claim this name.</p><div class="button-row"><button type="button" class="primary" data-auction-action="claim">Claim your name</button></div>`
         :`<p class="auction-lead">Bidding is over. ${account?'Anyone can close the round to fix the winner.':'Connect the winning wallet to claim it, or close the round to fix the winner.'}</p><div class="button-row"><button type="button" class="subtle" data-auction-action="close">Close round</button></div>`)+roundDetails(state.round);
     }
     case 'won':{
       const mine=account===state.round.leader;
       return head()+`<dl class="auction-stats">${stat('Winning bid',xah(state.round.leadingDrops))}${stat('Winner',mine?'<span class="you-tag">You</span>':`<span class="mono">${esc(shortAddress(state.round.leader))}</span>`)}</dl>`+
-       (mine?`<p class="auction-lead">You won ${esc(domain)}. Claim it to mint and accept the name in one step.</p><div class="button-row"><button type="button" class="primary" data-auction-action="claim">Claim your name</button></div>`:account?'<p class="auction-lead">The winning wallet can now claim this name.</p>':'<p class="auction-lead">Connect the winning wallet to claim this name.</p><div class="button-row"><button type="button" class="subtle" data-auction-action="connect">Connect wallet</button></div>')+roundDetails(state.round);
+       (mine?`<p class="auction-lead">You won ${esc(domain)}. Claim it to approve minting, then accept the name in your wallet.</p><div class="button-row"><button type="button" class="primary" data-auction-action="claim">Claim your name</button></div>`:account?'<p class="auction-lead">The winning wallet can now claim this name.</p>':'<p class="auction-lead">Connect the winning wallet to claim this name.</p><div class="button-row"><button type="button" class="subtle" data-auction-action="connect">Connect wallet</button></div>')+roundDetails(state.round);
     }
     case 'mint-requested':{
       const mine=account===state.round.leader;

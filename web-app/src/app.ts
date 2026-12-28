@@ -1,3 +1,4 @@
+import {claimFinalizedAuction} from './auction-claim';
 import {mountAuctionDirectory} from './auction-directory';
 import {presetDrops,bidButtonLabel,renderRoundModal,auctionDomain,auctionState,renderAuctionCard,renderAuctionSkeleton,renderAuctionTerms,startCountdowns,parseXah,xah,labelLength,XAHAU_EPOCH,type AuctionFacts,type AuctionState} from './auction';
 import {createRecentNames,defaultNameFilters,nameLengthRange,isNewName,selectOwnedNames,type NameFilters} from './names-collection';
@@ -724,7 +725,7 @@ async function readAuction(domain:string):Promise<AuctionSnapshot>{
  const record=await reader.registrar.getRegistrationStatus(domain);
  const [snapshot,now]=await Promise.all([reader.auction.inspect(domain,{ledgerHash:record.ledgerHash}),reader.auction.ledgerTime(record.ledgerHash)]);
  const skewMs=Date.now()-(Number(now)+XAHAU_EPOCH)*1000;
- const facts:AuctionFacts={domain,stage:record.stage,owner:record.owner??null,reserved:snapshot.reserved,policy:snapshot.policy,round:snapshot.round,now,account:writer?.signerAddress??null};
+ const facts:AuctionFacts={domain,supportsFinalize:reader.auction.supportsFinalize,stage:record.stage,owner:record.owner??null,reserved:snapshot.reserved,policy:snapshot.policy,round:snapshot.round,now,account:writer?.signerAddress??null};
  const state=auctionState(facts);
  const deadline=state.kind==='live'?BigInt(state.round.endsAt):state.kind==='upcoming'?state.opensAt:null;
  return {domain,facts,state,deadlineMs:deadline===null?null:(Number(deadline)+XAHAU_EPOCH)*1000+skewMs};
@@ -814,6 +815,13 @@ roundDialog.addEventListener('click',event=>{
  });
  if(action==='claim')void run('Claim name',async()=>{
   const c=writeClient(),account=c.signerAddress!,rid=round.id;
+  if(c.auction.supportsFinalize){
+   await claimFinalizedAuction(c,v.domain,rid,progress,(label,r)=>log(label,r.hookReturnString??r.engineResult,r.txHash,r.hookExecutions));
+   recentNames(account).mark(v.domain);forgetPurchase(v.domain);
+   directory.refresh();
+   if(await lookupAuction(v.domain)&&roundDialog.open)renderModal(false);
+   return {message:`${v.domain} is yours — find it under My names.`};
+  }
   let latest=await c.auction.inspect(v.domain);
   if(latest.round?.id!==rid)throw new Error('This round changed. Check the name again.');
   if(latest.round.leader!==account)throw new Error('Only the winning wallet can claim this name.');
@@ -835,7 +843,7 @@ roundDialog.addEventListener('click',event=>{
   }
   // 3/3 — accept the claim offer so the name lands in the wallet
   if(latest.round?.phase===4){
-   progress('Step 3 of 3 — waiting for your claim offer…');
+   progress('Waiting for your claim offer…');
    await c.registrar.waitForOffer(v.domain);
    progress('Accepting your name…');
    const r=await c.registrar.claimIncoming(v.domain);log('Accept name',r.engineResult,r.txHash,r.hookExecutions);
