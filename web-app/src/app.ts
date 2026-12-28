@@ -907,6 +907,9 @@ async function loadAuctionTerms(){
 const registryLabel=CHAIN.label+' · '+DEPLOYMENT.treasury;
 el('registry-account').textContent=registryLabel;
 const policyForm=el<HTMLFormElement>('auction-settings'),pricingForm=el<HTMLFormElement>('admin-pricing'),revenueForm=el<HTMLFormElement>('admin-revenue'),referralForm=el<HTMLFormElement>('admin-referral');
+for(const [id,enabled] of [['length-windows',reader.auction.supportsLengthSchedules],['shared-window',!reader.auction.supportsLengthSchedules]] as const){
+ const fields=el<HTMLFieldSetElement>(id);fields.disabled=!enabled;fields.hidden=!enabled;
+}
 el('admin-auction-section').hidden=!reader.auction.supported;
 document.querySelector<HTMLElement>('.admin-nav a[href="#admin-auction-section"]')!.hidden=!reader.auction.supported;
 document.querySelectorAll<HTMLAnchorElement>('.admin-nav a').forEach(link=>{
@@ -925,6 +928,14 @@ let editingLocks=false;
 lockForm.addEventListener('input',()=>{editingLocks=true;});
 const edited={policy:false,pricing:false,revenue:false,referral:false};
 policyForm.addEventListener('input',()=>{edited.policy=true;updatePolicyPreview();});
+function syncPolicyLengths(){
+ for(const n of [1,2,3,4]){
+  const on=!!policyForm.querySelector<HTMLInputElement>(`input[name="length"][value="${n}"]`)?.checked;
+  policyForm.querySelectorAll<HTMLInputElement>(`[name="start${n}"],[name="end${n}"]`).forEach(i=>{i.disabled=!on;});
+  policyForm.querySelectorAll<HTMLElement>(`.sched-row[data-length="${n}"]`).forEach(r=>r.classList.toggle('is-off',!on));
+ }
+}
+policyForm.addEventListener('change',syncPolicyLengths);
 pricingForm.addEventListener('input',()=>{edited.pricing=true;});
 revenueForm.addEventListener('input',()=>{edited.revenue=true;});
 referralForm.addEventListener('input',()=>{edited.referral=true;});
@@ -956,7 +967,7 @@ function paintAdmin(s:RegistrySettings){
  if(!edited.pricing)fillPricing(pricingForm,s.pricing);
  if(!edited.revenue)(revenueForm.elements.namedItem('destination') as HTMLInputElement).value=s.revenue&&s.revenue!==DEPLOYMENT.treasury?s.revenue:'';
  if(!edited.referral){(referralForm.elements.namedItem('rate') as HTMLInputElement).value=String(s.referralBps/100);(referralForm.elements.namedItem('budget') as HTMLInputElement).value=xah(s.referralBudget,false).replace(/,/g,'');}
- if(!edited.policy&&s.auction&&typeof s.auction==='object'){fillDraft(policyForm,s.auction);updatePolicyPreview();}
+ if(!edited.policy&&s.auction&&typeof s.auction==='object'){fillDraft(policyForm,s.auction);syncPolicyLengths();updatePolicyPreview();}
 }
 async function loadAdmin(force:boolean){if(!force&&Date.now()-adminLoadedAt<30000)return;try{await readSettings();}catch{el('admin-ledger').textContent='Couldn’t read settings. Use ↻ to retry.';}}
 el('read-settings').addEventListener('click',()=>void run('Read registry settings',async()=>{await readSettings();}));
@@ -1031,20 +1042,13 @@ form('auction-settings',async data=>{
  let expected:ReturnType<typeof encodeAuctionPolicy>;
  try{expected=encodeAuctionPolicy(draft);}catch{throw new Error('Check the timing: the extension window can’t be longer than the round or the maximum extension.');}
  const before=await readSettings(),current=before.auction&&typeof before.auction==='object'?policyRows(before.auction):null,next=policyRows(draft);
- const rows=next.map(([label,value],i)=>[label,current?current[i][1]:'—',value] as [string,string,string]);
+ const rows=next.map(([label,value])=>[label,current?.find(([key])=>key===label)?.[1]??'—',value] as [string,string,string]);
  if(current&&rows.every(([,a,b])=>a===b))return {message:'The auction policy already matches.'};
  if(!await reviewChange('Update auction policy',registryLabel,rows))return NOTHING;
  const r=await c.auction.configure(draft);log('Update auction policy',r.hookReturnString,r.txHash,r.hookExecutions);edited.policy=false;
  const after=await readSettings();
- if(!after.auction||typeof after.auction==='string'||!encodeAuctionPolicy(after.auction).equals(expected))throw new Error('Transaction validated, but the stored policy differs from the reviewed draft.');
+ if(!after.auction||typeof after.auction==='string'||(!encodeAuctionPolicy(after.auction).equals(expected)||JSON.stringify(after.auction.windows)!==JSON.stringify(draft.windows)))throw new Error('Transaction validated, but the stored policy differs from the reviewed draft.');
  auctionTermsLoaded=0;return {message:'Auction policy updated.'};
-});
-form('admin-preview',async data=>{
- await ready();const name=canonical(String(data.get('name'))),record=await reader.registrar.getRegistrationStatus(name),o={ledgerHash:record.ledgerHash};
- const {label,tld}=util.splitDomain(name);
- const [auction,paused,tldEnabled,lengthLocked]=await Promise.all([reader.auction.inspect(name,o),reader.registrar.isPaused(o),reader.controller.isTldEnabled(tld,o),reader.registrar.isLengthLocked(label,tld,o)]);
- el('admin-preview').querySelector('output')!.innerHTML=`<strong>${esc(name)}</strong><span>${esc(record.stage)}${record.owner?' · '+esc(record.owner):''}</span><span>${auction.reserved?'Reserved for auction':'Outside auction policy'} · ${paused?'Registration paused':lengthLocked?'Direct registration locked for this length':tldEnabled?'Ending enabled':'Ending disabled'}</span>`;
- 
 });
 // `var` so early view()/wallet calls during boot see `undefined` instead of hitting the TDZ.
 // eslint-disable-next-line no-var

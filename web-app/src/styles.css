@@ -963,6 +963,39 @@ label .amount-shell input{margin:0}
 .admin-tool>button{justify-self:start}
 .admin-tool output:not(:empty){display:grid;gap:4px;font-size:var(--fs-xs);color:var(--muted);overflow-wrap:anywhere}
 .admin-tool output strong{color:var(--ink);font-size:var(--fs-sm)}
+/* admin tools: even cards, button pinned bottom, emphasis */
+.admin-tool{display:flex;flex-direction:column;gap:12px;align-content:unset}
+.admin-tool .button-row{margin-top:auto;margin-bottom:0}
+.admin-tool-note{font-size:var(--fs-xs);color:var(--muted);margin:0;text-wrap:pretty}
+.admin-tool.is-primary{border-color:rgba(37,170,225,.35);background:rgba(37,170,225,.05)}
+.admin-tool.is-danger{border-color:rgba(217,107,107,.28)}
+/* registration locks: lock / unlock chips */
+.lock-picker{border:0;padding:0;margin:0}
+.lock-picker legend{font-size:var(--fs-md);font-weight:600;color:var(--ink);margin-bottom:4px;padding:0}
+.lock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(156px,1fr));gap:12px;margin-top:12px}
+.lock-chip{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--rule);background:rgba(255,255,255,.02);cursor:pointer;transition:border-color .15s var(--ease),background .15s var(--ease)}
+.lock-chip input{position:absolute;opacity:0;width:0;height:0}
+.lock-ico{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9px;background:var(--surface-2);color:var(--muted);flex-shrink:0;transition:background .15s var(--ease),color .15s var(--ease)}
+.lock-chip input:checked~.lock-ico-open,.lock-chip input:not(:checked)~.lock-ico-closed{display:none}
+.lock-chip-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lock-chip-name{font-weight:600;color:var(--ink);font-size:var(--fs-sm)}
+.lock-chip-state{font-size:var(--fs-xs);font-weight:600;color:var(--success)}
+.lock-chip-state::after{content:"Open to register"}
+.lock-chip input:checked~.lock-chip-text .lock-chip-state{color:var(--warning)}
+.lock-chip input:checked~.lock-chip-text .lock-chip-state::after{content:"Locked"}
+.lock-chip input:checked~.lock-ico{background:rgba(232,180,90,.14);color:var(--warning)}
+.lock-chip:has(input:checked){border-color:rgba(232,180,90,.4);background:rgba(232,180,90,.06)}
+.lock-chip input:focus-visible~.lock-ico{box-shadow:0 0 0 3px rgba(37,170,225,.3)}
+/* auction schedule-by-length table */
+.sched-head,.sched-row{grid-template-columns:minmax(72px,110px) 1fr 1fr}
+.sched-row input{margin:0}
+.sched-row.is-off{opacity:.5}
+.sched-row.is-off .length-table-name{color:var(--muted)}
+@media (max-width:560px){
+ .sched-head{display:none}
+ .sched-row{grid-template-columns:1fr 1fr;grid-template-areas:"name name" "opens closes";gap:8px 12px}
+ .sched-row .length-table-name{grid-area:name}
+}
 .review-dialog{width:min(640px,calc(100vw - 32px));padding:28px;border:1px solid var(--rule);border-radius:var(--radius-lg)}
 .review-dialog #admin-review-account{margin-top:8px;font-size:var(--fs-xs);overflow-wrap:anywhere}
 .review-scroll{margin-top:20px;max-height:50vh;overflow:auto}
