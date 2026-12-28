@@ -151,3 +151,7 @@ Use a candidate that has cleared the [mainnet release gates](review/FINDINGS.md)
    The signer rechecks the candidate and exact unsigned payload, verifies that the seed derives the nominated treasury, and writes the signed blob and hash to a new file outside the checkout. It runs offline. Keep the signed blob private until submission.
 
 3. Manually submit the `tx_blob` from the signed file through a trusted Xahau mainnet RPC using the `submit` method. Keep the hash. If the result is uncertain, look up that hash before preparing a replacement. Run `--verify-install` with the hash after validation and confirm the installed configuration before opening registration.
+
+## Short-name auctions
+
+See [auction schedules and registration locks](site/auctions.md) for the Mainnet deployment, staged release procedure, deadline rules and SDK methods.

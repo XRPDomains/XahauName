@@ -68,6 +68,7 @@ export interface DomainQuote {
     priceDrops:bigint;
     tldEnabled:boolean;
     issuancePaused:boolean;
+    lengthLocked?:boolean;
     ledgerHash:string;
 }
 export interface RootRecord {

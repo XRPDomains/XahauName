@@ -3,6 +3,7 @@
   {"slug":"getting-started","title":"Get your first .xah name","group":"Understand","file":"getting-started.md","summary":"Register, claim and manage your name in the domain manager."},
   {"slug":"on-chain","title":"On-chain model","group":"Understand","file":"on-chain.md","summary":"What the ledger stores, how to verify it, and where trust remains."},
   {"slug":"xahau","title":"Xahau foundations","group":"Understand","file":"xahau.md","summary":"Hooks, URITokens, transactions and validated ledgers."},
+  {"slug":"auctions","title":"Auctions & registration locks","group":"Understand","file":"auctions.md","summary":"Schedule short-name releases and claim auctioned names."},
   {"slug":"architecture","title":"Architecture","group":"Understand","file":"architecture.md","summary":"Ten handlers, one shared namespace and a small client stack."},
   {"slug":"security","title":"Security & trust","group":"Understand","file":"security.md","summary":"On-chain authority, treasury upgrades and verification boundaries."},
   {"slug":"quickstart","title":"SDK quickstart","group":"Integrate","file":"quickstart.md","summary":"Read a domain and connect a wallet signer."},

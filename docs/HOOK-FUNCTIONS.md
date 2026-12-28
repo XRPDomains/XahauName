@@ -1,6 +1,6 @@
 # Hook function reference
 
-Canonical source: [common helpers](../hook/src/common.h), [handler order](../hook/config/handlers.json). Wire/state semantics are in [SPEC](SPEC.md). Only hook and issuance cbak are runtime entry points; helpers inline into each production module. An unused compatibility helper does not imply a supported operation.
+Canonical source: [common helpers](../hook/src/common.h), [Mainnet deployment](../deployments/mainnet.json). Wire/state semantics are in [SPEC](SPEC.md). The transaction entry point is hook. Issuance, auction and admin also handle emitted-transaction callbacks; helpers inline into each production module. An unused compatibility helper does not imply a supported operation.
 
 ## Entry points and business operations
 
@@ -9,9 +9,9 @@ Canonical source: [common helpers](../hook/src/common.h), [handler order](../hoo
 | issuance | hook parses Payment and price/recipient; do_mint_shared reserves identity and emits mint; cbak correlates mint/offer/refund outcomes |
 | set-address | hook dispatches set/clear; do_address validates coin/hex, updates bounded index and checked state |
 | authorization | hook verifies root owner and native token owner for mutations; a later rollback undoes earlier address changes |
-| set-text | hook routes ordinary key/value; do_set_text maintains standard/custom descriptors and key-name slots |
-| clear-text | do_clear_text deletes value, descriptor and custom-name slot atomically |
-| control | do_set_primary preserves replacement/unset invariants; do_reset clears full profile while keeping ownership |
+| set-text | the Mainnet shared handler routes text writes and clears; do_set_text maintains standard/custom descriptors and key-name slots |
+| auction | Enforce per-length opening windows, record bids, finalize awards and process refunds |
+| control | do_set_primary preserves replacement/unset invariants; do_reset clears full profile while keeping ownership; treasury controls direct-registration length locks |
 | admin | do_set_pricing validates ten uint64 prices; do_tld writes explicit enable/tombstone; do_pause toggles issuance; do_set_uri_base validates base |
 | claim | hook handles native URITokenBuy; lifecycle_dispatch handles claim/transfer and strong opcode17 reconciliation through lifecycle_update; reject_domain_remit rejects bypass |
 | burn | Strong entry checks transaction Account against native URIToken Owner, including issuer submissions; lifecycle_dispatch/lifecycle_update journal and clean root, records and maps after a confirmed native owner burn |
@@ -126,3 +126,7 @@ This list includes compatibility helpers compiled only when reachable. Definitio
 ## Lifecycle recovery extension (testnet)
 
 `recovery_key` derives the domain journal key; `recovery_name_equal` compares bounded canonical identity; `lifecycle_update` validates/resumes the durable journal and commits cleanup before deleting it; `lifecycle_dispatch` gates weak native outcomes and strong Invoke17, and reads native Owner/Issuer/existence using slots. Fixed-size journal copies are explicitly unrolled; dynamic loops keep unchanged guard limits. The old compatibility claim helper is unused; supported settlement runs through lifecycle_update. Claim HookOn adds Invoke99; burn remains46.
+
+## Short-name auctions
+
+See [auction schedules and registration locks](site/auctions.md) for the Mainnet deployment, staged release procedure, deadline rules and SDK methods.

@@ -5,6 +5,9 @@ test('mainnet uses its own ten-slot preset and accepts a reviewed JSON override'
  const preset=resolveNetworkConfig({network:'mainnet'});
  assert.deepEqual(preset,MAINNET);assert.notEqual(preset.treasury,TESTNET.treasury);
  assert.equal(Object.keys(preset.hookHashes).length,10);
+ const manifest=require('../../../deployments/mainnet.json');
+ assert.deepEqual(preset,{wss:MAINNET.wss,...manifest});
+ assert.equal(new (require('../dist').XahauNameClient)(preset).auction.supportsFinalize,true);
  assert.throws(()=>resolveNetworkConfig({network:'mainnet',deployment:TESTNET}),/another network/);
  const deployment=JSON.parse(JSON.stringify(MAINNET));deployment.hookHashes.issuance='BB'.repeat(32);
  const updated=resolveNetworkConfig({network:'mainnet',deployment});

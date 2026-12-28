@@ -14,7 +14,7 @@ Domain authorization checks both root owner and native URIToken owner. Metadata,
 
 ## 2. Chain and transport
 
-Canonical order is `hook/config/handlers.json`: issuance, set-address, authorization, set-text, clear-text, control, admin, claim, burn, profile. Separate handlers satisfy the native size, instruction and 32-block budgets. Helpers inline within each artifact because the pinned cleaner removes internal functions.
+Mainnet execution order at ledger 28112365 is issuance, set-address, authorization, set-text, auction, control, admin, claim, burn and profile. The shared text handler implements both write and clear. Legacy deployments use a separate clear-text handler in the auction slot. Separate handlers satisfy the native size, instruction and 32-block budgets. Helpers inline within each artifact because the pinned cleaner removes internal functions.
 
 Requests use native HookParameters. JSON hex wraps parameter names and values; values described below are decoded bytes. Include `xn_v=02`, `op=<one byte>`. Issuance uses Payment to treasury; ordinary changes use Invoke to treasury. Bare payments pass through. Validated purchase success means mint queued, not recipient ownership.
 
@@ -54,7 +54,7 @@ Issuance reserves identity, writes reverse-name and pending data and emits one U
 
 Callbacks correlate emitted transaction ID with a stored stage hash. Callback reason is not an engine result: transaction/metadata slots provide outcome. Missing outcome stays unresolved. Repeated/unknown callbacks cannot promote ownership. Failed mint/offer queues a correlated refund; pending is cleared after confirmed refund success. A minted token remains reserved if settlement needs recovery. Failed refunds and zero-value administrative issuance failures need operator recovery; opcode 17 does not settle failed mint/refund or administrative issuance obligations.
 
-Only issuance may emit Payment0, Mint45 and CreateSellOffer48. Other handlers cannot emit. HookCanEmit uses active-low bits except SetHook22, which is active-high and disabled here. Deployment validates effective installed overrides, not just definitions.
+Issuance may emit Payment0, Mint45 and CreateSellOffer48. On auction-enabled Mainnet the auction handler can also emit refund payments. HookCanEmit uses active-low bits except SetHook22, which is active-high and disabled here. Deployment validates effective installed overrides, not just definitions.
 
 ## 4. Transfer, burn and reset
 
@@ -141,3 +141,7 @@ Before weak writes, lifecycle processing validates custom slots and persists a j
 A strong recovery Invoke is atomic under the native strong-hook transaction sandbox. Retry this Invoke after checking status; never replay the native purchase/burn merely to repair state. Repeated completed burn calls are no-ops only when identity, index and registration tracking are absent. A journal-free already-consistent live owner is not permissionlessly reset. Pre-journal historical corruption with missing identity/custom-slot evidence needs an operator snapshot; the new command cannot reconstruct unknown hashed keys.
 
 SDK and indexer quarantine journals and root/pending/refund/async contradictions. Indexer quarantine can clear only on a validated known-handler reconciliation receipt plus verified committed final state and cleanup. Return strings alone cannot establish completion. See [recovery evidence and remaining native gate](review/RECOVERY-AND-CLIENT-FIXES.md).
+
+## Short-name auctions
+
+See [auction schedules and registration locks](site/auctions.md) for the Mainnet deployment, staged release procedure, deadline rules and SDK methods.

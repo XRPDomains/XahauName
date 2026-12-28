@@ -10,12 +10,31 @@ export function physicalOrder(hashes:XahauNameConfig['hookHashes']):HookHandler[
     return order;
 }
 
+export const REGISTRATION_LOCK_ISSUANCE_HASH='C166C872BF4D69DEFDB4DAEF9239171F92E480537CF8688632AB71C5AF4CB53C';
 const maxDrops=100000000000000000n;
 const hex=(bytes:Buffer)=>bytes.toString('hex').toUpperCase();
 const key=(kind:number,suffix=Buffer.alloc(0))=>hex(sha512Half(Buffer.concat([Buffer.from('xnauc'),Buffer.from([kind]),suffix])));
+export const SCHEDULED_AUCTION_HASH='37CDFFF3F5AFDF65860408A57C77006A3D3F2DBFB998AD34D3A4B7BD3791478D';
+export interface AuctionWindow { opensAt:string; closesAt:string }
 export interface AuctionPolicy {
+    windows?:AuctionWindow[];
     lengthMask:number; opensAt:string; closesAt:string; openingDrops:string[]; incrementDrops:string;
     incrementBps:number; duration:number; extensionWindow:number; maxExtension:number;
+}
+export function encodeAuctionWindows(p:AuctionPolicy):Buffer|undefined {
+    if(!p.windows) return undefined;
+    if(p.windows.length!==4) throw new Error('Expected four auction windows');
+    const bytes=Buffer.alloc(32);
+    p.windows.forEach(({opensAt,closesAt},i)=>{
+        if(![opensAt,closesAt].every(v=>/^\d+$/.test(v) && BigInt(v)<=0xffffffffn))
+            throw new Error('Window times must fit unsigned 32-bit ledger seconds');
+        const start=BigInt(opensAt),end=BigInt(closesAt);
+        if((p.lengthMask & (1<<i)) && (start>=end || start<BigInt(p.opensAt) || end>BigInt(p.closesAt)))
+            throw new Error('Invalid window for '+(i+1)+'-character names');
+        bytes.writeUInt32BE(Number(start),8*i);
+        bytes.writeUInt32BE(Number(end),8*i+4);
+    });
+    return bytes;
 }
 export function encodeAuctionPolicy(p:AuctionPolicy){
     const b=Buffer.alloc(68);
@@ -49,18 +68,32 @@ export * from './auction-history';
 import {auctionBidPage,type AuctionHistoryCursor} from './auction-history';
 export class AuctionModule{
     constructor(private ctx:ClientContext,readonly supported:boolean,private hookHash?:string,private issuanceHash?:string){}
+    get supportsLengthSchedules(){return this.ctx.auctionSchedulesSupported===true || this.hookHash?.toUpperCase()===SCHEDULED_AUCTION_HASH;}
     get supportsFinalize(){
-        return this.hookHash?.toUpperCase()==='2795633B16C0F93424356A3BA676EA2807311674BDC64A1E4CB78302F0A56945'
-            && this.issuanceHash?.toUpperCase()==='22A88DC211EBC305B9494D4CE4DB052CB949C4A8AFB56C126E3BB1848A0600DD';
+        return (this.supportsLengthSchedules || this.hookHash?.toUpperCase()==='2795633B16C0F93424356A3BA676EA2807311674BDC64A1E4CB78302F0A56945')
+            && [REGISTRATION_LOCK_ISSUANCE_HASH,'22A88DC211EBC305B9494D4CE4DB052CB949C4A8AFB56C126E3BB1848A0600DD'].includes(this.issuanceHash?.toUpperCase()??'');
     }
     finalize(domain:string,id:string){
         if(!this.supportsFinalize)throw new Error('This deployment does not support winner finalize');
         return this.send(6,'auction winner mint authorized',this.fields(domain,id));
     }
-    bidHistory(cursor?:AuctionHistoryCursor){this.requireAuction();if(!this.hookHash)throw new Error("Missing auction Hook hash");return auctionBidPage(this.ctx,this.hookHash,cursor); }
+    bidHistory(cursor?:AuctionHistoryCursor){this.requireAuction();if(!this.hookHash)throw new Error("Missing auction Hook hash");return auctionBidPage(this.ctx,this.supportsLengthSchedules?[this.hookHash,'2795633B16C0F93424356A3BA676EA2807311674BDC64A1E4CB78302F0A56945']:this.hookHash,cursor); }
     private requireAuction(){if(!this.supported)throw new Error('This deployment has no auction Hook');}
     async policy(options?:ReadOptions){
-        this.requireAuction();const b=await this.ctx.readState(hex(sha512Half('_auction_config_v1')),options);return b?decodeAuctionPolicy(b):null;
+        this.requireAuction();
+        const pinned=this.supportsLengthSchedules?{...options,ledgerHash:options?.ledgerHash??await this.ctx.ledgerHash()}:options;
+        const b=await this.ctx.readState(hex(sha512Half('_auction_config_v1')),pinned);
+        if(!b)return null;
+        const policy=decodeAuctionPolicy(b);
+        if(this.supportsLengthSchedules){
+            const raw=await this.ctx.readState(hex(sha512Half('_auction_windows_v1')),pinned);
+            if(raw){
+                if(raw.length!==32)throw new Error('Invalid auction window state');
+                policy.windows=[0,1,2,3].map(i=>({opensAt:String(raw.readUInt32BE(i*8)),closesAt:String(raw.readUInt32BE(i*8+4))}));
+                encodeAuctionWindows(policy);
+            }
+        }
+        return policy;
     }
     async inspect(domain:string,options:ReadOptions={}){
         const {label,tld}=splitDomain(domain);
@@ -69,7 +102,7 @@ export class AuctionModule{
         const pinned={...options,ledgerHash:options.ledgerHash??await this.ctx.ledgerHash()};
         const [policy,raw]=await Promise.all([this.policy(pinned),this.ctx.readState(key(1,Buffer.from(label)),pinned)]);
         const round=raw?decodeRound(raw):null;
-        return {reserved:!!round||!!((policy?.lengthMask??0)&(1<<(label.length-1))),policy,round};
+        return {reserved:!!round||!!((policy?.lengthMask??0)&(1<<(label.length-1))),policy:policy?.windows && (policy.lengthMask&(1<<(label.length-1)))?{...policy,...policy.windows[label.length-1]}:policy,round};
     }
     async ledgerTime(ledgerHash:string){
         const result=await this.ctx.request({command:'ledger',ledger_hash:ledgerHash,transactions:false});
@@ -87,7 +120,11 @@ export class AuctionModule{
         const HookParameters=Object.entries({xn_auction:Buffer.from([op]),...fields}).map(([name,value])=>({HookParameter:{HookParameterName:hex(Buffer.from(name)),HookParameterValue:hex(value)}}));
         return this.ctx.submit({TransactionType:amount===undefined?'Invoke':'Payment',...(op===1?{}:{Destination:this.ctx.treasury}),...(amount===undefined?{}:{Amount:amount.toString()}),HookParameters},{handler:'auction',returns:[outcome],status:op===4||op===5||op===6?'pending':'applied'});
     }
-    configure(policy:AuctionPolicy){return this.send(1,'auction config set',{auction_config:encodeAuctionPolicy(policy)});}
+    configure(policy:AuctionPolicy){
+        const windows=encodeAuctionWindows(policy);
+        if(windows&&!this.supportsLengthSchedules)throw new Error('This deployment requires a shared auction window');
+        return this.send(1,'auction config set',{auction_config:encodeAuctionPolicy(policy),...(windows?{auction_windows:windows}:{})});
+    }
     private fields(domain:string,id?:string):Record<string,Buffer>{
         if(id!==undefined&&!/^[a-f0-9]{64}$/i.test(id))throw new Error('Invalid round ID');
         return {label:Buffer.from(auctionLabel(domain)),...(id?{round:Buffer.from(id,'hex')}:{})};

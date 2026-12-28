@@ -1,3 +1,4 @@
+import {SCHEDULED_AUCTION_HASH,REGISTRATION_LOCK_ISSUANCE_HASH} from './auction';
 import {AuctionModule, physicalOrder} from './auction';
 export * from './auction';
 export * from './auction-testnet';
@@ -92,7 +93,7 @@ export class XahauNameClient {
         this.client = new Client(cfg.wss, { maxFeeXAH: cfg.maxFeeXAH ?? '1', connectionTimeout: cfg.connectionTimeoutMs ?? 15000 });
         this.signer = cfg.signer ?? (cfg.wallet ? new WalletSigner(cfg.wallet, this.client) : null);
         const ctx: ClientContext = {
-            treasury: cfg.treasury, auctionSupported:!!cfg.hookHashes?.auction, signerAddress: () => this.signer?.address, readState: this.readState.bind(this), submit: this.submit.bind(this), submitNative: this.submitNative.bind(this), request: this.request.bind(this), ledgerHash: this.getLedgerHash.bind(this), ledgerObject: this.getLedgerObject.bind(this)
+            treasury: cfg.treasury, auctionSchedulesSupported:cfg.hookHashes?.auction?.toUpperCase()===SCHEDULED_AUCTION_HASH, registrationLocksSupported:cfg.hookHashes?.issuance?.toUpperCase()===REGISTRATION_LOCK_ISSUANCE_HASH && cfg.hookHashes.control?.toUpperCase()==='936ABF7EE71AD4388940544942D0D6A167B625120DFA6C2A7AA2E324CCE64EB3', auctionSupported:!!cfg.hookHashes?.auction, signerAddress: () => this.signer?.address, readState: this.readState.bind(this), submit: this.submit.bind(this), submitNative: this.submitNative.bind(this), request: this.request.bind(this), ledgerHash: this.getLedgerHash.bind(this), ledgerObject: this.getLedgerObject.bind(this)
         };
         this.context=ctx;
         this.auction=new AuctionModule(ctx,!!cfg.hookHashes?.auction,cfg.hookHashes?.auction,cfg.hookHashes?.issuance);
@@ -378,14 +379,15 @@ export class XahauNameClient {
             registrar.getRegistrationStatus(domain,opts),registrar.getPriceForDomain(domain,opts),
             controller.isTldEnabled(tld,opts),registrar.isPaused(opts),
         ]);
-        return{status,priceDrops,tldEnabled,issuancePaused,...(ctx.auctionSupported?{auctionReserved:(await new AuctionModule(ctx,true).inspect(domain,opts)).reserved}:{}),ledgerHash:opts.ledgerHash};
+        return{status,priceDrops,tldEnabled,issuancePaused,...(ctx.registrationLocksSupported?{lengthLocked:await registrar.isLengthLocked(label,tld,opts)}:{}),...(ctx.auctionSupported?{auctionReserved:(await new AuctionModule(ctx,true).inspect(domain,opts)).reserved}:{}),ledgerHash:opts.ledgerHash};
     }
     listIncomingDomains(address: string, options?: ReadOptions & {signal?:AbortSignal}) {
         return this.registrar.listIncomingDomains(address, options);
     }
     async isAvailable(domain: string) {
         const state=await this.registrar.getRegistrationStatus(domain);
-        return state.stage==='available' && !(await this.auction.inspect(domain,{ledgerHash:state.ledgerHash})).reserved;
+        const {label,tld}=splitDomain(domain);
+        return state.stage==='available' && !(await this.registrar.isLengthLocked(label,tld,{ledgerHash:state.ledgerHash})) && !(await this.auction.inspect(domain,{ledgerHash:state.ledgerHash})).reserved;
     }
 }
 export async function resolve(domain: string, cfg: XahauNameConfig): Promise<string | null> {

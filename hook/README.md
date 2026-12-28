@@ -11,9 +11,9 @@ The implementation is a chain of ten C handlers. Each handler has a WASM module 
 | issuance | Registration checks, identity reservation, mint/offer/refund emissions and callbacks | [issuance.c](src/handlers/issuance.c) |
 | set-address | Set/clear receiving addresses and update their index | [set-address.c](src/handlers/set-address.c) |
 | authorization | Verify root ownership and native token custody for mutations | [authorization.c](src/handlers/authorization.c) |
-| set-text | Standard, service and custom text values | [set-text.c](src/handlers/set-text.c) |
-| clear-text | Remove text values, descriptors and custom-key slots | [clear-text.c](src/handlers/clear-text.c) |
-| control | Primary selection and record reset | [control.c](src/handlers/control.c) |
+| set-text | Write and clear standard, service and custom text values | [shared text handler](toolchain/auction-release/text-shared.c) |
+| auction | Scheduled first bids, existing rounds, winner awards and refunds | [auction.c](src/handlers/auction.c) |
+| control | Primary selection, record reset and direct-registration length locks | [control.c](src/handlers/control.c) |
 | admin | Pricing, TLDs, registration pause and metadata URIBase | [admin.c](src/handlers/admin.c) |
 | claim | Claim/transfer finalization, reconciliation and Remit policy | [claim.c](src/handlers/claim.c) |
 | burn | Native burn cleanup | [burn.c](src/handlers/burn.c) |

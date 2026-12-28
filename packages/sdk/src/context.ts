@@ -3,6 +3,8 @@ import type { ReadOptions, SubmitOptions, TxResult, SignAndSubmitResult } from '
 export type RpcResult = Record<string, any>;
 export interface ClientContext {
     treasury: string;
+    registrationLocksSupported?:boolean;
+    auctionSchedulesSupported?:boolean;
     auctionSupported?:boolean;
     signerAddress(): string | undefined;
     readState(key: string, options?: ReadOptions): Promise<Buffer | null>;

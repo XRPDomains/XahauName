@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5
+
+- Update the Mainnet preset to ledger 28112365.
+- Support per-length auction schedules and treasury-controlled direct-registration locks for short .xah names.
+- Preserve bid history across the auction Hook upgrade.
+
 ## 0.4.4
 
 - Preserve the wallet error code, ledger result and transaction hash in diagnostics, including wrapped provider errors and malformed Hook receipts.

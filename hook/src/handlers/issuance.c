@@ -14,12 +14,24 @@ static int read_issuance_label(const char *field, int field_len, uint8_t *out,
     return count;
 }
 
+static void registration_lock_key(uint8_t *key)
+{
+    if (util_sha512h(key, 32, (uint32_t)"_registration_locks", sizeof("_registration_locks") - 1) != 32)
+        rollback(SBUF("registration lock key"), RC_STATE_ERR);
+}
+
 static void enforce_short_name_auction(const uint8_t *tld, int tlen, int llen)
 {
     if (llen > 4 || tlen != 3 || tld[0] != 'x' || tld[1] != 'a' || tld[2] != 'h')
         return;
 
     uint8_t key[32], config[XN_AUCTION_CONFIG_SIZE];
+    registration_lock_key(key);
+    uint8_t locks[1] = {0};
+    int64_t size = state(locks, 1, key, 32);
+    if (((size != 1) & (size != DOESNT_EXIST)) | (locks[0] > 15))
+        rollback(SBUF("bad registration locks"), RC_STATE_ERR);
+    if (locks[0] & (1U << (llen - 1))) rollback(SBUF("registration length locked"), RC_PAUSED);
     if (util_sha512h(key, sizeof(key), (uint32_t)XN_AUCTION_CONFIG_KEY,
             sizeof(XN_AUCTION_CONFIG_KEY) - 1) != sizeof(key))
         rollback(SBUF("auction config key"), RC_STATE_ERR);

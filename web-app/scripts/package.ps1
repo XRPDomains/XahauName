@@ -10,7 +10,7 @@ $repoRoot = [IO.Path]::GetDirectoryName($appRoot)
 $previousNetwork = $env:VITE_NETWORK
 $previousDeployment = $env:VITE_DEPLOYMENT_JSON
 if ($Network -eq 'mainnet') {
-    if (!$DeploymentFile) { $DeploymentFile = Join-Path $repoRoot 'admin/mainnet-client.json' }
+    if (!$DeploymentFile) { $DeploymentFile = Join-Path $repoRoot 'deployments/mainnet.json' }
     $DeploymentFile = (Resolve-Path -LiteralPath $DeploymentFile).Path
 } elseif ($DeploymentFile) {
     throw '-DeploymentFile is only used by the mainnet release.'

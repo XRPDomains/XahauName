@@ -37,7 +37,8 @@ function deploymentMarkdown(options:DocsOptions){
  // Public config is rendered as text, never as executable markup or Markdown syntax.
  const cell=(value:string)=>escapeHTML(value).replace(/\|/g,'&#124;').replace(/`/g,'&#96;').replace(/[\r\n]/g,' ');
  const explorer=`https://${network==='testnet'?'testnet.':''}xahauwin.com`;
- const hookRows=handlerOrder.flatMap((name,slot)=>{
+ const slots=handlerOrder.map(name=>name==='clear-text' && deployment.hookHashes.auction?'auction':name);
+ const hookRows=slots.flatMap((name,slot)=>{
   if(!Object.hasOwn(deployment.hookHashes,name))return [];
   const hash=deployment.hookHashes[name];
   const value=/^[a-f0-9]{64}$/i.test(hash)?`[${hash}](${explorer}/hook/${hash})`:cell(hash);

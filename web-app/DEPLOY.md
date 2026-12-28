@@ -19,7 +19,7 @@ For an FTP release, run from the repository root in PowerShell:
 | Testnet | `/xahauname/` | `web-app/release/testnet/` |
 | Mainnet | `/xah/` | `web-app/release/mainnet/` |
 
-Both release builds use relative asset paths. Upload the contents of each output to a separate directory of your choice, keeping `index.html`, `assets/` and `docs/` together. Open the directory URL with a trailing slash, or configure the server to redirect to it. Serve `.js` with a JavaScript MIME type and return HTTP 404 for missing assets. The mainnet command reads the verified public client deployment from `admin/mainnet-client.json` by default. Use `-DeploymentFile` to supply it from another location.
+Both release builds use relative asset paths. Upload the contents of each output to a separate directory of your choice, keeping `index.html`, `assets/` and `docs/` together. Open the directory URL with a trailing slash, or configure the server to redirect to it. Serve `.js` with a JavaScript MIME type and return HTTP 404 for missing assets. The mainnet command reads the verified public client deployment from `deployments/mainnet.json` by default. Use `-DeploymentFile` to supply it from another location.
 
 The XRPName integration mounts Mainnet at `/xah/` on `https://xrpdomains.xyz`. Application files use relative paths. The shared header, styles and logo load from `/shared/`, `/v3/` and `/logo/` at the origin root. Vite proxies these paths during local development and preview. Update the shared header in XRPName; XahauName loads it at runtime. After deployment, verify the header and home link, the wallet button in the subnav, and the **Xahau Mainnet** label.
 

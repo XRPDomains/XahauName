@@ -182,3 +182,7 @@ npm run lint --workspace @xahauname/sdk
 ```
 
 The [domain manager](https://github.com/XRPDomains/XahauName/blob/main/web-app/README.md) demonstrates browser integration with SDK source imports. [Package maintenance](https://github.com/XRPDomains/XahauName/blob/main/packages/sdk/PACKAGE.md) covers exports and distribution; [workspace maintenance](https://github.com/XRPDomains/XahauName/blob/main/docs/PACKAGES.md) covers versions and release commands.
+
+## Short-name auctions
+
+See [auction schedules and registration locks](../../docs/site/auctions.md) for the Mainnet deployment, staged release procedure, deadline rules and SDK methods.

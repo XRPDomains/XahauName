@@ -105,4 +105,21 @@ int64_t do_reset(const uint8_t *memo, int ml, const uint8_t *sender20)
 }
 #pragma clang attribute pop
 
-__attribute__((flatten)) int64_t hook(uint32_t ctx){_g(1,1);uint8_t sender[20];int operation=entry_operation(ctx,sender);const uint8_t*m=0;int ml=0;if(operation==3)return do_set_primary(m,ml,sender);if(operation==9)return do_reset(m,ml,sender);accept(SBUF("next"),0);}
+__attribute__((flatten)) int64_t hook(uint32_t ctx){
+    _g(1,1);
+    uint8_t sender[20];
+    int64_t type = otxn_type();
+    if (ctx == 0 && type == ttINVOKE) {
+        uint8_t mask[1], key[32];
+        int64_t size = otxn_param(mask, 1, (uint32_t)"xn_reg_locks", 12);
+        if (size != DOESNT_EXIST) {
+            if (otxn_field(sender, 20, sfAccount) != 20 || !is_owner_of_hook(sender))
+                rollback(SBUF("owner only"), RC_NOT_ADMIN);
+            if (size != 1 || mask[0] > 15) rollback(SBUF("bad registration locks"), RC_BAD_ADMIN_ARG);
+            if (util_sha512h(key, 32, (uint32_t)"_registration_locks", sizeof("_registration_locks")-1) != 32)
+                rollback(SBUF("registration lock key"), RC_STATE_ERR);
+            if (state_set(mask, 1, key, 32) != 1) rollback(SBUF("registration locks write"), RC_STATE_ERR);
+            accept(SBUF("registration locks set"), RC_OK);
+        }
+    }
+    int operation=entry_operation(ctx,sender);const uint8_t*m=0;int ml=0;if(operation==3)return do_set_primary(m,ml,sender);if(operation==9)return do_reset(m,ml,sender);accept(SBUF("next"),0);}

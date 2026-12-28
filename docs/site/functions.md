@@ -80,3 +80,7 @@ These excerpts are generated from exported interfaces in `packages/sdk/src/types
 {{sdk_types}}
 
 For direct integration without XahauName SDK, use [Hook & raw operations](hook.md). The [full protocol](../SPEC.md) defines permissions and wire bytes.
+
+## Short-name auctions
+
+See [auction schedules and registration locks](auctions.md) for the Mainnet deployment, staged release procedure, deadline rules and SDK methods.

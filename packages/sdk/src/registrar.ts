@@ -36,6 +36,27 @@ export class RegistrarModule {
         domainFields(label, tld);
         return this.getPrice(label.length,options);
     }
+    get supportsRegistrationLocks() { return this.ctx.registrationLocksSupported === true; }
+    async registrationLockMask(options?: ReadOptions) {
+        if (!this.supportsRegistrationLocks) return 0;
+        const state = await this.ctx.readState(sha512Half('_registration_locks').toString('hex').toUpperCase(), options);
+        if (!state) return 0;
+        if (state.length !== 1 || state[0] > 15) throw new XahauNameError('Invalid registration locks', 'BAD_STATE');
+        return state[0];
+    }
+    async isLengthLocked(label:string,tld:string, options?: ReadOptions) {
+        return tld.toLowerCase()==='xah' && label.length>=1 && label.length<=4 && !label.includes('.') &&
+            !!((await this.registrationLockMask(options)) & (1 << (label.length-1)));
+    }
+    setRegistrationLocks(mask:number) {
+        if (!this.supportsRegistrationLocks) throw new Error('Registration locks require the registration-lock Hook upgrade');
+        if (this.signer() !== this.ctx.treasury) throw new XahauNameError('Treasury owner required','NOT_ADMIN');
+        if (!Number.isInteger(mask) || mask<0 || mask>15) invalid('Invalid registration lock mask');
+        return this.ctx.submit({TransactionType:'Invoke',HookParameters:[{HookParameter:{
+            HookParameterName:Buffer.from('xn_reg_locks').toString('hex').toUpperCase(),
+            HookParameterValue:mask.toString(16).padStart(2,'0').toUpperCase()
+        }}]}, {handler:'control',returns:['registration locks set'],status:'applied'});
+    }
     async isPaused(options?: ReadOptions) {
         const buf = await this.ctx.readState(pausedKey(), options);
         return !!buf && buf[0] === 1;
@@ -77,6 +98,7 @@ export class RegistrarModule {
         const signer = this.signer(), fields = domainFields(args.label, args.tld);
         if (signer === this.ctx.treasury)
             throw new XahauNameError('Treasury must use register, not self Payment', 'INVALID_ARGUMENT');
+        if(await this.isLengthLocked(args.label,args.tld,{bypassCache:true})) throw new Error('Direct registration is locked for this name length');
         if(this.ctx.auctionSupported && (await new AuctionModule(this.ctx,true).inspect(joinDomain(args.label,args.tld))).reserved)
             throw new XahauNameError('Name reserved for auction','AUCTION_REQUIRED');
         const price = await this.getPrice(fields.label.length,{bypassCache:true});
@@ -106,6 +128,7 @@ export class RegistrarModule {
             throw new XahauNameError('Treasury owner required', 'NOT_ADMIN');
         if (!args.recipient)
             invalid('register requires an explicit recipient');
+        if(await this.isLengthLocked(args.label,args.tld,{bypassCache:true})) throw new Error('Direct registration is locked for this name length');
         if(this.ctx.auctionSupported && (await new AuctionModule(this.ctx,true).inspect(joinDomain(args.label,args.tld))).reserved)
             throw new XahauNameError('Name reserved for auction','AUCTION_REQUIRED');
         const recipient = recipientAddress(args.recipient), destination = recipientAddress(args.paymentDestination ?? recipient);

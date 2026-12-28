@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@xahauname/sdk": "0.4.4",
+    "@xahauname/sdk": "0.4.5",
     "@xrpl-wallet-kit/client": "0.3.7",
     "buffer": "6.0.3",
     "xahau": "4.2.0"

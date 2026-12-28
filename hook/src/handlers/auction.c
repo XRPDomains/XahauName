@@ -85,8 +85,14 @@ static int64_t auction_bid(void)
                 sizeof(XN_AUCTION_CONFIG_KEY) - 1) != 32)
             rollback(SBUF("auction config key"), RC_STATE_ERR);
         length = state(config, sizeof(config), key, 32);
+        uint8_t windows[32]={0};
+        int key_size=util_sha512h(key,32,(uint32_t)"_auction_windows_v1",sizeof("_auction_windows_v1")-1);
+        int64_t window_size=state(windows,32,key,32);
+        const uint8_t *row=windows+8*(llen-1);
+        uint64_t interval=xn_auction_read_u64(row);
+        int active=(window_size==DOESNT_EXIST) | ((window_size==32) & (now>=(interval>>32)) & (now<(uint32_t)interval));
         xn_auction_policy policy;
-        if (length != sizeof(config) ||
+        if (((key_size!=32) | !active) || length != sizeof(config) ||
             !xn_auction_decode_config(config, sizeof(config), &policy, &lengths) ||
             !(lengths & (1U << (llen - 1))) ||
             !xn_auction_open_session(&session, &balances, &policy, now, llen, amount, sender))
@@ -252,6 +258,23 @@ static int64_t set_auction_config(void)
         state_set(raw, sizeof(raw), key, sizeof(key)) != sizeof(raw))
         rollback(SBUF("auction config write failed"), RC_STATE_ERR);
 
+    uint8_t windows[32]={0};
+    if (util_sha512h(key,32,(uint32_t)"_auction_windows_v1",sizeof("_auction_windows_v1")-1)!=32)
+        rollback(SBUF("window key"),RC_STATE_ERR);
+    int64_t size=otxn_param(windows,32,(uint32_t)"auction_windows",15);
+    if (size==DOESNT_EXIST) {
+        if (state(windows,32,key,32)!=DOESNT_EXIST) rollback(SBUF("schedules required"),RC_BAD_ADMIN_ARG);
+    } else {
+        int valid=(size==32);
+#pragma clang loop unroll(disable)
+        for(int i=0;_g(0xA801,5),i<4;i++) {
+            uint64_t interval=xn_auction_read_u64(windows+8*i);
+            uint32_t start=interval>>32, end=(uint32_t)interval;
+            valid &= !(length_mask & (1U<<i)) | ((start<end) & (start>=policy.opens_at) & (end<=policy.closes_at));
+        }
+        if (!valid) rollback(SBUF("invalid schedules"),RC_BAD_ADMIN_ARG);
+        if (state_set(windows,32,key,32)!=32) rollback(SBUF("write schedules"),RC_STATE_ERR);
+    }
     accept(SBUF("auction config set"), RC_OK);
 }
 
