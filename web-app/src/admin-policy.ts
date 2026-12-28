@@ -9,29 +9,26 @@ const section=(id:string,title:string,intro:string,body:string)=>`<section id="$
 
 export const policyFields=`
 <div class="policy-group">
- <h3 class="policy-group-title">1 · Lengths &amp; opening prices</h3>
- <p class="field-note">Turn a length on to allow new rounds for it, and set the price the first bid must meet. Turn it off to stop new rounds for that length. Names of 5 or more characters are never auctioned.</p>
- <div class="length-table" role="group" aria-label="Opening price by length">
-  <div class="length-table-head" aria-hidden="true"><span>Length</span><span>Open for bids</span><span>Opening price</span></div>
-  ${[1,2,3,4].map(n=>`<div class="length-table-row" data-length="${n}"><span class="length-table-name">${n} char${n>1?'s':''}</span><label class="length-switch"><input type="checkbox" name="length" value="${n}"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">Open</span></label><span class="amount-shell"><input name="opening${n}" inputmode="decimal" autocomplete="off" required aria-label="${n}-character opening price"><span aria-hidden="true">XAH</span></span></div>`).join('')}
+ <h3 class="policy-group-title">Auction by name length</h3>
+ <p class="field-note">Turn a length on to run auctions for it — set when bidding opens and closes and the opening price the first bid must meet. Turn it off to stop new rounds; rounds already running keep their own deadline. Names of 5 or more characters are never auctioned.</p>
+ <div class="policy-items">
+  ${[1,2,3,4].map(n=>`<div class="policy-item" data-length="${n}">
+   <div class="policy-item-head"><span class="policy-item-name">${n} char${n>1?'s':''}</span><label class="length-switch"><input type="checkbox" name="length" value="${n}"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">Open</span></label></div>
+   <div class="policy-item-body">
+    <div class="policy-item-grid"><label class="sched-field">Opens<input type="datetime-local" name="start${n}"></label><label class="sched-field">Closes<input type="datetime-local" name="end${n}"></label><label>Opening price<span class="amount-shell"><input name="opening${n}" inputmode="decimal" autocomplete="off" aria-label="${n}-character opening price"><span aria-hidden="true">XAH</span></span></label></div>
+   </div>
+  </div>`).join('')}
  </div>
+ <input type="hidden" name="scheduled" id="policy-scheduled" value="1" disabled>
 </div>
-<fieldset id="length-windows" class="policy-group" hidden disabled>
- <h3 class="policy-group-title">2 · Schedule each open length</h3>
- <p class="field-note">Each open length runs on its own start and end time. The end time stops new rounds; rounds already running keep their own deadline. Turn a length on above to schedule it.</p>
- <div class="length-table" role="group" aria-label="Schedule by length">
-  <div class="length-table-head sched-head" aria-hidden="true"><span>Length</span><span>Opens</span><span>Closes</span></div>
-  ${[1,2,3,4].map(n=>`<div class="length-table-row sched-row" data-length="${n}"><span class="length-table-name">${n} char${n>1?'s':''}</span><input type="datetime-local" name="start${n}" aria-label="${n}-character opens"><input type="datetime-local" name="end${n}" aria-label="${n}-character closes"></div>`).join('')}
- </div>
- <input type="hidden" name="scheduled" value="1">
-</fieldset>
-<fieldset id="shared-window" class="policy-group">
- <h3 class="policy-group-title">2 · Campaign window</h3>
- <p class="field-note">This deployment runs one shared window for every open length. Rounds already running keep the terms they opened with.</p>
+<fieldset id="shared-window" class="policy-group" hidden disabled>
+ <h3 class="policy-group-title">Campaign window</h3>
+ <p class="field-note">This deployment runs one shared window for every open length.</p>
  <div class="admin-grid two"><label>Opens<input name="opensAt" type="datetime-local" required></label><label>Closes<input name="closesAt" type="datetime-local" required></label></div>
 </fieldset>
 <div class="policy-group">
- <h3 class="policy-group-title">3 · Bidding rules</h3>
+ <h3 class="policy-group-title">Bidding rules</h3>
+ <p class="field-note">These apply to every open length.</p>
  <div class="admin-grid two">${xahField('increment','Minimum raise')}<label>Or percentage raise<span class="amount-shell"><input name="incrementPct" inputmode="decimal" autocomplete="off" required><span aria-hidden="true">%</span></span><small>Whichever is larger applies.</small></label></div>
  <div class="admin-grid three">${minutesField('duration','Round length')}${minutesField('extensionWindow','Extension window')}${minutesField('maxExtension','Maximum extension')}</div>
 </div>
@@ -89,7 +86,7 @@ export function readDraft(data:FormData):AuctionPolicy{
     lengthMask,...(windows?{windows}:{}),
     opensAt:enabled?String(enabled.length?Math.min(...enabled.map(w=>Number(w.opensAt))):0):fromLocalInput(v('opensAt'),'campaign opens'),
     closesAt:enabled?String(enabled.length?Math.max(...enabled.map(w=>Number(w.closesAt))):1):fromLocalInput(v('closesAt'),'campaign closes'),
-    openingDrops:[1,2,3,4].map(n=>String(requireXah(v('opening'+n),`the ${n}-character opening price`))),
+    openingDrops:[1,2,3,4].map(n=>(lengthMask&(1<<(n-1)))?String(requireXah(v('opening'+n),`the ${n}-character opening price`)):'0'),
     incrementDrops:String(requireXah(v('increment'),'the minimum raise')),
     incrementBps:Math.round(requireNumber(v('incrementPct'),'percentage raise (0–100)',100)*100),
     duration:Math.round(requireNumber(v('duration'),'round length')*60),

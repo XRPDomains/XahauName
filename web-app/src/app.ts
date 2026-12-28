@@ -907,9 +907,10 @@ async function loadAuctionTerms(){
 const registryLabel=CHAIN.label+' · '+DEPLOYMENT.treasury;
 el('registry-account').textContent=registryLabel;
 const policyForm=el<HTMLFormElement>('auction-settings'),pricingForm=el<HTMLFormElement>('admin-pricing'),revenueForm=el<HTMLFormElement>('admin-revenue'),referralForm=el<HTMLFormElement>('admin-referral');
-for(const [id,enabled] of [['length-windows',reader.auction.supportsLengthSchedules],['shared-window',!reader.auction.supportsLengthSchedules]] as const){
- const fields=el<HTMLFieldSetElement>(id);fields.disabled=!enabled;fields.hidden=!enabled;
-}
+{const perLengthSchedule=reader.auction.supportsLengthSchedules;
+ el<HTMLInputElement>('policy-scheduled').disabled=!perLengthSchedule;
+ const sw=el<HTMLFieldSetElement>('shared-window');sw.disabled=sw.hidden=perLengthSchedule;
+ policyForm.classList.toggle('no-length-schedule',!perLengthSchedule);}
 el('admin-auction-section').hidden=!reader.auction.supported;
 document.querySelector<HTMLElement>('.admin-nav a[href="#admin-auction-section"]')!.hidden=!reader.auction.supported;
 document.querySelectorAll<HTMLAnchorElement>('.admin-nav a').forEach(link=>{
@@ -929,10 +930,12 @@ lockForm.addEventListener('input',()=>{editingLocks=true;});
 const edited={policy:false,pricing:false,revenue:false,referral:false};
 policyForm.addEventListener('input',()=>{edited.policy=true;updatePolicyPreview();});
 function syncPolicyLengths(){
+ const perLength=reader.auction.supportsLengthSchedules;
  for(const n of [1,2,3,4]){
   const on=!!policyForm.querySelector<HTMLInputElement>(`input[name="length"][value="${n}"]`)?.checked;
-  policyForm.querySelectorAll<HTMLInputElement>(`[name="start${n}"],[name="end${n}"]`).forEach(i=>{i.disabled=!on;});
-  policyForm.querySelectorAll<HTMLElement>(`.sched-row[data-length="${n}"]`).forEach(r=>r.classList.toggle('is-off',!on));
+  policyForm.querySelectorAll<HTMLElement>(`.policy-item[data-length="${n}"]`).forEach(c=>c.classList.toggle('is-open',on));
+  policyForm.querySelectorAll<HTMLInputElement>(`[name="start${n}"],[name="end${n}"]`).forEach(i=>{i.disabled=!(on&&perLength);});
+  policyForm.querySelectorAll<HTMLInputElement>(`[name="opening${n}"]`).forEach(i=>{i.disabled=!on;i.required=on;});
  }
 }
 policyForm.addEventListener('change',syncPolicyLengths);
