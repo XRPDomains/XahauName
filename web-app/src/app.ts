@@ -941,6 +941,9 @@ function syncPolicyLengths(){
 policyForm.addEventListener('change',syncPolicyLengths);
 const OPENING_CURVE:Record<number,number>={1:80,2:40,3:20,4:10};
 function suggestOpening(n:number){const p=parseFloat(pricingForm.querySelector<HTMLInputElement>(`[name="p${n-1}"]`)?.value??'');return Number.isFinite(p)&&p>0?String(p):String(OPENING_CURVE[n]);}
+const BIDDING_DEFAULTS:Record<string,string>={increment:'1',incrementPct:'5',duration:'1440',extensionWindow:'10',maxExtension:'60'};
+function seedBiddingDefaults(){for(const [name,val] of Object.entries(BIDDING_DEFAULTS)){const i=policyForm.querySelector<HTMLInputElement>(`[name="${name}"]`);if(!i)continue;i.placeholder=val;if(!i.value)i.value=val;}}
+seedBiddingDefaults();
 policyForm.querySelectorAll<HTMLInputElement>('input[name="length"]').forEach(cb=>cb.addEventListener('change',()=>{if(!cb.checked)return;const i=policyForm.querySelector<HTMLInputElement>(`[name="opening${cb.value}"]`);if(i&&!i.value){i.value=suggestOpening(Number(cb.value));policyForm.dispatchEvent(new Event('input',{bubbles:true}));}}));
 pricingForm.addEventListener('input',()=>{edited.pricing=true;});
 revenueForm.addEventListener('input',()=>{edited.revenue=true;});
