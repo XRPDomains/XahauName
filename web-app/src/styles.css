@@ -1021,7 +1021,7 @@ label .amount-shell input{margin:0}
 @media (max-width:480px){.featured-grid{grid-template-columns:1fr}}
 .live-list-section{display:flex;flex-direction:column}
 .live-list-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12px}
-.live-list-head h3{font-size:var(--fs-md);font-weight:600;color:var(--ink-soft);display:flex;align-items:center;gap:8px}
+.live-list-head h3{font-size:var(--fs-sm);font-weight:600;color:var(--ink-soft);display:flex;align-items:center;gap:8px}
 .list-filter{position:relative;display:flex;align-items:center}
 .list-filter>span{position:absolute;left:12px;color:var(--muted);font-size:var(--fs-sm);pointer-events:none}
 #live-filter{min-height:38px;padding:8px 12px 8px 32px;min-width:min(220px,52vw);border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-xs)}
