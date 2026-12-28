@@ -12,7 +12,7 @@ try {
   for (const file of fs.readdirSync('/src')) {
     if(file.endsWith('.h') || file === `${name}.c`) files[file] = fs.readFileSync(path.join('/src',file),'utf8');
   }
-  const result = await compile({ files, entry: `${name}.c`, opt: '-O2' });
+  const result = await compile({ files, entry: `${name}.c`, opt: process.env.XAHAUNAME_HANDLER === 'admin' ? '-Os' : '-O2' });
   const { wasm, ...metadata } = result;
   if (!WebAssembly.validate(wasm)) throw new Error('Cleaned WASM failed native validation');
   const log = result.logs.join('\n') + '\n';
