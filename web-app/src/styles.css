@@ -1029,7 +1029,7 @@ label .amount-shell input{margin:0}
 .auction-list{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--surface)}
 .auction-list:empty{display:none}
 .auction-list .directory-empty{padding:16px}
-.auction-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(86px,.9fr) minmax(74px,auto) 56px auto;align-items:center;gap:16px;padding:12px 16px;border-top:1px solid var(--glass-border);color:var(--ink);transition:background .15s var(--ease)}
+.auction-row{display:grid;grid-template-columns:minmax(0,1fr) 140px 104px 56px 84px;align-items:center;gap:20px;padding:12px 20px;border-top:1px solid var(--glass-border);color:var(--ink);transition:background .15s var(--ease)}
 .auction-row:first-child{border-top:0}
 .auction-row:hover{background:rgba(255,255,255,.025);color:var(--ink)}
 .auction-row.is-selected{background:var(--tint)}
@@ -1037,16 +1037,17 @@ label .amount-shell input{margin:0}
 .auction-row .row-name{font-size:var(--fs-md);font-weight:600;color:var(--ink);letter-spacing:-.01em;overflow-wrap:anywhere}
 .auction-row .row-name span{color:var(--muted);font-weight:500}
 .auction-row .row-name .you-tag{margin-left:8px;font-size:.66rem;padding:1px 8px}
-.row-bid{font-weight:700;font-size:var(--fs-md);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.row-clock{font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--accent-soft);font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.row-bid{font-weight:700;font-size:var(--fs-md);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;justify-self:end;text-align:right}
+.row-clock{font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--accent-soft);font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap;justify-self:end}
 .live-row.is-ending .row-clock{color:var(--warning)}
-.row-bids{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.row-cta{min-height:32px;padding:4px 16px;font-size:var(--fs-xs);position:relative;z-index:1}
+.row-bids{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;justify-self:end;text-align:right}
+.row-cta{min-height:32px;padding:4px 16px;font-size:var(--fs-xs);position:relative;z-index:1;justify-self:end;width:84px;justify-content:center}
 .list-foot{display:flex;justify-content:center;margin-top:12px}
 .list-foot .subtle[hidden]{display:none}
 .ended-block{margin-top:4px}
 .ended-block h3{font-size:var(--fs-md);font-weight:600;color:var(--ink-soft);margin-bottom:12px}
-.ended-row .row-detail{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ended-row .row-detail{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;justify-self:end;text-align:right}
+.ended-row .auction-badge{justify-self:end}
 .ended-row .row-chevron{color:var(--muted);font-size:var(--fs-lg);justify-self:end}
 @media (max-width:560px){
  .auction-row.live-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name cta" "meta cta";gap:4px 12px;padding:12px 16px}
@@ -1113,7 +1114,7 @@ label .amount-shell input{margin:0}
 .ended-block{margin-top:8px}
 .ended-block h3{font-size:var(--fs-sm);font-weight:600;color:var(--ink-soft);margin-bottom:12px}
 #recent-rounds{display:block;border-radius:var(--radius-lg);border:1px solid var(--rule);background:var(--surface);overflow:hidden}
-.ended-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(90px,auto) 64px 16px;align-items:center;gap:16px;padding:16px 20px;color:var(--ink);border-top:1px solid var(--glass-border);transition:background .15s var(--ease)}
+.ended-row{display:grid;grid-template-columns:minmax(0,1fr) 160px 210px 56px 16px;align-items:center;gap:20px;padding:16px 20px;color:var(--ink);border-top:1px solid var(--glass-border);transition:background .15s var(--ease)}
 .ended-row:first-child{border-top:0}
 .ended-row:hover{background:rgba(255,255,255,.025);color:var(--ink)}
 .ended-row.is-selected{background:var(--tint)}
