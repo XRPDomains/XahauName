@@ -7,11 +7,25 @@ const xahField=(name:string,label:string,hint='')=>`<label>${label}<span class="
 const minutesField=(name:string,label:string)=>`<label>${label}<span class="amount-shell"><input name="${name}" inputmode="decimal" autocomplete="off" required><span aria-hidden="true">min</span></span></label>`;
 const section=(id:string,title:string,intro:string,body:string)=>`<section id="${id}" class="workspace admin-section" aria-labelledby="${id}-heading"><div class="section-heading"><div><h2 id="${id}-heading">${title}</h2><p class="muted">${intro}</p></div></div>${body}</section>`;
 
-export const policyFields=`<fieldset class="length-picker"><legend>Lengths open for new rounds</legend>${[1,2,3,4].map(n=>`<label class="check-chip"><input type="checkbox" name="length" value="${n}"><span>${n} char${n>1?'s':''}</span></label>`).join('')}<small>Clear all to stop new rounds. Running rounds keep their terms.</small></fieldset>
-<div class="admin-grid two"><label>Campaign opens<input name="opensAt" type="datetime-local" required></label><label>Campaign closes<input name="closesAt" type="datetime-local" required></label></div>
-<div class="admin-grid four">${[1,2,3,4].map(n=>xahField('opening'+n,`Opening · ${n} char${n>1?'s':''}`)).join('')}</div>
-<div class="admin-grid two">${xahField('increment','Minimum raise')}<label>Or percentage raise<span class="amount-shell"><input name="incrementPct" inputmode="decimal" autocomplete="off" required><span aria-hidden="true">%</span></span><small>Whichever is larger applies.</small></label></div>
-<div class="admin-grid three">${minutesField('duration','Round length')}${minutesField('extensionWindow','Extension window')}${minutesField('maxExtension','Maximum extension')}</div>
+export const policyFields=`
+<div class="policy-group">
+ <h3 class="policy-group-title">Campaign window</h3>
+ <p class="field-note">One window applies to every length below — the hook runs a single campaign, not a separate schedule per length. Rounds already running keep the terms they opened with.</p>
+ <div class="admin-grid two"><label>Opens<input name="opensAt" type="datetime-local" required></label><label>Closes<input name="closesAt" type="datetime-local" required></label></div>
+</div>
+<div class="policy-group">
+ <h3 class="policy-group-title">Lengths &amp; opening prices</h3>
+ <p class="field-note">Turn a length on to allow new rounds for it, and set the price the first bid must meet. Turn it off to stop new rounds for that length.</p>
+ <div class="length-table" role="group" aria-label="Opening price by length">
+  <div class="length-table-head" aria-hidden="true"><span>Length</span><span>Open for bids</span><span>Opening price</span></div>
+  ${[1,2,3,4].map(n=>`<div class="length-table-row"><span class="length-table-name">${n} char${n>1?'s':''}</span><label class="length-switch"><input type="checkbox" name="length" value="${n}"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">Open</span></label><span class="amount-shell"><input name="opening${n}" inputmode="decimal" autocomplete="off" required aria-label="${n}-character opening price"><span aria-hidden="true">XAH</span></span></div>`).join('')}
+ </div>
+</div>
+<div class="policy-group">
+ <h3 class="policy-group-title">Bidding rules</h3>
+ <div class="admin-grid two">${xahField('increment','Minimum raise')}<label>Or percentage raise<span class="amount-shell"><input name="incrementPct" inputmode="decimal" autocomplete="off" required><span aria-hidden="true">%</span></span><small>Whichever is larger applies.</small></label></div>
+ <div class="admin-grid three">${minutesField('duration','Round length')}${minutesField('extensionWindow','Extension window')}${minutesField('maxExtension','Maximum extension')}</div>
+</div>
 <p id="auction-policy-preview" class="policy-preview" aria-live="polite"></p>`;
 
 export const adminMarkup=`
@@ -24,7 +38,7 @@ export const adminMarkup=`
  </section>
  <div id="admin-panel" class="admin-panel" hidden>
   <nav class="record-nav admin-nav" aria-label="Admin sections"><a href="#admin-registration">Registration</a><a href="#admin-pricing-section">Pricing</a><a href="#admin-revenue-section">Revenue</a><a href="#admin-tld-section">TLDs</a><a href="#admin-auction-section">Auctions</a><a href="#admin-tools">Tools</a></nav>
-  ${section('admin-registration','Registration','Pause stops new registrations. Existing names are unaffected.',`<div class="admin-toggle"><p id="admin-registration-state" class="admin-state">—</p><button id="admin-pause" type="button" class="subtle">Pause registration</button></div>`)}
+  ${section('admin-registration','Registration','Pause stops new registrations. Existing names are unaffected.',`<div class="admin-toggle"><p id="admin-registration-state" class="admin-state">—</p><button id="admin-pause" type="button" class="subtle">Pause registration</button></div><form id="registration-locks"><fieldset class="length-picker"><legend>Lock direct registration for .xah names</legend><label class="check-chip"><input type="checkbox" name="length" value="1"><span>1 char</span></label><label class="check-chip"><input type="checkbox" name="length" value="2"><span>2 chars</span></label><label class="check-chip"><input type="checkbox" name="length" value="3"><span>3 chars</span></label><label class="check-chip"><input type="checkbox" name="length" value="4"><span>4 chars</span></label><small>Checked lengths are held back from direct registration. Auction eligibility is configured separately. Names with 5 or more characters follow normal registration rules.</small></fieldset><button class="primary">Review registration locks</button><small id="lock-support"></small></form>`)}
   ${section('admin-pricing-section','Pricing','Price per name, by label length.',`<form id="admin-pricing"><div class="admin-grid price-grid">${PRICE_TIERS.map((tier,i)=>xahField('p'+i,`${tier} char${tier==='1'?'':'s'}`)).join('')}</div><div class="button-row"><button class="primary">Review pricing</button></div></form>`)}
   ${section('admin-revenue-section','Revenue & referrals','Where payments go, and what referrers earn.',`<form id="admin-revenue"><label>Revenue destination<input name="destination" placeholder="r… (leave empty to keep revenue in the treasury)" autocomplete="off" spellcheck="false"></label><div class="button-row"><button class="primary">Review destination</button></div></form>
    <form id="admin-referral" class="admin-subform"><div class="admin-grid two"><label>Referral rate<span class="amount-shell"><input name="rate" inputmode="decimal" autocomplete="off" required><span aria-hidden="true">%</span></span><small>Share of each registration price paid to the referrer.</small></label>${xahField('budget','Referral budget','Total available for referral payouts.')}</div><div class="button-row"><button class="primary">Review referrals</button></div></form>`)}
@@ -98,7 +112,7 @@ export const priceTierLabels=PRICE_TIERS.map(t=>t+' char'+(t==='1'?'':'s'));
 
 /* ---------- overview ---------- */
 export interface RegistrySettings{
-  ledger:string;now:bigint|null;paused:boolean;pricing:PriceTable|null;revenue:string|null;uriBase:string|null;
+  lockMask?:number;ledger:string;now:bigint|null;paused:boolean;pricing:PriceTable|null;revenue:string|null;uriBase:string|null;
   referralBps:number;referralBudget:bigint;auction:AuctionPolicy|null|'Unsupported';tlds:{tld:string;enabled:boolean}[];
 }
 const tile=(label:string,value:string,detail='',tone='')=>`<div class="status-tile"${tone?` data-tone="${tone}"`:''}><span>${label}</span><strong>${value}</strong>${detail?`<small>${detail}</small>`:''}</div>`;

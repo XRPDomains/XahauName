@@ -908,6 +908,32 @@ label .amount-shell input{margin:0}
 .admin-grid:first-child{margin-top:0}
 .admin-grid.two{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .admin-grid.three{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.admin-grid.four{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.policy-group{margin-top:24px}
+.policy-group:first-child{margin-top:0}
+.policy-group-title{font-size:var(--fs-md);font-weight:600;letter-spacing:-.01em;margin-bottom:4px}
+.field-note{font-size:var(--fs-sm);color:var(--muted);margin:0 0 16px;max-width:64ch;text-wrap:pretty}
+.length-table{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--surface)}
+.length-table-head,.length-table-row{display:grid;grid-template-columns:minmax(72px,110px) minmax(96px,130px) minmax(150px,1fr);gap:16px;align-items:center;padding:12px 16px}
+.length-table-head{font-size:var(--fs-2xs);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:var(--surface-2)}
+.length-table-row{border-top:1px solid var(--glass-border)}
+.length-table-name{font-weight:600;color:var(--ink)}
+.length-table-row .amount-shell{margin:0}
+.length-switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--fs-sm);color:var(--muted);user-select:none}
+.length-switch input{position:absolute;opacity:0;width:0;height:0}
+.switch-track{position:relative;flex-shrink:0;width:38px;height:22px;border-radius:999px;background:var(--surface-2);border:1px solid var(--rule-2);transition:background .15s var(--ease),border-color .15s var(--ease)}
+.switch-track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:transform .15s var(--ease),background .15s var(--ease)}
+.length-switch input:checked+.switch-track{background:var(--accent);border-color:var(--accent)}
+.length-switch input:checked+.switch-track::after{transform:translateX(16px);background:#fff}
+.length-switch input:focus-visible+.switch-track{box-shadow:0 0 0 3px rgba(37,170,225,.3)}
+.length-switch input:checked~.switch-text{color:var(--ink-soft)}
+@media (max-width:560px){
+ .length-table-head{display:none}
+ .length-table-row{grid-template-columns:1fr auto;grid-template-areas:"name switch" "price price";gap:12px}
+ .length-table-name{grid-area:name}
+ .length-switch{grid-area:switch;justify-self:end}
+ .length-table-row .amount-shell{grid-area:price}
+}
 .admin-grid.four,.admin-grid.price-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .admin-grid label small,.admin-tool small,.length-picker small{display:block;margin-top:8px;font-size:var(--fs-xs);font-weight:500;color:var(--muted)}
 .admin-section form>label{display:block}

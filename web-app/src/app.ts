@@ -49,7 +49,7 @@ reconnectButton.type = 'button';reconnectButton.className = 'subtle';reconnectBu
 el('connection-status').after(reconnectButton);
 function connectionUnavailable(){el('connection-status').textContent=`${CHAIN.label} · Disconnected`;reconnectButton.hidden=false;}
 reader.rawClient.on('disconnected',connectionUnavailable);
-let writer: XahauNameClient | null = null, selected = '', profile: FullProfile | null = null, busy = false, checked: {name:string;status:RegistrationStatus;price:bigint;enabled:boolean;paused:boolean;refund?:RefundStatus|'unavailable'}|null = null, epoch=0,currentAction='';
+let writer: XahauNameClient | null = null, selected = '', profile: FullProfile | null = null, busy = false, checked: {name:string;status:RegistrationStatus;price:bigint;enabled:boolean;lengthLocked?:boolean;paused:boolean;refund?:RefundStatus|'unavailable'}|null = null, epoch=0,currentAction='';
 const touchedProfileFields=new Set<string>();
 function showTransferRecipient(recipient:TransferRecipient){const result=el('transfer-recipient-result');result.replaceChildren();const label=document.createElement('strong'),address=document.createElement('code');label.textContent=recipient.domain?'Current owner':'Recipient wallet';address.textContent=recipient.address;result.append(label,address);result.hidden=false;}
 const recipientPreview=createTransferRecipientPreview(domain=>reader.read.getOwner({name:domain,bypassCache:true}),state=>{
@@ -408,7 +408,7 @@ async function checkName(name:string,feedback=false){
  }
  try{if(registrationInput.name()!==name)return;}catch{return;}
  completedRegistration=null;
- checked={name,status:quote.status,price:quote.priceDrops,enabled:quote.tldEnabled,paused:quote.issuancePaused};checkout=checkoutFromLedger(quote.status,hintFor(name));
+ checked={name,status:quote.status,price:quote.priceDrops,lengthLocked:quote.lengthLocked,enabled:quote.tldEnabled&&!quote.lengthLocked,paused:quote.issuancePaused};checkout=checkoutFromLedger(quote.status,hintFor(name));
  if(previous)notice('Previous attempt cleared. Check your wallet before buying again.','info');
  else if(checkout&&(feedback||['uncertain','attention'].includes(checkout.phase)))notice(checkout.message,['uncertain','attention'].includes(checkout.phase)?'warning':'info');
  renderRegistration();
@@ -443,7 +443,7 @@ function renderRegistration(){
  const hint=hintFor(name),actions=checkoutActions(status,checkout,hint,account,enabled&&!paused),canBuy=actions.buy,canClaim=actions.claim,canContinue=actions.continue;
  const needWallet=!writer&&(status.stage==='awaitingClaim'||status.stage==='pending');
  const working=!!checkout&&['payment-approval','payment-confirming','minting','claim-approval','claim-confirming','primary-approval','primary-confirming'].includes(checkout.phase);
- const labels={available:paused?'Registration paused':enabled?'Available':'Registration disabled',pending:'Creating your name',awaitingClaim:'Ready to accept',claimed:account===status.owner?'Your name is ready':'Already owned',refundPending:'Refund needs checking',recoveryRequired:'Recovery required'};
+ const labels={available:paused?'Registration paused':checked.lengthLocked?'Direct registration locked for this length':enabled?'Available':'Registration disabled',pending:'Creating your name',awaitingClaim:'Ready to accept',claimed:account===status.owner?'Your name is ready':'Already owned',refundPending:'Refund needs checking',recoveryRequired:'Recovery required'};
  let primary=needWallet?'<button id="registration-connect" class="primary">Connect wallet</button>':canBuy?'<button id="buy-name" class="primary">Buy name</button>':canClaim?'<button id="claim-name" class="primary">Accept name</button>':canContinue?'<button id="continue-name" class="primary">Continue registration</button>':status.stage==='awaitingClaim'?'<button id="claim-in-my-names" class="primary">Open My names</button>':status.stage==='claimed'?'<button id="open-name" class="primary">Manage name</button>':'';
 
  el('search-result').innerHTML=`<div class="registration-summary"><div><strong>${esc(name)}</strong><span class="availability-label" data-stage="${status.stage}">${labels[status.stage]}</span></div>${status.stage==='available'&&!hint?`<b>${esc(amount(price))}</b>`:''}</div>${checkout?registrationProgress(checkout,explorer,hint?.setPrimary===true||(canBuy&&registrationSetPrimary)):canBuy?`<p class="registration-consent">${registrationSetPrimary?3:2} wallet approvals · Network fees apply</p>`:''}${status.recipient&&status.recipient!==account&&status.stage!=='claimed'?`<p class="registration-recipient">Recipient: <span class="mono">${esc(short(status.recipient))}</span>${writer?' · Switch to this wallet to accept.':''}</p>`:''}${canBuy?`<label class="registration-primary-option"><input id="registration-set-primary" type="checkbox" ${registrationSetPrimary?'checked':''} ${busy?'disabled':''}><span><strong>Set as my primary name</strong></span></label>`:''}${status.stage==='refundPending'&&checked.refund?registrationRefund(checked.refund,explorer,amount,status.refundTxHash):''}${working?'':`<div class="registration-actions">${(hint||checkout)?`<button id="refresh-name" class="subtle" ${busy?'disabled':''}>Check status</button>`:''}${status.stage==='refundPending'?`<button id="check-refund" type="button" class="primary" ${busy?'disabled':''}>Check refund</button>`:''}${primary}</div>`}`;
@@ -542,10 +542,10 @@ async function buyCheckedName(name:string,setPrimary=false){
  const c=writeClient(),account=c.signerAddress!;if(checked?.name!==name||!checkoutActions(checked.status,checkout,hintFor(name),account,checked.enabled&&!checked.paused).buy)throw new Error('Check the previous purchase status before paying again.');
  const quote=await reader.read.getQuote({name,bypassCache:true});ensureRegistrationWallet(c,account);
  if(quote.status.stage==='available'&&quote.auctionReserved){await checkName(name);return;}
- if(quote.status.stage!=='available'||!quote.tldEnabled||quote.issuancePaused||quote.priceDrops!==checked?.price){
-  checked={name,status:quote.status,price:quote.priceDrops,enabled:quote.tldEnabled,paused:quote.issuancePaused};
+ if(quote.status.stage!=='available'||quote.lengthLocked||!quote.tldEnabled||quote.issuancePaused||quote.priceDrops!==checked?.price){
+  checked={name,status:quote.status,price:quote.priceDrops,lengthLocked:quote.lengthLocked,enabled:quote.tldEnabled&&!quote.lengthLocked,paused:quote.issuancePaused};
   checkout=checkoutFromLedger(quote.status,hintFor(name));renderRegistration();
-  notice(quote.issuancePaused?'New registrations are temporarily paused.':!quote.tldEnabled?'Registration is disabled for this name ending.':quote.status.stage!=='available'?'This name is no longer available to buy. Check the updated status below.':'The price changed. Review the new price before approving payment.','warning');return;
+  notice(quote.lengthLocked?'Direct registration is locked for this name length.':quote.issuancePaused?'New registrations are temporarily paused.':!quote.tldEnabled?'Registration is disabled for this name ending.':quote.status.stage!=='available'?'This name is no longer available to buy. Check the updated status below.':'The price changed. Review the new price before approving payment.','warning');return;
  }
  try{
   const bal=await reader.getAccountBalance(account);
@@ -909,7 +909,20 @@ el('registry-account').textContent=registryLabel;
 const policyForm=el<HTMLFormElement>('auction-settings'),pricingForm=el<HTMLFormElement>('admin-pricing'),revenueForm=el<HTMLFormElement>('admin-revenue'),referralForm=el<HTMLFormElement>('admin-referral');
 el('admin-auction-section').hidden=!reader.auction.supported;
 document.querySelector<HTMLElement>('.admin-nav a[href="#admin-auction-section"]')!.hidden=!reader.auction.supported;
+document.querySelectorAll<HTMLAnchorElement>('.admin-nav a').forEach(link=>{
+ link.addEventListener('click',event=>{
+  event.preventDefault();
+  const target=document.getElementById(link.getAttribute('href')!.slice(1));
+  if(!target)return;
+  target.scrollIntoView({behavior:'smooth',block:'start'});
+  document.querySelectorAll('.admin-nav a').forEach(a=>a.removeAttribute('aria-current'));
+  link.setAttribute('aria-current','location');
+ });
+});
 let adminSettings:RegistrySettings|null=null,adminLoadedAt=0;
+const lockForm=el<HTMLFormElement>('registration-locks');
+let editingLocks=false;
+lockForm.addEventListener('input',()=>{editingLocks=true;});
 const edited={policy:false,pricing:false,revenue:false,referral:false};
 policyForm.addEventListener('input',()=>{edited.policy=true;updatePolicyPreview();});
 pricingForm.addEventListener('input',()=>{edited.pricing=true;});
@@ -925,10 +938,15 @@ async function readSettings():Promise<RegistrySettings>{
   reader.auction.supported?reader.auction.policy(o):Promise.resolve('Unsupported' as const),
   reader.auction.supported?reader.auction.ledgerTime(ledgerHash):Promise.resolve(null),
   Promise.all(tldNames.map(tld=>reader.controller.isTldEnabled(tld,o)))]);
- const s:RegistrySettings={ledger:ledgerHash,now,paused,pricing,revenue,uriBase,referralBps,referralBudget,auction,tlds:tldNames.map((tld,i)=>({tld,enabled:tldStates[i]}))};
+ const s:RegistrySettings={lockMask:await reader.registrar.registrationLockMask(o),ledger:ledgerHash,now,paused,pricing,revenue,uriBase,referralBps,referralBudget,auction,tlds:tldNames.map((tld,i)=>({tld,enabled:tldStates[i]}))};
  adminSettings=s;adminLoadedAt=Date.now();paintAdmin(s);return s;
 }
 function paintAdmin(s:RegistrySettings){
+ const supported=reader.registrar.supportsRegistrationLocks;
+ lockForm.querySelector('fieldset')!.disabled=!supported;
+ lockForm.querySelector('button')!.disabled=!supported;
+ el('lock-support').textContent=supported?'':'Requires the registration-lock Hook upgrade.';
+ if(!editingLocks)lockForm.querySelectorAll<HTMLInputElement>('input').forEach(input=>{input.checked=!!((s.lockMask??0)&(1<<(Number(input.value)-1)));});
  el('registry-settings').textContent=formatSettings(s);
  el('admin-status').innerHTML=statusTiles(s,DEPLOYMENT.treasury);
  el('admin-ledger').textContent='Read '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
@@ -951,6 +969,19 @@ el('admin-pause').addEventListener('click',()=>void run(adminSettings?.paused?'R
  const r=pause?await c.controller.pause():await c.controller.unpause();log(pause?'Pause registration':'Resume registration',r.hookReturnString,r.txHash,r.hookExecutions);
  await readSettings();return {message:pause?'Registration paused.':'Registration resumed.'};
 }));
+form('registration-locks',async data=>{
+ const c=adminClient(),before=await readSettings();
+ const mask=data.getAll('length').reduce<number>((value,n)=>value|(1<<(Number(n)-1)),0);
+ const describe=(value:number,n:number)=>value&(1<<(n-1))?'Locked':'Unlocked';
+ if(mask===before.lockMask)return {message:'Registration locks already match.'};
+ const rows=[1,2,3,4].map(n=>[n+' character',describe(before.lockMask??0,n),describe(mask,n)] as [string,string,string]);
+ if(!await reviewChange('Update direct registration locks',registryLabel,rows))return NOTHING;
+ const result=await c.registrar.setRegistrationLocks(mask);
+ log('Update registration locks',result.hookReturnString,result.txHash,result.hookExecutions);
+ editingLocks=false;
+ if((await readSettings()).lockMask!==mask)throw new Error('Ledger registration locks differ from the reviewed settings.');
+ return {message:'Registration locks updated.'};
+});
 form('admin-pricing',async data=>{
  const c=adminClient(),next=readPricing(data),before=await readSettings(),current=pricingList(before.pricing);
  const rows=priceTierLabels.map((label,i)=>[label,current[i]===null?'—':xah(current[i]!),xah(next[i])] as [string,string,string]);
@@ -1010,8 +1041,9 @@ form('auction-settings',async data=>{
 });
 form('admin-preview',async data=>{
  await ready();const name=canonical(String(data.get('name'))),record=await reader.registrar.getRegistrationStatus(name),o={ledgerHash:record.ledgerHash};
- const [auction,paused,tldEnabled]=await Promise.all([reader.auction.inspect(name,o),reader.registrar.isPaused(o),reader.controller.isTldEnabled(util.splitDomain(name).tld,o)]);
- el('admin-preview').querySelector('output')!.innerHTML=`<strong>${esc(name)}</strong><span>${esc(record.stage)}${record.owner?' · '+esc(record.owner):''}</span><span>${auction.reserved?'Reserved for auction':'Outside auction policy'} · ${paused?'Registration paused':tldEnabled?'Ending enabled':'Ending disabled'}</span>`;
+ const {label,tld}=util.splitDomain(name);
+ const [auction,paused,tldEnabled,lengthLocked]=await Promise.all([reader.auction.inspect(name,o),reader.registrar.isPaused(o),reader.controller.isTldEnabled(tld,o),reader.registrar.isLengthLocked(label,tld,o)]);
+ el('admin-preview').querySelector('output')!.innerHTML=`<strong>${esc(name)}</strong><span>${esc(record.stage)}${record.owner?' · '+esc(record.owner):''}</span><span>${auction.reserved?'Reserved for auction':'Outside auction policy'} · ${paused?'Registration paused':lengthLocked?'Direct registration locked for this length':tldEnabled?'Ending enabled':'Ending disabled'}</span>`;
  
 });
 // `var` so early view()/wallet calls during boot see `undefined` instead of hitting the TDZ.
