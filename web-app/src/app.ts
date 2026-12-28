@@ -935,10 +935,13 @@ function syncPolicyLengths(){
   const on=!!policyForm.querySelector<HTMLInputElement>(`input[name="length"][value="${n}"]`)?.checked;
   policyForm.querySelectorAll<HTMLElement>(`.policy-item[data-length="${n}"]`).forEach(c=>c.classList.toggle('is-open',on));
   policyForm.querySelectorAll<HTMLInputElement>(`[name="start${n}"],[name="end${n}"]`).forEach(i=>{i.disabled=!(on&&perLength);});
-  policyForm.querySelectorAll<HTMLInputElement>(`[name="opening${n}"]`).forEach(i=>{i.disabled=!on;i.required=on;});
+  policyForm.querySelectorAll<HTMLInputElement>(`[name="opening${n}"]`).forEach(i=>{i.disabled=!on;i.required=on;i.placeholder=suggestOpening(n);});
  }
 }
 policyForm.addEventListener('change',syncPolicyLengths);
+const OPENING_CURVE:Record<number,number>={1:80,2:40,3:20,4:10};
+function suggestOpening(n:number){const p=parseFloat(pricingForm.querySelector<HTMLInputElement>(`[name="p${n-1}"]`)?.value??'');return Number.isFinite(p)&&p>0?String(p):String(OPENING_CURVE[n]);}
+policyForm.querySelectorAll<HTMLInputElement>('input[name="length"]').forEach(cb=>cb.addEventListener('change',()=>{if(!cb.checked)return;const i=policyForm.querySelector<HTMLInputElement>(`[name="opening${cb.value}"]`);if(i&&!i.value){i.value=suggestOpening(Number(cb.value));policyForm.dispatchEvent(new Event('input',{bubbles:true}));}}));
 pricingForm.addEventListener('input',()=>{edited.pricing=true;});
 revenueForm.addEventListener('input',()=>{edited.revenue=true;});
 referralForm.addEventListener('input',()=>{edited.referral=true;});
