@@ -16,7 +16,9 @@ for(const part of selected){
  if(!parts.includes(part))throw new Error('Unknown handler');
  const out=path.join(repo,'hook/build/current',part),src=path.join(out,'src');fs.mkdirSync(src,{recursive:true});
  const common=fs.readFileSync(path.join(repo,'hook/src/common.h')),handler=fs.readFileSync(path.join(repo,'hook/src/handlers',part+'.c'));
- fs.writeFileSync(path.join(src,'common.h'),common);fs.writeFileSync(path.join(src,'xahau-name-hook.c'),handler);
+ for(const header of fs.readdirSync(path.join(repo,'hook/src')).filter(name=>name.endsWith('.h')))
+    fs.copyFileSync(path.join(repo,'hook/src',header),path.join(src,header));
+ fs.writeFileSync(path.join(src,'xahau-name-hook.c'),handler);
  const compiled=run(docker,['run','--rm','--network','none','--mount','type=bind,source='+src+',target=/src,readonly','--mount','type=bind,source='+out+',target=/out','--mount','type=bind,source='+path.join(repo,'hook/toolchain/compile-hook.mjs')+',target=/opt/toolchain/compile-hook.mjs,readonly','xahauname-hook-toolchain:cli-3.0.0']);
  fs.writeFileSync(path.join(out,'compiler.log'),compiled.stdout+compiled.stderr);
  if(compiled.status!==0)throw new Error(part+' compilation failed: '+compiled.stdout+compiled.stderr);
