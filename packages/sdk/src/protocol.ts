@@ -99,15 +99,14 @@ export function textValueBytes(value: string): Buffer {
     return b;
 }
 
-/** Friendly UI input only; explicit multi-label/unsupported names remain invalid. */
+/** Normalize a top-level name or one child under a top-level parent. */
 export function normalizeDomainInput(input: string, defaultTld = 'xah'): string {
     if (typeof input !== 'string') invalid('Domain must be a string');
     const cleaned = input.replace(/\s+/gu, '').toLowerCase();
     if (!cleaned) invalid('Enter a domain name');
     const full = cleaned.includes('.') ? (cleaned.endsWith('.') ? cleaned+defaultTld : cleaned) : cleaned+'.'+defaultTld;
-    const parts = full.split('.');
-    if (parts.length !== 2) invalid('Use a root domain such as alice.xah');
-    const fields = domainFields(parts[0],parts[1]);
+    const separator = full.lastIndexOf('.');
+    const fields = domainFields(full.slice(0,separator), full.slice(separator+1));
     return fields.label+'.'+fields.tld;
 }
 

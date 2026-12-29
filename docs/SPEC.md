@@ -6,11 +6,25 @@ See [Network & deployment](site/deployment.md) for the deployment identifiers an
 
 ## 1. Identity and authority
 
-Canonical names are `<label>.<tld>`. Labels contain 1..57 lowercase ASCII letters, digits or internal hyphens, with alphanumeric endpoints. TLDs contain 2..8 lowercase ASCII letters or digits. Subdomains, Unicode normalization, expiry, renewal and leasing are outside this version. Friendly SDK/UI input may remove whitespace and add `.xah`; hook inputs are lowercased before validation. Reserved labels are xahau, treasury, admin, root and www. Default TLDs are xah/xahau unless explicitly disabled.
+Canonical top-level names are `<label>.<tld>`. Labels contain 1..57 lowercase ASCII letters, digits or internal hyphens, with alphanumeric endpoints. TLDs contain 2..8 lowercase ASCII letters or digits. Unicode normalization, expiry, renewal and leasing are outside this version. Friendly SDK/UI input may remove whitespace and add `.xah`; hook inputs are lowercased before validation. Reserved labels are xahau, treasury, admin, root and www. Default TLDs are xah/xahau unless explicitly disabled.
 
 The hook account is the treasury and URIToken issuer. Its owner controls upgrades, administrative registration/reset, pricing, TLDs, issuance pause and URIBase. Delegated roles and owner profile locking are unsupported. The legacy lock bit has no effect. Only the native URIToken Owner may burn through this installed hook chain, including when the issuer submits the transaction. Tokens retain `tfBurnable=1` so the issuer can strongly validate Buy/Remit; the strong burn handler overrides its native issuer-burn permission. This restriction depends on the installed chain: the treasury's upgrade authority could remove it. It is not an immutable ledger-level revocation of issuer-burn permission.
 
 Domain authorization checks both root owner and native URIToken owner. Metadata, arbitrary texts and third-party tokens cannot establish ownership. All ten handlers share one namespace. Strong execution can reject the originating transaction and roll back its provisional hook writes. Weak executions run after native application and cannot undo that native transaction; see the failure boundary below.
+
+### One-level child name NFTs
+
+Canonical form is **child.parent.tld**. For SDK calls and state keys the wire label is `child.parent` and the TLD is a separate field. The SDK validates both label components and limits the combined label, including the dot, to 57 ASCII bytes. A child cannot mint a further level.
+
+The non-treasury parent owner calls `registrar.mintSubname(parent, child, expectedPriceDrops?)`. Operation 21 is a native Payment to the registry. Authorization verifies the parent’s native token ownership. Pricing uses the byte length of the combined label (tiers 1–9 and 10+). Read `registrar.getPriceForDomain(fullChildName)` for a price in drops. The SDK rereads pricing before submission and rejects a stale optional expected price. This argument is a client-side comparison; the Hook checks the payment against the ledger price.
+
+A successful mint request returns pending. Issuance mints a separate registry URIToken and creates a zero-price offer for the recipient (the caller in the SDK flow). Once status is `awaitingClaim`, the recipient signs `registrar.claimIncoming(fullChildName)`. The accepted child has its own root, token identity, owner and records. Transfers use the child token; parent ownership authorizes creation and does not grant continuing ownership of a transferred child.
+
+**Discovery and listing.** The account portfolio enumerates verified tokens held by that wallet. A claimed child with matching native and root ownership appears under its full name. To show only that wallet’s children of a specific parent, compare the immediate parent of each canonical name. A complete parent-wide list across wallets requires an external inventory or index that verifies child token mappings and handles transfers and burns.
+
+Operation 19 manages legacy child-to-address mappings. `resolver.listSubnames(parent)` reads those rows and returns full names and destination addresses. Minting operation 21 does not populate this list. The four-slot and ten-character limits belong to the mapping format.
+
+**SDK compatibility.** Updated SDK source accepts one child level in friendly input and excludes dotted labels, including `a.b.xah`, from auction inspection. Published version 0.4.5 still rejects child names in the friendly normalizer and can reject short child quotes. Its registrar price read works for those names. A quote or available status alone does not establish parent authority.
 
 ## 2. Chain and transport
 
@@ -37,6 +51,8 @@ Requests use native HookParameters. JSON hex wraps parameter names and values; v
 | 16 | setURIBase | uri_base | treasury |
 | 17 | reconcile | canonical label, tld, token32 | permissionless; native ledger and journal determine the result |
 | 18 | setRevenueDestination | optional revenue_to raw AccountID20, Invoke only | treasury |
+| 19 | setSubname | parent label, tld, child, flag, optional addr | parent owner; legacy address mapping |
+| 21 | mintSubname | dotted label, tld; native Payment | parent owner; separate child token and claim offer |
 
 Recipient is40 ASCII hex characters for AccountID20. CoinType is transported as uint32 but limited to0..65535 by the current index. Addresses decode to1..128 bytes. Text keys normalize to lowercase, with1..40 ASCII letters, digits, dot, underscore or hyphen. Values contain 1..128 bytes. The hook enforces bounds and authorization; typed SDK helpers add UTF-8/field semantics.
 
@@ -108,7 +124,7 @@ The contenthash text key stores canonical ipfs://CID root URI. SDK optionally co
 
 Per domain: fifteen addresses and fifteen total texts, with values at most 128 bytes. Profile Globals use ordinary slots. Storage uses treasury ledger reserves and a shared namespace. Object growth, pagination and indexer operations require capacity planning. listOwnedDomains follows native account objects and mappings; some legacy reverse lookups require namespace pagination. Million-domain storage/throughput has not been demonstrated.
 
-No delegated roles, locks, renewal, subdomains, arbitrary-operation batch or public recovery service is promised. Upgrade authority and external metadata availability are separate trust considerations. Upgrades preserve namespace state and verify installed code before updating SDK configuration.
+No delegated roles, owner profile locks, renewal, recursive subname minting, arbitrary-operation batch or public recovery service is promised. Upgrade authority and external metadata availability are separate trust considerations. Upgrades preserve namespace state and verify installed code before updating SDK configuration.
 
 ## 9. Return codes
 

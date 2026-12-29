@@ -97,7 +97,7 @@ export class AuctionModule{
     }
     async inspect(domain:string,options:ReadOptions={}){
         const {label,tld}=splitDomain(domain);
-        if(!this.supported||tld!=='xah'||label.length>4)return {reserved:false,round:null,policy:null};
+        if(!this.supported||tld!=='xah'||label.includes('.')||label.length>4)return {reserved:false,round:null,policy:null};
         auctionLabel(domain);
         const pinned={...options,ledgerHash:options.ledgerHash??await this.ctx.ledgerHash()};
         const [policy,raw]=await Promise.all([this.policy(pinned),this.ctx.readState(key(1,Buffer.from(label)),pinned)]);

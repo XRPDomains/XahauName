@@ -695,3 +695,60 @@ test('independent NFT mint uses a dedicated payment operation, and ordinary buy 
     assert.equal(params.tld.toString(),'xah');
     assert.equal(options.handler,'issuance');
 });
+
+test('short child quote, mint, claim and owned portfolio use the same canonical NFT identity',async()=>{
+    const name=sdk.normalizeDomainInput(' A.B.XAH ');
+    assert.equal(name,'a.b.xah');
+    for(const invalid of ['a..xah','a.b.c.xah','-a.b.xah','a.admin.xah'])
+        assert.throws(()=>sdk.normalizeDomainInput(invalid));
+    const {label,tld}=sdk.util.splitDomain(name);
+    const s=ctx(), registrar=new sdk.RegistrarModule(s.c), resolver=new sdk.ResolverModule(s.c);
+    s.c.auctionSupported=true;
+    const pricing=Buffer.alloc(81);
+    pricing[0]=1;
+    pricing.writeBigUInt64BE(123n,17); // Third tier: a.b
+    s.values.set(pricingKey(),pricing);
+    const {ReadModule}=require('../dist/reads');
+    const reader=new ReadModule(s.c,async()=>{},['xah']);
+    const quote=await reader.getQuote({name});
+    assert.equal(quote.auctionReserved,false);
+    assert.equal(quote.priceDrops,123n);
+    assert.equal(quote.status.stage,'available');
+
+    const uri=metadataBase+name, childId=sdk.util.computeUritokenIdFromURI(treasury,uri);
+    const nft={...token(),index:childId,URI:Buffer.from(uri).toString('hex')};
+    const submit=s.c.submit;
+    s.c.submit=async(tx,opts)=>{
+        const receipt=await submit(tx,opts);
+        if(tx.TransactionType==='Payment'){
+            const p=fields(tx);
+            assert.equal(p.op[0],21);
+            assert.equal(p.label.toString(),label);
+            assert.equal(p.tld.toString(),tld);
+            assert.equal(tx.Amount,'123');
+            s.values.set(sdk.util.tokenKey(label,tld),Buffer.from(childId,'hex'));
+            s.values.set(sdk.util.labelOfKey(childId),Buffer.from(name));
+            s.values.set(pendingKey(childId),pending(buyer));
+        }else{
+            assert.equal(tx.TransactionType,'URITokenBuy');
+            assert.equal(tx.URITokenID,childId);
+            assert.equal(tx.Amount,'0');
+            nft.Owner=buyer;
+            delete nft.Amount;
+            delete nft.Destination;
+            s.values.delete(pendingKey(childId));
+            s.values.set(rootKey(label,tld),root(buyer));
+        }
+        return receipt;
+    };
+    s.c.request=async({account})=>({account_objects:[...s.tokens.values()].filter(t=>t.Owner===account)});
+    assert.equal((await registrar.mintSubname('b.xah','a',quote.priceDrops)).status,'pending');
+    assert.equal((await registrar.getRegistrationStatus(name)).stage,'pending');
+    s.tokens.set(childId,nft); // The emitted mint and directed offer have validated.
+    assert.equal((await registrar.getRegistrationStatus(name)).stage,'awaitingClaim');
+    assert.deepEqual((await resolver.getPortfolio(buyer)).domains,[]);
+    await registrar.claimIncoming(name);
+    assert.equal((await registrar.getRegistrationStatus(name)).stage,'claimed');
+    const owned=(await resolver.getPortfolio(buyer)).domains;
+    assert.deepEqual(owned.map(row=>[row.domain,row.tokenId]),[[name,childId]]);
+});
