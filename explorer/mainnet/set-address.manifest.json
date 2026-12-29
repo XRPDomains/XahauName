@@ -1,0 +1,101 @@
+{
+  "name": "XahauName / set-address",
+  "description": "Native domain service: set-address handler. Snapshot-bound HookState ABI.",
+  "readme": "# XahauName / set-address\n\nPart of the ten-hook native name-service chain. See the repository protocol and SDK reference for transaction authority and recovery rules.\n\n## State ABI scope\n\nThis ABI is a snapshot-bound explorer description for **mainnet**, validated ledger 28129621, hash FC232746B37ECF989F2C624175ADA2164895589E13FB1F3C1EDECD330CE51291. It is not a universal resolver or ownership proof. Exact state-key selectors do not discover future domains, new keys or changed address/descriptor lengths. Regenerate and re-check before publishing an update.\n\nThe hook uses namespace seed XAHAU_NAME_V1. 4 projections are assigned to this logical ABI owner; other chain members may write the same record kinds. Each kind is described in only one chain manifest to avoid duplicate tables.\n\nRoot mintedAt is an eight-byte BE integer in seconds since 2000-01-01, not the four-byte ABI Timestamp. Integer drops are UInt64 BE, not serialized NativeAmount. Addresses are explicitly raw bytes; use SDK coin codecs.\n\nThe raw key is always visible. Selector prefixes are truncated hashes/IDs, never labelled as full IDs. Synthetic fixtures are recorded separately and are not ledger entries.\n\n## Operations\n\nStores receiving-address records and processes address edits. See https://github.com/XRPDomains/XahauName/blob/main/docs/SPEC.md for protocol details.\n\nExplorer ABI tooling: https://github.com/XRPLWin/xahau-hooks-abi-skill, pinned 9e0eed4830535ed6b288820fb6aa116e0fd9844e.",
+  "repo": "https://github.com/XRPDomains/XahauName",
+  "license": "MIT",
+  "publishers": [
+    {
+      "name": "Redstone (XRPDomains)",
+      "type": "organization",
+      "url": "https://github.com/XRPDomains"
+    }
+  ],
+  "abi": {
+    "hookStates": [
+      {
+        "name": "xahauname.xah / coin 60",
+        "description": "address; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "29A00D525CF20DD0CECC2E38D348AFF4B091153E5FA86F98D2EAE9F32E829526",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "Blob",
+            "label": "Address bytes",
+            "byteLength": 20,
+            "description": "Raw ENSIP-9/SLIP-0044 record. Decode with the SDK coin codec; this is not always a 20-byte AccountID."
+          }
+        ]
+      },
+      {
+        "name": "redstoneus.xah / coin 144",
+        "description": "address; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "4050FD1D579B7C41B25D3B955118478BFAB3887821F967FFB39E1F30BB33A288",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "Blob",
+            "label": "Address bytes",
+            "byteLength": 21,
+            "description": "Raw ENSIP-9/SLIP-0044 record. Decode with the SDK coin codec; this is not always a 20-byte AccountID."
+          }
+        ]
+      },
+      {
+        "name": "xahauname.xah / coin 195",
+        "description": "address; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "816AC38B4B6AD169636F484086C8CE67D5905C925EED3D5A89466468C6D44A68",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "Blob",
+            "label": "Address bytes",
+            "byteLength": 21,
+            "description": "Raw ENSIP-9/SLIP-0044 record. Decode with the SDK coin codec; this is not always a 20-byte AccountID."
+          }
+        ]
+      },
+      {
+        "name": "xahauname.xah / coin 144",
+        "description": "address; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "8C7E4B0CFB32FAB89153109AAC8610314FF581EE0CF63E0182E0B59E2B50AA80",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "Blob",
+            "label": "Address bytes",
+            "byteLength": 21,
+            "description": "Raw ENSIP-9/SLIP-0044 record. Decode with the SDK coin codec; this is not always a 20-byte AccountID."
+          }
+        ]
+      }
+    ]
+  },
+  "namespaces": {
+    "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1": "XAHAU_NAME_V1"
+  }
+}

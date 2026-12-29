@@ -1,0 +1,133 @@
+{
+  "name": "XahauName / set-text",
+  "description": "Native domain service: set-text handler. Snapshot-bound HookState ABI.",
+  "readme": "# XahauName / set-text\n\nPart of the ten-hook native name-service chain. See the repository protocol and SDK reference for transaction authority and recovery rules.\n\n## State ABI scope\n\nThis ABI is a snapshot-bound explorer description for **mainnet**, validated ledger 28129621, hash FC232746B37ECF989F2C624175ADA2164895589E13FB1F3C1EDECD330CE51291. It is not a universal resolver or ownership proof. Exact state-key selectors do not discover future domains, new keys or changed address/descriptor lengths. Regenerate and re-check before publishing an update.\n\nThe hook uses namespace seed XAHAU_NAME_V1. 6 projections are assigned to this logical ABI owner; other chain members may write the same record kinds. Each kind is described in only one chain manifest to avoid duplicate tables.\n\nRoot mintedAt is an eight-byte BE integer in seconds since 2000-01-01, not the four-byte ABI Timestamp. Integer drops are UInt64 BE, not serialized NativeAmount. Addresses are explicitly raw bytes; use SDK coin codecs.\n\nThe raw key is always visible. Selector prefixes are truncated hashes/IDs, never labelled as full IDs. Synthetic fixtures are recorded separately and are not ledger entries.\n\n## Operations\n\nStores text records and descriptors. On the auction-enabled deployment the shared text handler also clears records. See https://github.com/XRPDomains/XahauName/blob/main/docs/SPEC.md for protocol details.\n\nExplorer ABI tooling: https://github.com/XRPLWin/xahau-hooks-abi-skill, pinned 9e0eed4830535ed6b288820fb6aa116e0fd9844e.",
+  "repo": "https://github.com/XRPDomains/XahauName",
+  "license": "MIT",
+  "publishers": [
+    {
+      "name": "Redstone (XRPDomains)",
+      "type": "organization",
+      "url": "https://github.com/XRPDomains"
+    }
+  ],
+  "abi": {
+    "hookStates": [
+      {
+        "name": "bitcoin.xah / customTextSlot",
+        "description": "customTextSlot; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "0A579A68E3B7699334BF63B1DBB02B37A9BF8C0CA4BB6AD46AD93E6C6BF9D297",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "Hash256",
+            "label": "Text state key"
+          },
+          {
+            "type": "VarString",
+            "label": "Custom key name"
+          }
+        ]
+      },
+      {
+        "name": "xahauname.xah / description",
+        "description": "text; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "41119CE45614836B1627E378CFEDA31154F3A553E51B8E0856B3535877C58858",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Value"
+          }
+        ]
+      },
+      {
+        "name": "xahauname.xah / com.twitter",
+        "description": "text; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "69DB73D205A314824B674D22EAC682F7F97F96283FD15C5F709F143A8870FE56",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Value"
+          }
+        ]
+      },
+      {
+        "name": "xahauname.xah / display",
+        "description": "text; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "84AA142A7FFCAFA070BD518E0928459C5E9A1E1E7768846C3F700D8AC42483FB",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Value"
+          }
+        ]
+      },
+      {
+        "name": "xahauname.xah / email",
+        "description": "text; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "8F78C68311F66CAEE245042618B701AB7E24356B755D53ADF041C2B453F5AC4E",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Value"
+          }
+        ]
+      },
+      {
+        "name": "xahauname.xah / url",
+        "description": "text; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "D6D20BE1BAF672A24D5FB9908D65B9EBD9D5A4BCED6F8E65D0DDD6630A373DC2",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Value"
+          }
+        ]
+      }
+    ]
+  },
+  "namespaces": {
+    "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1": "XAHAU_NAME_V1"
+  }
+}

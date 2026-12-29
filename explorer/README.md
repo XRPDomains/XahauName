@@ -2,7 +2,7 @@
 
 Generate XahauWin HookState ABIs and metadata for the installed XahauName chain. The generator is read-only: it has no wallet, signing, submission or explorer publication path.
 
-All ten mainnet Hook manifests are public on XahauWin. The published bundle was validated at ledger `27599154`, covering seven live HookState entries. Publication was verified by matching the ten manifest names and the 19 projection names to the generated bundle. [View the mainnet namespace on XahauWin](https://xahauwin.com/account/rBSL7ebFGUt6yEMfJjCfu51xKKgR74cnRC#namespaces)
+The current Mainnet handoff is in [mainnet/PUBLISHING.md](mainnet/PUBLISHING.md). The earlier public bundle was validated at ledger `27599154`, covering seven live HookState entries. Publication was verified by matching the ten manifest names and the 19 projection names to the generated bundle. [View the mainnet namespace on XahauWin](https://xahauwin.com/account/rBSL7ebFGUt6yEMfJjCfu51xKKgR74cnRC#namespaces)
 
 ## Prepare and generate
 
@@ -12,7 +12,7 @@ From the repository root, with dependencies installed:
 node packages/sdk/scripts/build.mjs
 node scripts/explorer/prepare.mjs
 node scripts/explorer/build.mjs --network testnet --out hook/build/current/explorer-testnet
-node scripts/explorer/build.mjs --network mainnet --deployment admin/mainnet-client.json --out hook/build/current/explorer-mainnet
+node scripts/explorer/build.mjs --network mainnet --deployment deployments/mainnet.json --out hook/build/current/explorer-mainnet
 node --test scripts/explorer/projections.test.mjs
 ```
 

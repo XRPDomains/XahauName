@@ -1,0 +1,1038 @@
+{
+  "name": "XahauName / claim",
+  "description": "Native domain service: claim handler. Snapshot-bound HookState ABI.",
+  "readme": "# XahauName / claim\n\nPart of the ten-hook native name-service chain. See the repository protocol and SDK reference for transaction authority and recovery rules.\n\n## State ABI scope\n\nThis ABI is a snapshot-bound explorer description for **mainnet**, validated ledger 28129621, hash FC232746B37ECF989F2C624175ADA2164895589E13FB1F3C1EDECD330CE51291. It is not a universal resolver or ownership proof. Exact state-key selectors do not discover future domains, new keys or changed address/descriptor lengths. Regenerate and re-check before publishing an update.\n\nThe hook uses namespace seed XAHAU_NAME_V1. 37 projections are assigned to this logical ABI owner; other chain members may write the same record kinds. Each kind is described in only one chain manifest to avoid duplicate tables.\n\nRoot mintedAt is an eight-byte BE integer in seconds since 2000-01-01, not the four-byte ABI Timestamp. Integer drops are UInt64 BE, not serialized NativeAmount. Addresses are explicitly raw bytes; use SDK coin codecs.\n\nThe raw key is always visible. Selector prefixes are truncated hashes/IDs, never labelled as full IDs. Synthetic fixtures are recorded separately and are not ledger entries.\n\n## Operations\n\nProcesses token acceptance and reconciles registration and transfer state. See https://github.com/XRPDomains/XahauName/blob/main/docs/SPEC.md for protocol details.\n\nExplorer ABI tooling: https://github.com/XRPLWin/xahau-hooks-abi-skill, pinned 9e0eed4830535ed6b288820fb6aa116e0fd9844e.",
+  "repo": "https://github.com/XRPDomains/XahauName",
+  "license": "MIT",
+  "publishers": [
+    {
+      "name": "Redstone (XRPDomains)",
+      "type": "organization",
+      "url": "https://github.com/XRPDomains"
+    }
+  ],
+  "abi": {
+    "hookStates": [
+      {
+        "name": "bitcoin.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "0242528691A5F33A96E85D33EA20E4ABDC2BFEF5F155649143889017A2D163F8",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "quantum.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "0B3F212B39978608DAE6E0F76F8A146AAB213C5AF29D8C384DD9F683FA6A8BD1",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "stablecoin.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "1618F204D4628A9C07F4B9957B5501307301BF4AAEFE9AF8386BF4E352B82124",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "xahau-onchain.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "21BD0A868B994A25A53731CE439C2CEB4383FF2581D9670122BB6A85985B54ED",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "xahaudomains.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "4D30984EC8255F0821F5E4B03F394F8607236247B2DA176ED27DAFCEFF632E8C",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "xahauname.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "52970FCFCCA88C8FF6812A3AB4A5C7DF94F69FDAFB33446A51A4E1C58D3D1A4E",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "xahau-name.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "677C8ECB6C3BF76CDFA1C7E56216128C445DE99C9E3B15FA86F20AF8FC6F5D97",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "bitcoin.xah / recovery",
+        "description": "recovery; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7263763A0242528691A5F33A96E85D33EA20E4ABDC2BFEF5F155649143889017",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "UInt8",
+            "label": "Version",
+            "pattern": "1",
+            "patternEncoding": "ascii"
+          },
+          {
+            "type": "UInt8",
+            "label": "Had root"
+          },
+          {
+            "type": "Hash256",
+            "label": "Full URITokenID"
+          },
+          {
+            "type": "STObject",
+            "label": "Original root",
+            "items": [
+              {
+                "type": "AccountID",
+                "label": "Owner"
+              },
+              {
+                "type": "UInt8",
+                "label": "Flags",
+                "description": "Bit 0: primary. Legacy lock bit is retired."
+              },
+              {
+                "type": "UInt64",
+                "label": "Minted at",
+                "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+                "endianness": "BE"
+              },
+              {
+                "type": "Null",
+                "label": "Null",
+                "byteLength": 3,
+                "exclude": true
+              }
+            ]
+          },
+          {
+            "type": "UInt8",
+            "label": "Name length"
+          },
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / 0081CE6B7352",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693A0081CE6B73520CAC443E775A4559451686DD20C4AD4177EC2D602E3C",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / 018BCF3DC60B",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693A018BCF3DC60B1E1D616088073EAA38CE41B33FA83983335F73E4DAEB",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / 169325A1C513",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693A169325A1C513C5E11C062D9BBE15618C5E61B892AB520A00D21D99CC",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / 2658769C313F",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693A2658769C313F41D47DD14A6ABE7825F1DD28B52ADE823DF0C3F4262C",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / 2E4C16EF110E",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693A2E4C16EF110E1B9D0392BEE1F1A0E3C774C26872D0E5054BA76B48A5",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / 3BBCE1DBEE8C",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693A3BBCE1DBEE8C4A9B941E08522E442AA4561C575561B7016D38A4FC3B",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / 455FA95846CA",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693A455FA95846CA68DA49AFE50C8ADB36BEAB621E0A3E3D87C2AC575FF3",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / 7E5EC6A2178F",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693A7E5EC6A2178F264EDAE7ED63DFB68E24A7F283DC2B5BFF6D6F61507D",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / 8FE92B453EBB",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693A8FE92B453EBBD54121DCC58C1589DF54282F510AB977A1D40803BB3D",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / 923C85391481",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693A923C85391481068D93AFEA7728DFDFEE43801D0D49687FDB615D7E7C",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / 970CA52AD681",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693A970CA52AD6811EFF0E2A29453E4C5BB33EEE7AB94D56A6DE003EA864",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / A0D8C9F8D9FA",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693AA0D8C9F8D9FA6E7E3B641DF5EEB66A064F3F535B087451FD89436459",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / A6B42CD399CE",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693AA6B42CD399CE8BA526B79CD17237CDA180DEAC7D5FC1A62549AB8CE0",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / AC8D32EB034A",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693AAC8D32EB034A65B5B6CDD63BAA04AF5497E3A00E71EADC232C8805F9",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / B6BF3616BEE3",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693AB6BF3616BEE38C6A345B89E73A21665B549B035AECAB658EC3A3326B",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / BED68E9F0666",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693ABED68E9F0666FEBCAE1ECEA6895B0C92CFA6F9825A8CCD14357CE4B9",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / E4C8F3F50F03",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693AE4C8F3F50F03A765CE338189C3DE651E87693B7C7C255AEC144EBCE1",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "uri / EE0BD22703AB",
+        "description": "uri; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7572693AEE0BD22703AB6CDB264BF968F01BD4A597360074EE0955B78B554DA5",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "Canonical domain"
+          }
+        ]
+      },
+      {
+        "name": "onchain.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "7800639DCA0EEABBEBC16989550972298FC6C6CEEDE6357D5064FEDEFF5C8BD5",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "circle.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "8D6E7234228F7D369418F1E1E4D52B3703E19D990A8E9D88D369ECBE1682125C",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "redstoneus.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "903CD7E5EB5FED7BB760471A1ACFC7D9D59AD6B28FD82D39D88F16F659DFED76",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "crypto.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "907F8D5341B5043606BAE1B9AE725CC2D67F888CC969021E2535D2640BD2882B",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "tokenization.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "97408B49898F1A2D1C7B60DCD21A1575E8601D27FFE50E16CB3D2C53A464CB87",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "wallet.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "9C2EA54FAE226BE502A04A448A7A9A01C883D4CAA2A31E6BDEF6A238D75E707A",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "xrpdomains.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "A3F7A37ABB81502121306B33772D3605C3537D786BB1DAEA5AC6D659F1537A3C",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "blockchain.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "AED7016C729562555046DBF669A3A2C6EF80D24632FC3D2E0B6C56629ED9249B",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "optimus.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "C1BF38C79B5E740ADD8786CA10E22D2F351AF6485D7BB72F06E213F45FE0D5AA",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "token.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "E6DDE16F93AA5C2E02FF92F43DFCCB362196A424630893C096EE5E0CD2EE13C6",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      },
+      {
+        "name": "domain.xah / ownership",
+        "description": "root; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "F5D3B765FAA8D01F2717416D2F70E9557367BE546E35C1BD990F8EDADD77946D",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "AccountID",
+            "label": "Owner"
+          },
+          {
+            "type": "UInt8",
+            "label": "Flags",
+            "description": "Bit 0: primary. Legacy lock bit is retired."
+          },
+          {
+            "type": "UInt64",
+            "label": "Minted at",
+            "description": "Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.",
+            "endianness": "BE"
+          },
+          {
+            "type": "Null",
+            "label": "Null",
+            "byteLength": 3,
+            "exclude": true
+          }
+        ]
+      }
+    ]
+  },
+  "namespaces": {
+    "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1": "XAHAU_NAME_V1"
+  }
+}

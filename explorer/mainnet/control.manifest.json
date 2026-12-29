@@ -1,0 +1,58 @@
+{
+  "name": "XahauName / control",
+  "description": "Native domain service: control handler. Snapshot-bound HookState ABI.",
+  "readme": "# XahauName / control\n\nPart of the ten-hook native name-service chain. See the repository protocol and SDK reference for transaction authority and recovery rules.\n\n## State ABI scope\n\nThis ABI is a snapshot-bound explorer description for **mainnet**, validated ledger 28129621, hash FC232746B37ECF989F2C624175ADA2164895589E13FB1F3C1EDECD330CE51291. It is not a universal resolver or ownership proof. Exact state-key selectors do not discover future domains, new keys or changed address/descriptor lengths. Regenerate and re-check before publishing an update.\n\nThe hook uses namespace seed XAHAU_NAME_V1. 2 projections are assigned to this logical ABI owner; other chain members may write the same record kinds. Each kind is described in only one chain manifest to avoid duplicate tables.\n\nRoot mintedAt is an eight-byte BE integer in seconds since 2000-01-01, not the four-byte ABI Timestamp. Integer drops are UInt64 BE, not serialized NativeAmount. Addresses are explicitly raw bytes; use SDK coin codecs.\n\nThe raw key is always visible. Selector prefixes are truncated hashes/IDs, never labelled as full IDs. Synthetic fixtures are recorded separately and are not ledger entries.\n\n## Operations\n\nControls primary selection and profile reset. On the length-lock deployment, a treasury Invoke with xn_reg_locks (one byte, bits 0 through 3) updates direct-registration locks. See https://github.com/XRPDomains/XahauName/blob/main/docs/SPEC.md for protocol details.\n\nExplorer ABI tooling: https://github.com/XRPLWin/xahau-hooks-abi-skill, pinned 9e0eed4830535ed6b288820fb6aa116e0fd9844e.",
+  "repo": "https://github.com/XRPDomains/XahauName",
+  "license": "MIT",
+  "publishers": [
+    {
+      "name": "Redstone (XRPDomains)",
+      "type": "organization",
+      "url": "https://github.com/XRPDomains"
+    }
+  ],
+  "abi": {
+    "hookStates": [
+      {
+        "name": "Direct registration locks",
+        "description": "registrationLocks; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "1F407BF105CA6E675AE0334CB69A1557686B060C44B86AE5FFF67DD18B0C5DD0",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "UInt8",
+            "label": "Locked lengths",
+            "description": "Bit 0 through bit 3 lock direct registration for lengths 1 through 4."
+          }
+        ]
+      },
+      {
+        "name": "Primary / rLhi87aSCyNW88tW4632yLiwinbghFZNue",
+        "description": "primary; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "B12E91ADE6B61A7FF33D08F7DEAEA54B567B084A7C3DB2C36A3D047D1EE6D72D",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "Hash256",
+            "label": "Root state key"
+          }
+        ]
+      }
+    ]
+  },
+  "namespaces": {
+    "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1": "XAHAU_NAME_V1"
+  }
+}

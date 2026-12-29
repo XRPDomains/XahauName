@@ -1,0 +1,733 @@
+[
+  {
+    "name": "wallet.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "0294F5182C1FF7403C2BA08BF3E9248433816D22847DE455088952AA621D8161",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "xrpdomains.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "10881AAD2CE88B539216801AFD31EDDD57370FB4265F49A2ABD75262406D74C5",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "quantum.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "26514A98E8355EEB7D5A1918CBB493F644CD2E1714F708A604858AE73CFFC59A",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "domain.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "3044B03AB99D07725E6F58531CF882AB64377801795370FA2AC6F0970369BA57",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "crypto.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "3712CB9180473186B4F83DB50E333D090C7C2D01ABA6AC96B86A99F6E1C01FE9",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "bitcoin.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "3A275D9A1E804779F82BA61104B60B9E5C4751165DD8ECE6A7590857EF46C9AA",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "token.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "44A3143C429082184AE400AE551EF255C054135A0C0096C2950D585D5AB9A9F2",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "redstoneus.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "46A717BEBCE3042FD6F7124A7D4A2B0BB253FFEECF0551926879072B04697DFB",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "xahaudomains.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "482AEA9E30E10A7E2E0A32139FBF4EA5E2791C721B08B8E5D81A7D467BCB2B26",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "optimus.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "57C0E65831BB074B57C59EC8C7060A046675AF5B66040DFF1C3DD4C4AC27B3E4",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / 0081CE6B7352",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663A0081CE6B73520CAC443E775A4559451686DD20C4AD4177EC2D602E3C",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / 018BCF3DC60B",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663A018BCF3DC60B1E1D616088073EAA38CE41B33FA83983335F73E4DAEB",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / 169325A1C513",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663A169325A1C513C5E11C062D9BBE15618C5E61B892AB520A00D21D99CC",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / 2658769C313F",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663A2658769C313F41D47DD14A6ABE7825F1DD28B52ADE823DF0C3F4262C",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / 2E4C16EF110E",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663A2E4C16EF110E1B9D0392BEE1F1A0E3C774C26872D0E5054BA76B48A5",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / 3BBCE1DBEE8C",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663A3BBCE1DBEE8C4A9B941E08522E442AA4561C575561B7016D38A4FC3B",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / 455FA95846CA",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663A455FA95846CA68DA49AFE50C8ADB36BEAB621E0A3E3D87C2AC575FF3",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / 7E5EC6A2178F",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663A7E5EC6A2178F264EDAE7ED63DFB68E24A7F283DC2B5BFF6D6F61507D",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / 8FE92B453EBB",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663A8FE92B453EBBD54121DCC58C1589DF54282F510AB977A1D40803BB3D",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / 923C85391481",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663A923C85391481068D93AFEA7728DFDFEE43801D0D49687FDB615D7E7C",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / 970CA52AD681",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663A970CA52AD6811EFF0E2A29453E4C5BB33EEE7AB94D56A6DE003EA864",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / A0D8C9F8D9FA",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663AA0D8C9F8D9FA6E7E3B641DF5EEB66A064F3F535B087451FD89436459",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / A6B42CD399CE",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663AA6B42CD399CE8BA526B79CD17237CDA180DEAC7D5FC1A62549AB8CE0",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / AC8D32EB034A",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663AAC8D32EB034A65B5B6CDD63BAA04AF5497E3A00E71EADC232C8805F9",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / B6BF3616BEE3",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663AB6BF3616BEE38C6A345B89E73A21665B549B035AECAB658EC3A3326B",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / BED68E9F0666",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663ABED68E9F0666FEBCAE1ECEA6895B0C92CFA6F9825A8CCD14357CE4B9",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / E4C8F3F50F03",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663AE4C8F3F50F03A765CE338189C3DE651E87693B7C7C255AEC144EBCE1",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "labelOf / EE0BD22703AB",
+    "description": "labelOf; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6C6F663AEE0BD22703AB6CDB264BF968F01BD4A597360074EE0955B78B554DA5",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Canonical domain"
+      }
+    ]
+  },
+  {
+    "name": "bitcoin.xah / mint",
+    "description": "mint; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6D6E743AABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Emitted transaction hash"
+      }
+    ]
+  },
+  {
+    "name": "xahau-onchain.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6EE1215EB7894522BB6DB10DBDCFA9D1A700273A5D8A13ABC5AAA091AD1D49D0",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "bitcoin.xah / offer",
+    "description": "offer; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "6F66723AABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Emitted transaction hash"
+      }
+    ]
+  },
+  {
+    "name": "bitcoin.xah / pending",
+    "description": "pending; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "70656E64696E673AABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "AccountID",
+        "label": "Destination"
+      },
+      {
+        "type": "UInt64",
+        "label": "Paid drops",
+        "endianness": "BE"
+      },
+      {
+        "type": "UInt32",
+        "label": "Flags",
+        "description": "Mint progress uses the most significant byte; preserve all bits.",
+        "endianness": "BE"
+      }
+    ]
+  },
+  {
+    "name": "bitcoin.xah / refund",
+    "description": "refund; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "7266643AABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Emitted transaction hash"
+      }
+    ]
+  },
+  {
+    "name": "blockchain.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "888268D54BC211E98703D00CC41BEFA0E52624214E4B415341F256D518456A03",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "tokenization.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "A89A1BE39FE46280FAB53F223E3523E7441B3CAED34C72C0770ED2B990FD9B59",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "onchain.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "C5F0234F8ED24DE1110BE3739A87D9681A5C23A0F7A09E6F172FC61FCF08102B",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "stablecoin.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "C882B91F7155B11F6324D67FE3F75E4A5337DE4C31E818D5981E9F85706C628C",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "circle.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "CAEA80F8106028D5CF93A1F7528CDB050D6C9E4BDA50607104C4D73BF47F07D7",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "xahauname.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "D785EBCC7C6FF1F1594807D44C407E2D969AE14D5B76CA6DEE273A67E954B689",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  },
+  {
+    "name": "xahau-name.xah / URITokenID",
+    "description": "token; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "EDC56E7DC05A081B3677D104F07EE924B0D44D49E56595B0658BA0428EF7CEB2",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Full URITokenID"
+      }
+    ]
+  }
+]

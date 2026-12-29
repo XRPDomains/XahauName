@@ -1,0 +1,114 @@
+[
+  {
+    "name": "bitcoin.xah / customTextSlot",
+    "description": "customTextSlot; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "0A579A68E3B7699334BF63B1DBB02B37A9BF8C0CA4BB6AD46AD93E6C6BF9D297",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Text state key"
+      },
+      {
+        "type": "VarString",
+        "label": "Custom key name"
+      }
+    ]
+  },
+  {
+    "name": "xahauname.xah / description",
+    "description": "text; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "41119CE45614836B1627E378CFEDA31154F3A553E51B8E0856B3535877C58858",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Value"
+      }
+    ]
+  },
+  {
+    "name": "xahauname.xah / com.twitter",
+    "description": "text; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "69DB73D205A314824B674D22EAC682F7F97F96283FD15C5F709F143A8870FE56",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Value"
+      }
+    ]
+  },
+  {
+    "name": "xahauname.xah / display",
+    "description": "text; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "84AA142A7FFCAFA070BD518E0928459C5E9A1E1E7768846C3F700D8AC42483FB",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Value"
+      }
+    ]
+  },
+  {
+    "name": "xahauname.xah / email",
+    "description": "text; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "8F78C68311F66CAEE245042618B701AB7E24356B755D53ADF041C2B453F5AC4E",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Value"
+      }
+    ]
+  },
+  {
+    "name": "xahauname.xah / url",
+    "description": "text; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "D6D20BE1BAF672A24D5FB9908D65B9EBD9D5A4BCED6F8E65D0DDD6630A373DC2",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "VarString",
+        "label": "Value"
+      }
+    ]
+  }
+]

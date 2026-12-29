@@ -1,0 +1,82 @@
+[
+  {
+    "name": "xahauname.xah / coin 60",
+    "description": "address; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "29A00D525CF20DD0CECC2E38D348AFF4B091153E5FA86F98D2EAE9F32E829526",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Blob",
+        "label": "Address bytes",
+        "byteLength": 20,
+        "description": "Raw ENSIP-9/SLIP-0044 record. Decode with the SDK coin codec; this is not always a 20-byte AccountID."
+      }
+    ]
+  },
+  {
+    "name": "redstoneus.xah / coin 144",
+    "description": "address; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "4050FD1D579B7C41B25D3B955118478BFAB3887821F967FFB39E1F30BB33A288",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Blob",
+        "label": "Address bytes",
+        "byteLength": 21,
+        "description": "Raw ENSIP-9/SLIP-0044 record. Decode with the SDK coin codec; this is not always a 20-byte AccountID."
+      }
+    ]
+  },
+  {
+    "name": "xahauname.xah / coin 195",
+    "description": "address; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "816AC38B4B6AD169636F484086C8CE67D5905C925EED3D5A89466468C6D44A68",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Blob",
+        "label": "Address bytes",
+        "byteLength": 21,
+        "description": "Raw ENSIP-9/SLIP-0044 record. Decode with the SDK coin codec; this is not always a 20-byte AccountID."
+      }
+    ]
+  },
+  {
+    "name": "xahauname.xah / coin 144",
+    "description": "address; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "8C7E4B0CFB32FAB89153109AAC8610314FF581EE0CF63E0182E0B59E2B50AA80",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Blob",
+        "label": "Address bytes",
+        "byteLength": 21,
+        "description": "Raw ENSIP-9/SLIP-0044 record. Decode with the SDK coin codec; this is not always a 20-byte AccountID."
+      }
+    ]
+  }
+]

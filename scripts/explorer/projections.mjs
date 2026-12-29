@@ -14,6 +14,14 @@ const text=label=>({type:'VarString',label});
 const rootFields=()=>[account('Owner'),number('UInt8','Flags','Bit 0: primary. Legacy lock bit is retired.'),number('UInt64','Minted at','Seconds since 2000-01-01; 8 bytes, not ABI Timestamp.'),reserved(layout.root.length-layout.root.reserved)];
 export function fields(kind,bytes){
  switch(kind){
+  case 'registrationLocks':return [number('UInt8','Locked lengths','Bit 0 through bit 3 lock direct registration for lengths 1 through 4.')];
+  case 'auctionWindows':return [1,2,3,4].flatMap(n=>['Opens','Closes'].map(label=>number('UInt32',label+' / '+n+' char','Ledger seconds since 2000-01-01.')));
+  case 'auctionConfig':return [number('UInt8','Version'),number('UInt8','Length selection','V1 is a global toggle; V2 is a four-bit mask.'),
+   ...['Campaign opens','Campaign closes',...[1,2,3,4].map(n=>'Opening drops / '+n+' char'),'Minimum raise in drops'].map(label=>number('UInt64',label)),
+   number('UInt16','Raise in basis points'),number('UInt32','Round seconds'),number('UInt16','Extension window seconds'),number('UInt16','Maximum extension seconds')];
+  case 'auctionTotals':return ['Escrow drops','Refundable drops','Revenue drops'].map(label=>number('UInt64',label));
+  case 'auctionRound':return [number('UInt8','Version'),number('UInt8','Phase'),...['Ends at','Latest end','Leading drops','Minimum raise drops'].map(label=>number('UInt64',label)),number('UInt16','Raise in basis points'),number('UInt16','Extension seconds'),account('Leader'),hash('Round ID')];
+  case 'auctionCredit':return [number('UInt64','Refund credit in drops')];
   case 'root':return rootFields();
   case 'pricing':return [{type:'UInt8',label:'Version',pattern:String(layout.pricing.version)},{type:'Array',label:'Prices in drops',repeat:layout.pricing.tiers,items:[number('UInt64','Drops','Tiers 1..9, then 10+ characters; integer drops.')]}];
   case 'pending':return [account('Destination'),number('UInt64','Paid drops'),number('UInt32','Flags','Mint progress uses the most significant byte; preserve all bits.')];
@@ -32,7 +40,7 @@ export function fields(kind,bytes){
 function canonical(name){const {label,tld}=util.splitDomain(name);sdk.domainFields(label,tld);if(util.joinDomain(label,tld)!==name)throw new Error('Noncanonical state name');return name;}
 function utf8(bytes){return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
 function validate(kind,bytes){
- const fixed={root:layout.root.length,pricing:layout.pricing.length,pending:layout.pending.length,records:layout.records.length,token:32,primary:32,mint:32,offer:32,refund:32,paused:1,tld:1};
+ const fixed={registrationLocks:1,auctionConfig:68,auctionWindows:32,auctionTotals:24,auctionRound:90,auctionCredit:8,root:layout.root.length,pricing:layout.pricing.length,pending:layout.pending.length,records:layout.records.length,token:32,primary:32,mint:32,offer:32,refund:32,paused:1,tld:1};
  if(fixed[kind]!==undefined&&bytes.length!==fixed[kind])throw new Error('Invalid '+kind+' length');
  if(kind==='address'&&(bytes.length<1||bytes.length>128))throw new Error('Invalid address length');
  if(kind==='text'&&bytes.length>128||kind==='uriBase'&&bytes.length>120)throw new Error('Invalid '+kind+' length');
@@ -43,6 +51,12 @@ function validate(kind,bytes){
 function sample(kind,name,treasury){
  const {label,tld}=util.splitDomain(name),id=Buffer.alloc(32,0xAB),owner=Buffer.from(require('xahau').decodeAccountID(treasury)),rootBytes=Buffer.alloc(layout.root.length);owner.copy(rootBytes);rootBytes.writeBigUInt64BE(800000000n,layout.root.mintedAt);
  switch(kind){
+  case 'registrationLocks':return Buffer.from([3]);
+  case 'auctionWindows':{const b=Buffer.alloc(32);b.writeUInt32BE(100,24);b.writeUInt32BE(200,28);return b;}
+  case 'auctionConfig':return sdk.encodeAuctionPolicy({lengthMask:8,opensAt:'100',closesAt:'200',openingDrops:['5','5','5','5'],incrementDrops:'1',incrementBps:0,duration:60,extensionWindow:0,maxExtension:0});
+  case 'auctionRound':{const b=Buffer.alloc(90);b[0]=1;b.writeBigUInt64BE(200n,2);b.writeBigUInt64BE(200n,10);b.writeBigUInt64BE(5n,18);b.writeBigUInt64BE(1n,26);owner.copy(b,38);id.copy(b,58);return b;}
+  case 'auctionTotals':return Buffer.alloc(24);
+  case 'auctionCredit':return Buffer.alloc(8);
   case 'root':return rootBytes;
   case 'pending':{const b=Buffer.alloc(layout.pending.length);owner.copy(b);b.writeBigUInt64BE(123456789n,layout.pending.amountDrops);b[layout.pending.flags]=0x80;return b;}
   case 'pricing':{const b=Buffer.alloc(layout.pricing.length);b[0]=layout.pricing.version;for(let i=0;i<layout.pricing.tiers;i++)b.writeBigUInt64BE(BigInt(i+1),layout.pricing.prices+i*layout.pricing.priceBytes);return b;}
@@ -97,6 +111,22 @@ export async function generate(snapshot,catalog){
   }
  }
  for(const owner of owners){require('xahau').decodeAccountID(owner);declaration(util.primaryOfKey(owner),'primary','Primary / '+owner);}
+ const ownersByKind={...layout.abiOwners};
+ if(snapshot.hookHashes.auction){
+  const digest=data=>util.sha512Half(data).toString('hex').toUpperCase();
+  const auctionKey=(kind,suffix=Buffer.alloc(0))=>digest(Buffer.concat([Buffer.from('xnauc'),Buffer.from([kind]),suffix]));
+  for(const [key,kind,label] of [['_auction_config_v1','auctionConfig','Auction policy'],['_registration_locks','registrationLocks','Direct registration locks'],['_auction_windows_v1','auctionWindows','Auction windows by length']]){
+   if(kind==='registrationLocks'&&snapshot.hookHashes.control!==sdk.MAINNET.hookHashes.control)continue;
+   if(kind==='auctionWindows'&&snapshot.hookHashes.auction!==sdk.SCHEDULED_AUCTION_HASH)continue;
+   ownersByKind[kind]=kind==='registrationLocks'?'control':'auction';declaration(digest(key),kind,label,true);
+  }
+  Object.assign(ownersByKind,{auctionTotals:'auction',auctionRound:'auction',auctionCredit:'auction'});
+  declaration(auctionKey(2),'auctionTotals','Auction balances',true);
+  const labels=new Set([...(catalog.auctionLabels??[]),...[...names].filter(n=>/^[a-z0-9-]{1,4}\.xah$/.test(n)).map(n=>n.split('.')[0])]);
+  for(const label of labels){canonical(label+'.xah');declaration(auctionKey(1,Buffer.from(label)),'auctionRound',label+'.xah / round');}
+  if(![...declared.values()].some(x=>x.kind==='auctionRound'))declaration(auctionKey(1,Buffer.from('demo')),'auctionRound','demo.xah / round',true);
+  for(const owner of new Set([...owners,...(catalog.auctionAccounts??[]),snapshot.treasury]))declaration(auctionKey(3,Buffer.from(require('xahau').decodeAccountID(owner))),'auctionCredit','Refund / '+owner,owner===snapshot.treasury);
+ }
  const unknown=[...rows.keys()].filter(key=>!declared.has(key));
  if(unknown.length)throw new Error('Undecoded state keys ('+unknown.length+'). Extend the catalog; never guess by length: '+unknown.slice(0,5).join(', '));
  const exampleName=[...names].sort()[0]??'abi-example.xah',example=util.splitDomain(exampleName),exampleId='AB'.repeat(32);
@@ -108,7 +138,7 @@ export async function generate(snapshot,catalog){
  const projections=Object.fromEntries(Object.keys(snapshot.hookHashes).map(name=>[name,[]])),extra=[],counts={};
  for(const item of [...declared.values()].sort((a,b)=>a.key.localeCompare(b.key))){
   const bytes=rows.has(item.key)?Buffer.from(rows.get(item.key),'hex'):sample(item.kind,exampleName,snapshot.treasury);validate(item.kind,bytes);
-  const owner=layout.abiOwners[item.kind];if(!projections[owner])throw new Error('ABI owner is not installed: '+owner);
+  const owner=ownersByKind[item.kind];if(!projections[owner])throw new Error('ABI owner is not installed: '+owner);
   const title=item.label.length>100?item.label.slice(0,85)+' / '+item.key.slice(0,10):item.label;
   projections[owner].push({name:title,description:`${item.kind}; exact key from the named snapshot/catalog. Refresh after domain or profile changes.`,selector:[{type:'Hash256',label:'State key',pattern:item.key,patternEncoding:'hex'}],data:fields(item.kind,bytes)});
   counts[item.kind]=(counts[item.kind]??0)+1;

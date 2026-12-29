@@ -1,0 +1,39 @@
+[
+  {
+    "name": "Direct registration locks",
+    "description": "registrationLocks; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "1F407BF105CA6E675AE0334CB69A1557686B060C44B86AE5FFF67DD18B0C5DD0",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "UInt8",
+        "label": "Locked lengths",
+        "description": "Bit 0 through bit 3 lock direct registration for lengths 1 through 4."
+      }
+    ]
+  },
+  {
+    "name": "Primary / rLhi87aSCyNW88tW4632yLiwinbghFZNue",
+    "description": "primary; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "B12E91ADE6B61A7FF33D08F7DEAEA54B567B084A7C3DB2C36A3D047D1EE6D72D",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "Hash256",
+        "label": "Root state key"
+      }
+    ]
+  }
+]

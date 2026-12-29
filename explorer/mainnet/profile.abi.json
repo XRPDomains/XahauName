@@ -1,0 +1,124 @@
+[
+  {
+    "name": "redstoneus.xah / record inventory",
+    "description": "records; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "24227F574A0120AB51E22B5D6B1F7D6447A5188CF459648D14C32A92025747CB",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "UInt8",
+        "label": "Version",
+        "pattern": "1",
+        "patternEncoding": "ascii"
+      },
+      {
+        "type": "UInt16",
+        "label": "Address count",
+        "endianness": "BE"
+      },
+      {
+        "type": "UInt8",
+        "label": "Text count"
+      },
+      {
+        "type": "Array",
+        "label": "Coin types",
+        "repeat": 15,
+        "items": [
+          {
+            "type": "UInt16",
+            "label": "Coin type",
+            "endianness": "BE"
+          }
+        ]
+      },
+      {
+        "type": "Array",
+        "label": "Text descriptors",
+        "repeat": 15,
+        "items": [
+          {
+            "type": "UInt8",
+            "label": "Tag"
+          },
+          {
+            "type": "UInt8",
+            "label": "Length or slot"
+          },
+          {
+            "type": "Blob",
+            "label": "Descriptor bytes",
+            "byteLength": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "xahauname.xah / record inventory",
+    "description": "records; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+    "selector": [
+      {
+        "type": "Hash256",
+        "label": "State key",
+        "pattern": "E80C0A124E8BF332BC27B4461CC0F53EAD545C514CC7A522F94CBD06744843F9",
+        "patternEncoding": "hex"
+      }
+    ],
+    "data": [
+      {
+        "type": "UInt8",
+        "label": "Version",
+        "pattern": "1",
+        "patternEncoding": "ascii"
+      },
+      {
+        "type": "UInt16",
+        "label": "Address count",
+        "endianness": "BE"
+      },
+      {
+        "type": "UInt8",
+        "label": "Text count"
+      },
+      {
+        "type": "Array",
+        "label": "Coin types",
+        "repeat": 15,
+        "items": [
+          {
+            "type": "UInt16",
+            "label": "Coin type",
+            "endianness": "BE"
+          }
+        ]
+      },
+      {
+        "type": "Array",
+        "label": "Text descriptors",
+        "repeat": 15,
+        "items": [
+          {
+            "type": "UInt8",
+            "label": "Tag"
+          },
+          {
+            "type": "UInt8",
+            "label": "Length or slot"
+          },
+          {
+            "type": "Blob",
+            "label": "Descriptor bytes",
+            "byteLength": 4
+          }
+        ]
+      }
+    ]
+  }
+]

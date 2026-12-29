@@ -1,0 +1,129 @@
+{
+  "name": "XahauName / admin",
+  "description": "Native domain service: admin handler. Snapshot-bound HookState ABI.",
+  "readme": "# XahauName / admin\n\nPart of the ten-hook native name-service chain. See the repository protocol and SDK reference for transaction authority and recovery rules.\n\n## State ABI scope\n\nThis ABI is a snapshot-bound explorer description for **mainnet**, validated ledger 28129621, hash FC232746B37ECF989F2C624175ADA2164895589E13FB1F3C1EDECD330CE51291. It is not a universal resolver or ownership proof. Exact state-key selectors do not discover future domains, new keys or changed address/descriptor lengths. Regenerate and re-check before publishing an update.\n\nThe hook uses namespace seed XAHAU_NAME_V1. 5 projections are assigned to this logical ABI owner; other chain members may write the same record kinds. Each kind is described in only one chain manifest to avoid duplicate tables.\n\nRoot mintedAt is an eight-byte BE integer in seconds since 2000-01-01, not the four-byte ABI Timestamp. Integer drops are UInt64 BE, not serialized NativeAmount. Addresses are explicitly raw bytes; use SDK coin codecs.\n\nThe raw key is always visible. Selector prefixes are truncated hashes/IDs, never labelled as full IDs. Synthetic fixtures are recorded separately and are not ledger entries.\n\n## Operations\n\nManages pricing, TLDs, registration pause, revenue destination and URI base. See https://github.com/XRPDomains/XahauName/blob/main/docs/SPEC.md for protocol details.\n\nExplorer ABI tooling: https://github.com/XRPLWin/xahau-hooks-abi-skill, pinned 9e0eed4830535ed6b288820fb6aa116e0fd9844e.",
+  "repo": "https://github.com/XRPDomains/XahauName",
+  "license": "MIT",
+  "publishers": [
+    {
+      "name": "Redstone (XRPDomains)",
+      "type": "organization",
+      "url": "https://github.com/XRPDomains"
+    }
+  ],
+  "abi": {
+    "hookStates": [
+      {
+        "name": "Pause flag",
+        "description": "paused; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "29390BACEF96CC65554074596ADAE191BC31F04D65B86DCF6CBFA768FF49BBC9",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "UInt8",
+            "label": "Paused",
+            "description": "0 = false, 1 = true. TLD 0 is a disabled tombstone."
+          }
+        ]
+      },
+      {
+        "name": "URI base",
+        "description": "uriBase; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "6C1BD7FD4B0C0CCB9AFEF3FF13D399C43CED4E5511D7A7A41F30BCC0D8337A3D",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "VarString",
+            "label": "URI base"
+          }
+        ]
+      },
+      {
+        "name": "TLD xah",
+        "description": "tld; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "AB9C2B41D2DBCBA83F2C6D604CF23535480326E8EC720AAA17D29974AE8915AA",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "UInt8",
+            "label": "Enabled",
+            "description": "0 = false, 1 = true. TLD 0 is a disabled tombstone."
+          }
+        ]
+      },
+      {
+        "name": "Pricing",
+        "description": "pricing; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "C7F33A3614394CE62CB25F1933C9F49ACA9342945B4D332C1A07E020750CE5DE",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "UInt8",
+            "label": "Version",
+            "pattern": "1",
+            "patternEncoding": "ascii"
+          },
+          {
+            "type": "Array",
+            "label": "Prices in drops",
+            "repeat": 10,
+            "items": [
+              {
+                "type": "UInt64",
+                "label": "Drops",
+                "description": "Tiers 1..9, then 10+ characters; integer drops.",
+                "endianness": "BE"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "TLD xahau",
+        "description": "tld; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "D634734599F1952B20988942A1D03BB0F8A2B0E347D36F135EB5CCB8EB3E855E",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "UInt8",
+            "label": "Enabled",
+            "description": "0 = false, 1 = true. TLD 0 is a disabled tombstone."
+          }
+        ]
+      }
+    ]
+  },
+  "namespaces": {
+    "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1": "XAHAU_NAME_V1"
+  }
+}

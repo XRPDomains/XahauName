@@ -1,0 +1,269 @@
+{
+  "name": "XahauName / auction",
+  "description": "Native domain service: auction handler. Snapshot-bound HookState ABI.",
+  "readme": "# XahauName / auction\n\nPart of the ten-hook native name-service chain. See the repository protocol and SDK reference for transaction authority and recovery rules.\n\n## State ABI scope\n\nThis ABI is a snapshot-bound explorer description for **mainnet**, validated ledger 28129621, hash FC232746B37ECF989F2C624175ADA2164895589E13FB1F3C1EDECD330CE51291. It is not a universal resolver or ownership proof. Exact state-key selectors do not discover future domains, new keys or changed address/descriptor lengths. Regenerate and re-check before publishing an update.\n\nThe hook uses namespace seed XAHAU_NAME_V1. 5 projections are assigned to this logical ABI owner; other chain members may write the same record kinds. Each kind is described in only one chain manifest to avoid duplicate tables.\n\nRoot mintedAt is an eight-byte BE integer in seconds since 2000-01-01, not the four-byte ABI Timestamp. Integer drops are UInt64 BE, not serialized NativeAmount. Addresses are explicitly raw bytes; use SDK coin codecs.\n\nThe raw key is always visible. Selector prefixes are truncated hashes/IDs, never labelled as full IDs. Synthetic fixtures are recorded separately and are not ledger entries.\n\n## Operations\n\nxn_auction is a one-byte operation: 1 configures policy, 2 places a bid in native drops, 3 closes, 4 awards, 5 withdraws credit, and 6 finalizes on supported deployments. auction_config is 68 bytes. Scheduled deployments accept auction_windows as four big-endian pairs of uint32 ledger times, in length order 1 to 4. Later bids identify the round by its 32-byte ID. See https://github.com/XRPDomains/XahauName/blob/main/docs/SPEC.md for protocol details.\n\nExplorer ABI tooling: https://github.com/XRPLWin/xahau-hooks-abi-skill, pinned 9e0eed4830535ed6b288820fb6aa116e0fd9844e.",
+  "repo": "https://github.com/XRPDomains/XahauName",
+  "license": "MIT",
+  "publishers": [
+    {
+      "name": "Redstone (XRPDomains)",
+      "type": "organization",
+      "url": "https://github.com/XRPDomains"
+    }
+  ],
+  "abi": {
+    "hookStates": [
+      {
+        "name": "Auction balances",
+        "description": "auctionTotals; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "2C3A18A4484CFF98539FE79692E7EA9DC10406DDE667B71D630F88C3134B543C",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "UInt64",
+            "label": "Escrow drops",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt64",
+            "label": "Refundable drops",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt64",
+            "label": "Revenue drops",
+            "endianness": "BE"
+          }
+        ]
+      },
+      {
+        "name": "demo.xah / round",
+        "description": "auctionRound; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "4789C2A16427079DEC10DA41BC3479F832DE3471B1C66CA6C760E1AC441A53CD",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "UInt8",
+            "label": "Version"
+          },
+          {
+            "type": "UInt8",
+            "label": "Phase"
+          },
+          {
+            "type": "UInt64",
+            "label": "Ends at",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt64",
+            "label": "Latest end",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt64",
+            "label": "Leading drops",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt64",
+            "label": "Minimum raise drops",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt16",
+            "label": "Raise in basis points",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt16",
+            "label": "Extension seconds",
+            "endianness": "BE"
+          },
+          {
+            "type": "AccountID",
+            "label": "Leader"
+          },
+          {
+            "type": "Hash256",
+            "label": "Round ID"
+          }
+        ]
+      },
+      {
+        "name": "Refund / rBSL7ebFGUt6yEMfJjCfu51xKKgR74cnRC",
+        "description": "auctionCredit; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "9929DA1208C7A145BA933993DA84419743379EB51A3C3BE372FD794D7F04030B",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "UInt64",
+            "label": "Refund credit in drops",
+            "endianness": "BE"
+          }
+        ]
+      },
+      {
+        "name": "Auction policy",
+        "description": "auctionConfig; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "BBFE5A6379069648A0DB5BBF85F068D7D85C43974C0154CD269FEB8C98EDD180",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "UInt8",
+            "label": "Version"
+          },
+          {
+            "type": "UInt8",
+            "label": "Length selection",
+            "description": "V1 is a global toggle; V2 is a four-bit mask."
+          },
+          {
+            "type": "UInt64",
+            "label": "Campaign opens",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt64",
+            "label": "Campaign closes",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt64",
+            "label": "Opening drops / 1 char",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt64",
+            "label": "Opening drops / 2 char",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt64",
+            "label": "Opening drops / 3 char",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt64",
+            "label": "Opening drops / 4 char",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt64",
+            "label": "Minimum raise in drops",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt16",
+            "label": "Raise in basis points",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt32",
+            "label": "Round seconds",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt16",
+            "label": "Extension window seconds",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt16",
+            "label": "Maximum extension seconds",
+            "endianness": "BE"
+          }
+        ]
+      },
+      {
+        "name": "Auction windows by length",
+        "description": "auctionWindows; exact key from the named snapshot/catalog. Refresh after domain or profile changes.",
+        "selector": [
+          {
+            "type": "Hash256",
+            "label": "State key",
+            "pattern": "ED834D6D1936BBB1FC632E5E899F9537EFACBB1B7409CB4A6F4D90906F7C201B",
+            "patternEncoding": "hex"
+          }
+        ],
+        "data": [
+          {
+            "type": "UInt32",
+            "label": "Opens / 1 char",
+            "description": "Ledger seconds since 2000-01-01.",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt32",
+            "label": "Closes / 1 char",
+            "description": "Ledger seconds since 2000-01-01.",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt32",
+            "label": "Opens / 2 char",
+            "description": "Ledger seconds since 2000-01-01.",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt32",
+            "label": "Closes / 2 char",
+            "description": "Ledger seconds since 2000-01-01.",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt32",
+            "label": "Opens / 3 char",
+            "description": "Ledger seconds since 2000-01-01.",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt32",
+            "label": "Closes / 3 char",
+            "description": "Ledger seconds since 2000-01-01.",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt32",
+            "label": "Opens / 4 char",
+            "description": "Ledger seconds since 2000-01-01.",
+            "endianness": "BE"
+          },
+          {
+            "type": "UInt32",
+            "label": "Closes / 4 char",
+            "description": "Ledger seconds since 2000-01-01.",
+            "endianness": "BE"
+          }
+        ]
+      }
+    ]
+  },
+  "namespaces": {
+    "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1": "XAHAU_NAME_V1"
+  }
+}

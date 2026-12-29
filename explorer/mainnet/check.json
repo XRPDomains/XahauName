@@ -1,0 +1,144 @@
+{
+  "account": "rBSL7ebFGUt6yEMfJjCfu51xKKgR74cnRC",
+  "network": "mainnet",
+  "ledger": 28129621,
+  "hooks": [
+    {
+      "name": "issuance",
+      "hash": "C166C872BF4D69DEFDB4DAEF9239171F92E480537CF8688632AB71C5AF4CB53C",
+      "namespace": "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1",
+      "manifest": "issuance.manifest.json"
+    },
+    {
+      "name": "set-address",
+      "hash": "2B4FA652849F93AFCAB2EAD11190A71FBF25A14B34CF2956A4702AD7D4757348",
+      "namespace": "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1",
+      "manifest": "set-address.manifest.json"
+    },
+    {
+      "name": "authorization",
+      "hash": "615A7AC38A9A7C940496DEF3F7DF587A3BAF928DCD7FAE646FBCE979204D694C",
+      "namespace": "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1",
+      "manifest": "authorization.manifest.json"
+    },
+    {
+      "name": "set-text",
+      "hash": "CA157C7D0BD4096A7332C58FF80E00F35E5EFC2EC9264DFA1B7ECD99D2EC220E",
+      "namespace": "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1",
+      "manifest": "set-text.manifest.json"
+    },
+    {
+      "name": "auction",
+      "hash": "37CDFFF3F5AFDF65860408A57C77006A3D3F2DBFB998AD34D3A4B7BD3791478D",
+      "namespace": "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1",
+      "manifest": "auction.manifest.json"
+    },
+    {
+      "name": "control",
+      "hash": "936ABF7EE71AD4388940544942D0D6A167B625120DFA6C2A7AA2E324CCE64EB3",
+      "namespace": "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1",
+      "manifest": "control.manifest.json"
+    },
+    {
+      "name": "admin",
+      "hash": "ABBC3BBD690CD620296A0AA897E30A376E2311ADEF2E684F4BA7E5DE46E6F6F2",
+      "namespace": "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1",
+      "manifest": "admin.manifest.json"
+    },
+    {
+      "name": "claim",
+      "hash": "BDC566E489DFFE5A2D6E238A0A64405BE60D4C93B145C5C5212EC10838763D57",
+      "namespace": "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1",
+      "manifest": "claim.manifest.json"
+    },
+    {
+      "name": "burn",
+      "hash": "8FD0180EB951522760209E7CC9D792F13FC49F00DC4E22A10AB94D677814FB21",
+      "namespace": "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1",
+      "manifest": "burn.manifest.json"
+    },
+    {
+      "name": "profile",
+      "hash": "2AD9583242FA6805846A120583775F0DF025DD57469EDB03F4F7E7FCAD1B234E",
+      "namespace": "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1",
+      "manifest": "profile.manifest.json"
+    }
+  ],
+  "state": {
+    "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1": "state.json"
+  },
+  "extra": {
+    "843FD169518D98F576681E803EFA541B60437C60B2F4EED2E5A0D17828CCE6D1": [
+      {
+        "k": "0A579A68E3B7699334BF63B1DBB02B37A9BF8C0CA4BB6AD46AD93E6C6BF9D297",
+        "v": "32ED1FFFAFA6E9967503B90E4DB1E447FAF4817022268B9F785EA52DB098F963637573746F6D2E6578616D706C65",
+        "note": "Synthetic source-layout fixture for customTextSlot; not a ledger entry."
+      },
+      {
+        "k": "29390BACEF96CC65554074596ADAE191BC31F04D65B86DCF6CBFA768FF49BBC9",
+        "v": "01",
+        "note": "Synthetic source-layout fixture for paused; not a ledger entry."
+      },
+      {
+        "k": "2C3A18A4484CFF98539FE79692E7EA9DC10406DDE667B71D630F88C3134B543C",
+        "v": "000000000000000000000000000000000000000000000000",
+        "note": "Synthetic source-layout fixture for auctionTotals; not a ledger entry."
+      },
+      {
+        "k": "4789C2A16427079DEC10DA41BC3479F832DE3471B1C66CA6C760E1AC441A53CD",
+        "v": "010000000000000000C800000000000000C80000000000000005000000000000000100000000727BEA4B1760D047E8131D26134D2A4F216D3F99ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "note": "Synthetic source-layout fixture for auctionRound; not a ledger entry."
+      },
+      {
+        "k": "6D6E743AABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "v": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "note": "Synthetic source-layout fixture for mint; not a ledger entry."
+      },
+      {
+        "k": "6F66723AABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "v": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "note": "Synthetic source-layout fixture for offer; not a ledger entry."
+      },
+      {
+        "k": "70656E64696E673AABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "v": "727BEA4B1760D047E8131D26134D2A4F216D3F9900000000075BCD1580000000",
+        "note": "Synthetic source-layout fixture for pending; not a ledger entry."
+      },
+      {
+        "k": "7263763A0242528691A5F33A96E85D33EA20E4ABDC2BFEF5F155649143889017",
+        "v": "0101ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB727BEA4B1760D047E8131D26134D2A4F216D3F9900000000002FAF08000000000B626974636F696E2E786168",
+        "note": "Synthetic source-layout fixture for recovery; not a ledger entry."
+      },
+      {
+        "k": "7266643AABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "v": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+        "note": "Synthetic source-layout fixture for refund; not a ledger entry."
+      },
+      {
+        "k": "9929DA1208C7A145BA933993DA84419743379EB51A3C3BE372FD794D7F04030B",
+        "v": "0000000000000000",
+        "note": "Synthetic source-layout fixture for auctionCredit; not a ledger entry."
+      },
+      {
+        "k": "AB9C2B41D2DBCBA83F2C6D604CF23535480326E8EC720AAA17D29974AE8915AA",
+        "v": "01",
+        "note": "Synthetic source-layout fixture for tld; not a ledger entry."
+      },
+      {
+        "k": "BBFE5A6379069648A0DB5BBF85F068D7D85C43974C0154CD269FEB8C98EDD180",
+        "v": "0208000000000000006400000000000000C80000000000000005000000000000000500000000000000050000000000000005000000000000000100000000003C00000000",
+        "note": "Synthetic source-layout fixture for auctionConfig; not a ledger entry."
+      },
+      {
+        "k": "D634734599F1952B20988942A1D03BB0F8A2B0E347D36F135EB5CCB8EB3E855E",
+        "v": "01",
+        "note": "Synthetic source-layout fixture for tld; not a ledger entry."
+      },
+      {
+        "k": "ED834D6D1936BBB1FC632E5E899F9537EFACBB1B7409CB4A6F4D90906F7C201B",
+        "v": "00000000000000000000000000000000000000000000000000000064000000C8",
+        "note": "Synthetic source-layout fixture for auctionWindows; not a ledger entry."
+      }
+    ]
+  }
+}
